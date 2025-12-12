@@ -7,7 +7,7 @@ use masonry::parley::{FontFamily, FontFamilyName, GenericFamily, LineHeight};
 use masonry::widgets;
 
 use crate::core::{MessageCtx, MessageResult, Mut, View, ViewMarker};
-use crate::{Pod, TextAlign, ViewCtx};
+use crate::{Pod, TextAlign, ViewCtx, WidgetView};
 
 /// A non-interactive text element.
 /// # Example
@@ -33,7 +33,7 @@ use crate::{Pod, TextAlign, ViewCtx};
 /// # }
 /// ```
 pub fn label(label: impl Into<ArcStr>) -> Label {
-    Label {
+    WidgetView::<()>::as_impl_widget_view(Label {
         label: label.into(),
         text_alignment: TextAlign::default(),
         text_size: masonry::theme::TEXT_SIZE_NORMAL,
@@ -43,7 +43,7 @@ pub fn label(label: impl Into<ArcStr>) -> Label {
         font: FontFamily::Single(FontFamilyName::Generic(GenericFamily::SystemUi)),
         letter_spacing: 0.0,
         word_spacing: 0.0,
-    }
+    })
 }
 
 /// The [`View`] created by [`label`] from a text which `impl Into<`[`ArcStr`]`>`.

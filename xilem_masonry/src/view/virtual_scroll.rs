@@ -5,7 +5,6 @@ use std::collections::HashMap;
 use std::marker::PhantomData;
 use std::ops::Range;
 
-use masonry::core::{Widget, WidgetPod};
 use masonry::util::debug_panic;
 use masonry::widgets;
 
@@ -18,7 +17,7 @@ pub use widgets::ScrollDirection;
 ///
 /// See its documentation for details.
 pub struct VirtualScroll<State, Action, ChildrenViews, F, G> {
-    phantom: PhantomData<fn() -> (WidgetPod<dyn Widget>, State, Action, ChildrenViews)>,
+    phantom: PhantomData<fn() -> (State, Action, ChildrenViews)>,
     func: F,
     anchor_index: Option<usize>,
     len: usize,
@@ -67,9 +66,9 @@ pub fn virtual_scroll<State, Action, ChildrenViews, F>(
 >
 where
     ChildrenViews: WidgetView<State, Action>,
-    F: Fn(&mut State, usize) -> ChildrenViews + 'static,
+    F: Fn(&mut State, usize) -> ChildrenViews + Send + Sync + 'static,
     State: 'static,
-    Action: 'static,
+    Action: 'static
 {
     VirtualScroll {
         phantom: PhantomData,
@@ -82,6 +81,7 @@ where
         scrolling: false,
         on_scroll: private::do_nothing::<State, Action>,
     }
+    .as_impl_widget_view()
 }
 
 /// Component for a [`VirtualScroll`] with unlimited children.
@@ -104,7 +104,7 @@ where
     ChildrenViews: WidgetView<State, Action>,
     F: Fn(&mut State, usize) -> ChildrenViews + 'static,
     State: 'static,
-    Action: 'static,
+    Action: 'static
 {
     VirtualScroll {
         phantom: PhantomData,

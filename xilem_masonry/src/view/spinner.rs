@@ -4,7 +4,7 @@
 use masonry::widgets;
 
 use crate::core::{MessageCtx, MessageResult, Mut, View, ViewMarker};
-use crate::{Pod, ViewCtx};
+use crate::{Pod, ViewCtx, WidgetView};
 
 /// An indefinite spinner.
 ///
@@ -33,7 +33,7 @@ use crate::{Pod, ViewCtx};
 /// }
 /// ```
 pub fn spinner() -> Spinner {
-    Spinner
+    WidgetView::<()>::as_impl_widget_view(Spinner)
 }
 
 /// The [`View`] created by [`spinner`].

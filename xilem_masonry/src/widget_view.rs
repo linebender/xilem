@@ -13,7 +13,7 @@ use crate::{AnyWidgetView, Pod, ViewCtx};
 /// This is essentially a "trait wrapper" for `View<S, A, ViewCtx, Element = Pod<impl Widget>> + Send + Sync`.
 ///
 /// Includes helper methods for common operations on widget views.
-pub trait WidgetView<State: 'static, Action = ()>:
+pub trait WidgetView<State: 'static, Action: 'static = ()>:
     View<State, Action, ViewCtx, Element = Pod<Self::Widget>> + Send + Sync
 {
     /// The widget this view represents.
@@ -84,9 +84,19 @@ pub trait WidgetView<State: 'static, Action = ()>:
             phantom: std::marker::PhantomData,
         }
     }
+
+    #[doc(hidden)]
+    /// An identity function, that lets us assert that
+    /// the receiver always implements WidgetView<..>
+    fn as_impl_widget_view(self) -> Self
+    where
+        Self: Sized,
+    {
+        self
+    }
 }
 
-impl<V, State, Action, W> WidgetView<State, Action> for V
+impl<V, State, Action: 'static, W> WidgetView<State, Action> for V
 where
     V: View<State, Action, ViewCtx, Element = Pod<W>> + Send + Sync,
     W: Widget + FromDynWidget + ?Sized,
@@ -113,6 +123,15 @@ where
 pub trait WidgetViewSequence<State: 'static, Action = ()>:
     ViewSequence<State, Action, ViewCtx, Pod<dyn Widget>>
 {
+    #[doc(hidden)]
+    /// An identity function, that lets us assert that
+    /// the receiver always implements WidgetViewSequence<..>
+    fn as_impl_widget_view_seq(self) -> Self
+    where
+        Self: Sized,
+    {
+        self
+    }
 }
 
 impl<Seq, State, Action> WidgetViewSequence<State, Action> for Seq
