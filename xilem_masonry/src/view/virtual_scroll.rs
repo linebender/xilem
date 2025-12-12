@@ -81,7 +81,7 @@ where
         scrolling: false,
         on_scroll: private::do_nothing::<State, Action>,
     }
-    .as_impl_widget_view()
+    .check_impl_widget_view()
 }
 
 /// Component for a [`VirtualScroll`] with unlimited children.

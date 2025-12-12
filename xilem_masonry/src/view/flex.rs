@@ -91,7 +91,7 @@ pub fn flex<State: 'static, Action: 'static, Seq: FlexSequence<State, Action>>(
         main_axis_alignment: MainAxisAlignment::Start,
         phantom: PhantomData,
     }
-    .as_impl_widget_view()
+    .check_impl_widget_view()
 }
 
 /// A layout where the children are laid out in a row.

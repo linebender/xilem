@@ -39,7 +39,7 @@ pub fn zstack<State: 'static, Action: 'static, Seq: ZStackSequence<State, Action
         sequence,
         alignment: UnitPoint::CENTER,
     }
-    .as_impl_widget_view()
+    .check_impl_widget_view()
 }
 
 /// A view container that lays the child widgets on top of each other.

@@ -54,7 +54,7 @@ pub fn grid<State: 'static, Action: 'static, Seq: GridSequence<State, Action>>(
         rows: (),
         phantom: PhantomData,
     }
-    .as_impl_widget_view()
+    .check_impl_widget_view()
 }
 
 /// Helper function for quickly creating `n` tracks with the given `size`.
