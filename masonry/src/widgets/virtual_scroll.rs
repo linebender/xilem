@@ -929,6 +929,7 @@ mod tests {
         let widget = VirtualScroll::new(0, usize::MAX).prepare();
 
         let mut harness = TestHarness::create_with_size(test_property_set(), widget, (100, 200));
+        let virtual_scroll_tag = harness.root_tag();
         let virtual_scroll_id = harness.root_id();
         fn driver(action: VirtualScrollFetchAction, mut scroll: WidgetMut<'_, VirtualScroll>) {
             VirtualScroll::will_handle_action(&mut scroll, &action);
@@ -958,7 +959,7 @@ mod tests {
         });
         drive_to_fixpoint(&mut harness, virtual_scroll_id, driver);
         assert_render_snapshot!(harness, "virtual_scroll_moved");
-        harness.mouse_move_to(virtual_scroll_id);
+        harness.mouse_move_to(virtual_scroll_tag);
         harness.mouse_wheel(Vec2 { x: 0., y: 25. });
         drive_to_fixpoint(&mut harness, virtual_scroll_id, driver);
         assert_render_snapshot!(harness, "virtual_scroll_scrolled");
@@ -971,6 +972,7 @@ mod tests {
         let widget = VirtualScroll::new(0, usize::MAX).prepare();
 
         let mut harness = TestHarness::create_with_size(test_property_set(), widget, (100, 200));
+        let virtual_scroll_tag = harness.root_tag();
         let virtual_scroll_id = harness.root_id();
         fn driver(action: VirtualScrollFetchAction, mut scroll: WidgetMut<'_, VirtualScroll>) {
             VirtualScroll::will_handle_action(&mut scroll, &action);
@@ -998,7 +1000,7 @@ mod tests {
             VirtualScroll::scroll_to(&mut scroll, 100);
         });
         drive_to_fixpoint(&mut harness, virtual_scroll_id, driver);
-        harness.mouse_move_to(virtual_scroll_id);
+        harness.mouse_move_to(virtual_scroll_tag);
         harness.mouse_wheel(Vec2 { x: 0., y: 200. });
         drive_to_fixpoint(&mut harness, virtual_scroll_id, driver);
     }
@@ -1010,6 +1012,7 @@ mod tests {
         let widget = VirtualScroll::new(0, usize::MAX).prepare();
 
         let mut harness = TestHarness::create_with_size(test_property_set(), widget, (100, 200));
+        let virtual_scroll_tag = harness.root_tag();
         let virtual_scroll_id = harness.root_id();
         fn driver(action: VirtualScrollFetchAction, mut scroll: WidgetMut<'_, VirtualScroll>) {
             VirtualScroll::will_handle_action(&mut scroll, &action);
@@ -1037,7 +1040,7 @@ mod tests {
             VirtualScroll::scroll_to(&mut scroll, 200);
         });
         drive_to_fixpoint(&mut harness, virtual_scroll_id, driver);
-        harness.mouse_move_to(virtual_scroll_id);
+        harness.mouse_move_to(virtual_scroll_tag);
         harness.mouse_wheel(Vec2 { x: 0., y: 200. });
         drive_to_fixpoint(&mut harness, virtual_scroll_id, driver);
     }
@@ -1049,6 +1052,7 @@ mod tests {
         let widget = VirtualScroll::new(0, usize::MAX).prepare();
 
         let mut harness = TestHarness::create_with_size(test_property_set(), widget, (100, 200));
+        let virtual_scroll_tag = harness.root_tag();
         let virtual_scroll_id = harness.root_id();
         fn driver(action: VirtualScrollFetchAction, mut scroll: WidgetMut<'_, VirtualScroll>) {
             VirtualScroll::will_handle_action(&mut scroll, &action);
@@ -1076,7 +1080,7 @@ mod tests {
             VirtualScroll::scroll_to(&mut scroll, 200);
         });
         drive_to_fixpoint(&mut harness, virtual_scroll_id, driver);
-        harness.mouse_move_to(virtual_scroll_id);
+        harness.mouse_move_to(virtual_scroll_tag);
         harness.mouse_wheel(Vec2 { x: 0., y: 200. });
         drive_to_fixpoint(&mut harness, virtual_scroll_id, driver);
     }
@@ -1088,6 +1092,7 @@ mod tests {
         let widget = VirtualScroll::new(100, MAX).prepare();
 
         let mut harness = TestHarness::create_with_size(test_property_set(), widget, (100, 200));
+        let virtual_scroll_tag = harness.root_tag();
         let virtual_scroll_id = harness.root_id();
         fn driver(action: VirtualScrollFetchAction, mut scroll: WidgetMut<'_, VirtualScroll>) {
             VirtualScroll::will_handle_action(&mut scroll, &action);
