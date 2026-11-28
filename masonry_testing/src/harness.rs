@@ -953,6 +953,8 @@ impl<W: Widget> TestHarness<W> {
     }
 
     /// Creates a unique type-erased tag for the widget with the given id and returns it.
+    // NOTE: Using this method may be a code smell. We should track down
+    // its users and think of other ways to cover their use-cases.
     #[track_caller]
     pub fn make_dyn_tag_for_widget(&mut self, id: WidgetId) -> WidgetTag<dyn Widget> {
         self.render_root.make_dyn_tag_for_widget(id)
