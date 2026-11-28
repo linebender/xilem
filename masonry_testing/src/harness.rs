@@ -402,7 +402,7 @@ impl<W: Widget> TestHarness<W> {
                 test_font: Some(data),
             },
         );
-        let root_id = render_root.get_layer_root(0).id();
+        let root_id = render_root.get_subwindow_root(0).id();
         let root_tag = render_root.make_tag_for_widget(root_id);
 
         let mut harness = Self {
@@ -741,7 +741,10 @@ impl<W: Widget> TestHarness<W> {
     /// - If the widget is not found in the tree.
     /// - If the widget is stashed.
     #[track_caller]
-    pub fn mouse_move_to_unchecked(&mut self, id: WidgetId) {
+    pub fn mouse_move_to_unchecked<W2: Widget + FromDynWidget + ?Sized>(
+        &mut self,
+        tag: WidgetTag<W2>,
+    ) {
         let widget = self.get_widget(tag);
         let id = widget.id();
         let local_widget_center = widget.ctx().border_box().center();
