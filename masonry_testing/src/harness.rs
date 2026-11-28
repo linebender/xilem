@@ -88,7 +88,7 @@ pub const PRIMARY_MOUSE: PointerInfo = PointerInfo {
 /// - Check that the state of the widget graph matches what you expect.
 ///
 /// You can do that last part in a few different ways.
-/// You can get a [`WidgetRef`] to a specific widget through methods like [`try_get_widget`](Self::try_get_widget).
+/// You can get a [`WidgetRef`] to a specific widget through methods like [`get_widget`](Self::get_widget).
 /// [`WidgetRef`] implements `Debug`, so you can check the state of an entire tree with something like the [`insta`] crate.
 ///
 /// You can also render the widget tree directly with the [`render`](Self::render) method.
