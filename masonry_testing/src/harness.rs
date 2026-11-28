@@ -914,18 +914,6 @@ impl<W: Widget> TestHarness<W> {
         self.root_tag
     }
 
-    /// Returns a [`WidgetRef`] to the widget with the given id.
-    ///
-    /// # Panics
-    ///
-    /// Panics if no widget with this id can be found.
-    #[track_caller]
-    pub fn get_widget_with_id(&self, id: WidgetId) -> WidgetRef<'_, dyn Widget> {
-        self.render_root
-            .get_widget(id)
-            .unwrap_or_else(|| panic!("could not find widget {id}"))
-    }
-
     /// Returns a [`WidgetRef`] to the widget with the given tag.
     ///
     /// # Panics
@@ -939,6 +927,23 @@ impl<W: Widget> TestHarness<W> {
         self.render_root
             .get_widget_with_tag(tag)
             .unwrap_or_else(|| panic!("could not find widget '{tag}'"))
+    }
+
+    /// Returns a [`WidgetRef`] to the widget with the given id.
+    ///
+    /// # Panics
+    ///
+    /// Panics if no widget with this id can be found.
+    #[track_caller]
+    pub fn get_widget_with_id(&self, id: WidgetId) -> WidgetRef<'_, dyn Widget> {
+        self.render_root
+            .get_widget(id)
+            .unwrap_or_else(|| panic!("could not find widget {id}"))
+    }
+
+    /// Tries to return a [`WidgetRef`] to the widget with the given id.
+    pub fn try_get_widget_with_id(&self, id: WidgetId) -> Option<WidgetRef<'_, dyn Widget>> {
+        self.render_root.get_widget(id)
     }
 
     /// Creates a unique tag for the widget with the given id and returns it.
@@ -971,11 +976,6 @@ impl<W: Widget> TestHarness<W> {
     #[track_caller]
     pub fn flush_records_of<W2: Widget>(&self, tag: WidgetTag<Recorder<W2>>) {
         self.get_widget(tag).inner().recording().clear();
-    }
-
-    /// Tries to return a [`WidgetRef`] to the widget with the given id.
-    pub fn try_get_widget(&self, id: WidgetId) -> Option<WidgetRef<'_, dyn Widget>> {
-        self.render_root.get_widget(id)
     }
 
     /// Returns a [`WidgetRef`] to the [focused widget](masonry_core::doc::masonry_concepts#text-focus).
