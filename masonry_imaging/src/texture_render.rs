@@ -8,7 +8,7 @@
 
 use wgpu;
 
-use crate::PreparedFrame;
+use imaging::RenderSource;
 
 /// GPU target that Masonry content should be rendered into.
 #[derive(Clone, Copy, Debug)]
@@ -54,9 +54,13 @@ impl Renderer {
     pub fn render_to_texture(
         &mut self,
         target: RenderTarget<'_>,
-        frame: PreparedFrame<'_>,
+        frame: impl RenderSource,
+        width: u32,
+        height: u32,
     ) -> Result<(), Error> {
-        self.0.render_to_texture(target, frame).map_err(Error)
+        self.0
+            .render_to_texture(target, frame, width, height)
+            .map_err(Error)
     }
 }
 
@@ -74,7 +78,7 @@ impl Default for Renderer {
 mod shared_texture_renderer {
     use imaging_wgpu::{TextureRenderer, TextureRendererError};
 
-    use crate::PreparedFrame;
+    use imaging::RenderSource;
 
     #[derive(Debug)]
     pub(super) struct RendererCache<R, K> {
@@ -121,7 +125,7 @@ mod shared_texture_renderer {
 
     pub(super) fn render_window_source_to_texture<R>(
         renderer: &mut R,
-        frame: PreparedFrame<'_>,
+        frame: impl RenderSource,
         target: R::TextureTarget,
     ) -> Result<(), TextureRendererError>
     where
@@ -138,7 +142,7 @@ mod shared_texture_renderer {
     all(feature = "imaging_skia", not(target_arch = "wasm32"))
 )))]
 mod imp {
-    use crate::PreparedFrame;
+    use imaging::RenderSource;
 
     #[derive(Debug)]
     pub(super) enum Error {}
@@ -164,7 +168,9 @@ mod imp {
         pub(super) fn render_to_texture(
             &mut self,
             _: super::RenderTarget<'_>,
-            _: PreparedFrame<'_>,
+            _: impl RenderSource,
+            _: u32,
+            _: u32,
         ) -> Result<(), Error> {
             unreachable!("a renderer backend feature is required")
         }
@@ -181,7 +187,7 @@ mod imp {
     use crate::skia::{TargetRenderer, new_target_renderer};
 
     use super::RenderTarget;
-    use crate::PreparedFrame;
+    use imaging::RenderSource;
     use imaging_wgpu::TextureRendererError;
 
     /// Errors that can occur while rendering Masonry content with Skia.
@@ -225,7 +231,9 @@ mod imp {
         pub(super) fn render_to_texture(
             &mut self,
             target: RenderTarget<'_>,
-            frame: PreparedFrame<'_>,
+            frame: impl RenderSource,
+            width: u32,
+            height: u32,
         ) -> Result<(), Error> {
             let renderer = self.inner.get_or_try_init(
                 (
@@ -257,7 +265,7 @@ mod imp {
     use crate::vello::{TargetRenderer, TextureTarget, new_target_renderer};
 
     use super::RenderTarget;
-    use crate::PreparedFrame;
+    use imaging::RenderSource;
     use imaging_wgpu::TextureRendererError;
 
     /// Errors that can occur while rendering Masonry content with Vello.
@@ -301,7 +309,9 @@ mod imp {
         pub(super) fn render_to_texture(
             &mut self,
             target: RenderTarget<'_>,
-            frame: PreparedFrame<'_>,
+            frame: impl RenderSource,
+            width: u32,
+            height: u32,
         ) -> Result<(), Error> {
             let renderer = self.inner.get_or_try_init(device_queue_key(target), || {
                 new_target_renderer(target.device.clone(), target.queue.clone())
@@ -311,7 +321,7 @@ mod imp {
             render_window_source_to_texture(
                 renderer,
                 frame,
-                TextureTarget::new(target.view, frame.width, frame.height),
+                TextureTarget::new(target.view, width, height),
             )
             .map_err(Error::Render)
         }
@@ -330,7 +340,7 @@ mod imp {
     use crate::vello_hybrid::{TargetRenderer, TextureTarget, new_target_renderer};
 
     use super::RenderTarget;
-    use crate::PreparedFrame;
+    use imaging::RenderSource;
     use imaging_wgpu::TextureRendererError;
 
     /// Errors that can occur while rendering Masonry content with Vello Hybrid.
@@ -371,7 +381,9 @@ mod imp {
         pub(super) fn render_to_texture(
             &mut self,
             target: RenderTarget<'_>,
-            frame: PreparedFrame<'_>,
+            frame: impl RenderSource,
+            width: u32,
+            height: u32,
         ) -> Result<(), Error> {
             let renderer = self.inner.get_or_try_init(device_queue_key(target), || {
                 Ok(new_target_renderer(
@@ -383,7 +395,7 @@ mod imp {
             render_window_source_to_texture(
                 renderer,
                 frame,
-                TextureTarget::new(target.view, frame.width, frame.height),
+                TextureTarget::new(target.view, width, height),
             )
             .map_err(Error::Render)
         }
