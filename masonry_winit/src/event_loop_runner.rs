@@ -12,11 +12,12 @@ use copypasta::{ClipboardContext, ClipboardProvider};
 use masonry_core::app::{RenderRoot, RenderRootSignal, VisualLayerKind};
 use masonry_core::core::keyboard::{Key, KeyState};
 use masonry_core::core::{DefaultProperties, ErasedAction, TextEvent, WindowEvent};
+use masonry_core::imaging::record::{Scene, replay_transformed};
+use masonry_core::kurbo::{Affine, Rect};
 use masonry_core::util::Instant;
 use masonry_imaging::texture_render::{
     RenderTarget as ImagingRenderTarget, Renderer as ImagingRenderer,
 };
-use masonry_imaging::{Layer as ImagingLayer, PreparedFrame};
 use tracing::{info, info_span, trace};
 use ui_events_winit::WindowEventTranslation;
 use winit::application::ApplicationHandler;
@@ -535,10 +536,7 @@ impl MasonryState {
                 let VisualLayerKind::Scene(scene) = &layer.kind else {
                     unreachable!("overlay_layers only returns scene layers");
                 };
-                ImagingLayer {
-                    scene,
-                    transform: layer.transform,
-                }
+                (scene, layer.transform)
             })
             .collect();
         let size = window.render_root.size();
@@ -548,15 +546,31 @@ impl MasonryState {
         let VisualLayerKind::Scene(root_scene) = &root_layer.kind else {
             unreachable!("root_layer always returns a scene layer");
         };
-        let frame = PreparedFrame::new(
+
+        let mut composed = Scene::new();
+        {
+            let mut painter = masonry_core::imaging::Painter::new(&mut composed);
+            painter.fill_rect(
+                Rect::new(0.0, 0.0, f64::from(size.width), f64::from(size.height)),
+                window.base_color,
+            );
+
+            let scale = Affine::scale(window.handle.scale_factor());
+            replay_transformed(root_scene, &mut composed, scale);
+            for (scene, transform) in &overlays {
+                replay_transformed(scene, &mut composed, scale * *transform);
+            }
+        }
+
+        Self::render(
+            surface,
+            window,
+            composed,
+            &self.render_cx,
+            &mut self.renderer,
             size.width,
             size.height,
-            window.handle.scale_factor(),
-            window.base_color,
-            root_scene,
-            &overlays,
         );
-        Self::render(surface, window, frame, &self.render_cx, &mut self.renderer);
         #[cfg(feature = "tracy")]
         drop(self.frame.take());
         if let Some(tree_update) = tree_update {
@@ -568,9 +582,11 @@ impl MasonryState {
     fn render(
         surface: &mut RenderSurface<'_>,
         window: &mut Window,
-        frame: PreparedFrame<'_>,
+        scene: Scene,
         render_cx: &RenderContext,
         renderer: &mut ImagingRenderer,
+        width: u32,
+        height: u32,
     ) {
         let dev_id = surface.dev_id;
         let device = &render_cx.devices[dev_id].device;
@@ -593,7 +609,9 @@ impl MasonryState {
                 texture: &surface.target_texture,
                 view: &surface.target_view,
             },
-            frame,
+            scene,
+            width,
+            height,
         ) {
             tracing::error!(
                 backend = ImagingRenderer::BACKEND_NAME,
