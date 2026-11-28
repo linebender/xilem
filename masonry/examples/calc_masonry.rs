@@ -368,7 +368,7 @@ mod tests {
         let mut click_and_assert = |harness: &mut TestHarness<_>, tag: WidgetTag<Button>| {
             let button = harness.get_widget(tag);
             let id = button.id();
-            harness.mouse_click_on(id, Some(PointerButton::Primary));
+            harness.mouse_click_on(tag, Some(PointerButton::Primary));
             state.ui_update(
                 harness.render_root(),
                 id,

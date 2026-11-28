@@ -348,7 +348,8 @@ mod tests {
 
             TextArea::select_text(&mut prose, "contents");
         });
-        harness.focus_on(text_area_id);
+        let text_area_tag = harness.make_dyn_tag_for_widget(text_area_id.unwrap());
+        harness.focus_on(text_area_tag);
 
         assert_render_snapshot!(harness, "prose_selection");
 
