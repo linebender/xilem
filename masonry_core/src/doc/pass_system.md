@@ -50,8 +50,10 @@ The animation pass may be considered as a special event pass: it's not triggered
 
 ### Timer delivery
 
-Widget timers are delayed callbacks requested with context methods such as [`UpdateCtx::request_timer`].
-When a timer expires, Masonry delivers [`Update::TimerExpired`] to the widget that requested it.
+Widget timers are delayed callbacks set with context methods such as [`UpdateCtx::set_timer`].
+When a timer expires, Masonry delivers [`Update::TimerExpired`] with its key to the widget that set it.
+A widget can cancel or replace a keyed timer until delivery begins, even if it is already due.
+Removing a widget cancels its timers.
 
 Timer delivery does not bubble to ancestors.
 Like the animation pass, it is triggered externally by the host event loop and sets off the rewrite passes after delivery.
@@ -276,7 +278,7 @@ They can access the layout of children if they have already been laid out.
 [`QueryCtx`]: crate::core::QueryCtx
 [`WidgetAdded`]: crate::core::Update::WidgetAdded
 [`Update::TimerExpired`]: crate::core::Update::TimerExpired
-[`UpdateCtx::request_timer`]: crate::core::UpdateCtx::request_timer
+[`UpdateCtx::set_timer`]: crate::core::UpdateCtx::set_timer
 [`Ime::Disabled`]: crate::core::Ime::Disabled
 [`FocusChanged`]: crate::core::Update::FocusChanged
 [`ChildFocusChanged`]: crate::core::Update::ChildFocusChanged

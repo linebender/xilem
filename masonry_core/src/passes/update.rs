@@ -10,7 +10,7 @@ use ui_events::pointer::PointerType;
 use crate::app::{RenderRoot, RenderRootSignal, RenderRootState};
 use crate::core::{
     ClassSetDiff, CursorIcon, DefaultProperties, Ime, PointerEvent, PointerInfo, PropertiesMut,
-    PropertiesRef, PropertyArena, PropertyCache, QueryCtx, RegisterCtx, TextEvent, TimerToken,
+    PropertiesRef, PropertyArena, PropertyCache, QueryCtx, RegisterCtx, TextEvent, TimerKey,
     Update, UpdateCtx, Widget, WidgetArenaNode, WidgetId, WidgetState,
 };
 use crate::passes::event::{run_on_pointer_event_pass, run_on_text_event_pass};
@@ -1251,11 +1251,11 @@ pub(crate) fn run_update_fonts_pass(root: &mut RenderRoot) {
 // ----------------
 
 // --- MARK: TIMERS
-pub(crate) fn run_update_timer_pass(root: &mut RenderRoot, target: WidgetId, token: TimerToken) {
+pub(crate) fn run_update_timer_pass(root: &mut RenderRoot, target: WidgetId, key: TimerKey) {
     let _span = info_span!("update_timer").entered();
 
     run_single_update_pass(root, Some(target), |widget, ctx, props| {
-        widget.update(ctx, props, &Update::TimerExpired(token));
+        widget.update(ctx, props, &Update::TimerExpired(key));
     });
 }
 

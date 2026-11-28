@@ -12,7 +12,7 @@ use crate::core::{
     AccessCtx, AccessEvent, ArcStr, BrushIndex, ChildrenIds, CursorIcon, EventCtx, Ime, LayoutCtx,
     MeasureCtx, PaintCtx, PlainEditorAccessibility, PointerButton, PointerButtonEvent,
     PointerEvent, PointerUpdate, PropertiesMut, PropertiesRef, QueryCtx, RegisterCtx,
-    StyleProperty, TextEvent, TimerToken, Update, UpdateCtx, Widget, WidgetId, WidgetMut,
+    StyleProperty, TextEvent, TimerKey, Update, UpdateCtx, Widget, WidgetId, WidgetMut,
     render_text, set_accesskit_brush_properties,
 };
 use crate::imaging::Painter;
@@ -27,6 +27,7 @@ use crate::{TextAlign, theme};
 
 /// The time for half of a cursor blink cycle.
 const CURSOR_BLINK_INTERVAL: Duration = Duration::from_millis(500);
+const CURSOR_BLINK_TIMER: TimerKey = TimerKey::new(0);
 /// The timeout after which the cursor will stop blinking and stay solid.
 const CURSOR_BLINK_TIMEOUT: Duration = Duration::from_secs(10);
 // TODO: These should be read from system settings, but we currently
@@ -87,14 +88,8 @@ pub struct TextArea<const USER_EDITABLE: bool> {
     /// Whether to show the cursor when focused.
     cursor_visible: bool,
 
-    /// The active blink and its stop time.
-    cursor_blink: Option<CursorBlink>,
-}
-
-#[derive(Clone, Copy, Debug)]
-struct CursorBlink {
-    timer: TimerToken,
-    deadline: Instant,
+    /// When an active blink should stop.
+    cursor_blink_deadline: Option<Instant>,
 }
 
 // --- MARK: BUILDERS
@@ -139,7 +134,7 @@ impl<const EDITABLE: bool> TextArea<EDITABLE> {
             hint: true,
             insert_newline: InsertNewline::default(),
             cursor_visible: true,
-            cursor_blink: None,
+            cursor_blink_deadline: None,
         }
     }
 
@@ -270,13 +265,6 @@ impl<const EDITABLE: bool> TextArea<EDITABLE> {
             "TextArea::ime_area should only be called when the editor layout is available"
         );
         bounding_box_to_rect(self.editor.ime_cursor_area())
-    }
-
-    fn start_cursor_blink(&mut self, now: Instant, timer: TimerToken) {
-        self.cursor_blink = Some(CursorBlink {
-            timer,
-            deadline: now + CURSOR_BLINK_TIMEOUT,
-        });
     }
 }
 
@@ -517,9 +505,6 @@ impl<const EDITABLE: bool> Widget for TextArea<EDITABLE> {
         _props: &mut PropertiesMut<'_>,
         event: &TextEvent,
     ) {
-        if let Some(blink) = self.cursor_blink.take() {
-            ctx.cancel_timer(blink.timer);
-        }
         if ctx.is_window_focused()
             && ctx.is_focus_target()
             && !matches!(event, TextEvent::WindowFocusChange(false))
@@ -528,7 +513,11 @@ impl<const EDITABLE: bool> Widget for TextArea<EDITABLE> {
                 self.cursor_visible = true;
                 ctx.request_paint_only();
             }
-            self.start_cursor_blink(ctx.now(), ctx.request_timer(CURSOR_BLINK_INTERVAL));
+            self.cursor_blink_deadline = Some(ctx.now() + CURSOR_BLINK_TIMEOUT);
+            ctx.set_timer(CURSOR_BLINK_TIMER, CURSOR_BLINK_INTERVAL);
+        } else {
+            self.cursor_blink_deadline = None;
+            ctx.cancel_timer(CURSOR_BLINK_TIMER);
         }
 
         match event {
@@ -850,40 +839,36 @@ impl<const EDITABLE: bool> Widget for TextArea<EDITABLE> {
                 ctx.request_layout();
             }
             Update::FocusChanged(true) => {
-                if let Some(blink) = self.cursor_blink.take() {
-                    ctx.cancel_timer(blink.timer);
-                }
                 self.cursor_visible = true;
                 if ctx.is_window_focused() {
-                    self.start_cursor_blink(ctx.now(), ctx.request_timer(CURSOR_BLINK_INTERVAL));
+                    self.cursor_blink_deadline = Some(ctx.now() + CURSOR_BLINK_TIMEOUT);
+                    ctx.set_timer(CURSOR_BLINK_TIMER, CURSOR_BLINK_INTERVAL);
                 }
                 ctx.request_render();
             }
             Update::FocusChanged(false) | Update::DisabledChanged(_) => {
-                if let Some(blink) = self.cursor_blink.take() {
-                    ctx.cancel_timer(blink.timer);
-                }
+                self.cursor_blink_deadline = None;
+                ctx.cancel_timer(CURSOR_BLINK_TIMER);
                 // We might need to use the disabled brush, and stop displaying the selection.
                 ctx.request_render();
             }
-            Update::TimerExpired(token) => {
-                let Some(blink) = self.cursor_blink.filter(|blink| blink.timer == *token) else {
+            Update::TimerExpired(CURSOR_BLINK_TIMER) => {
+                let Some(deadline) = self.cursor_blink_deadline.take() else {
                     return;
                 };
-                self.cursor_blink = None;
                 if !ctx.is_window_focused() || !ctx.is_focus_target() {
                     return;
                 }
 
-                let remaining = blink.deadline.saturating_duration_since(ctx.now());
+                let remaining = deadline.saturating_duration_since(ctx.now());
                 let visible = remaining.is_zero() || !self.cursor_visible;
                 if self.cursor_visible != visible {
                     self.cursor_visible = visible;
                     ctx.request_paint_only();
                 }
                 if !remaining.is_zero() {
-                    let timer = ctx.request_timer(CURSOR_BLINK_INTERVAL.min(remaining));
-                    self.cursor_blink = Some(CursorBlink { timer, ..blink });
+                    ctx.set_timer(CURSOR_BLINK_TIMER, CURSOR_BLINK_INTERVAL.min(remaining));
+                    self.cursor_blink_deadline = Some(deadline);
                 }
             }
             _ => {}

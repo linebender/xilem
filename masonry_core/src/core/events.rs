@@ -5,23 +5,22 @@
 
 use kurbo::Rect;
 use ui_events::keyboard::{Code, Key, KeyState, KeyboardEvent};
-use understory_timing::TimerId;
 
 use crate::dpi::PhysicalSize;
 use crate::util::Duration;
 
-/// Identifier for a timer requested by a widget.
+/// Identifies a timer within a widget.
 ///
-/// Timer tokens are assigned by a [`RenderRoot`](crate::app::RenderRoot)'s
-/// timer queue. A widget can keep the token to recognize a later
-/// [`Update::TimerExpired`] or cancel the timer before it fires.
+/// Each widget can have one pending timer per key. Different widgets can use
+/// the same key independently.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub struct TimerToken(pub(crate) TimerId);
+pub struct TimerKey(u32);
 
-impl TimerToken {
-    /// Returns the integer value of the timer token.
-    pub fn to_raw(self) -> u64 {
-        self.0.get()
+impl TimerKey {
+    /// Creates a widget-local timer key.
+    #[must_use]
+    pub const fn new(value: u32) -> Self {
+        Self(value)
     }
 }
 
@@ -136,8 +135,8 @@ pub enum Update {
     /// [hovered]: crate::doc::masonry_concepts#widget-status
     ChildHoveredChanged(bool),
 
-    /// Called when a timer requested by this widget expires.
-    TimerExpired(TimerToken),
+    /// Called when the current timer for this key expires.
+    TimerExpired(TimerKey),
 
     /// Called when the [active] status of the current widget changes.
     ///

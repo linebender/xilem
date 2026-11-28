@@ -12,16 +12,17 @@ use parley::fontique::{
     Blob, Collection, CollectionOptions, FallbackKey, FamilyId, FontInfo, Script, SourceCache,
 };
 use parley::{FontContext, LayoutContext};
+use smallvec::SmallVec;
 use tracing::{debug, info_span, warn};
 use tree_arena::{ArenaMut, TreeArena};
-use understory_timing::{TimerInstant, TimerQueue};
+use understory_timing::{TimerId, TimerInstant, TimerQueue};
 
 use crate::app::VisualLayerPlan;
 use crate::app::subwindow_stack::SubwindowStack;
 use crate::core::{
     AccessCtx, AccessEvent, BrushIndex, CursorIcon, DefaultProperties, ErasedAction, FromDynWidget,
     Handled, Ime, NewWidget, PointerEvent, PropertiesRef, PropertyArena, PropertyStack,
-    PropertyStackId, QueryCtx, ResizeDirection, SubwindowId, SubwindowType, TextEvent, TimerToken,
+    PropertyStackId, QueryCtx, ResizeDirection, SubwindowId, SubwindowType, TextEvent, TimerKey,
     Widget, WidgetArena, WidgetArenaNode, WidgetId, WidgetMut, WidgetPod, WidgetRef, WidgetState,
     WidgetTag, WidgetTagInner, WindowEvent,
 };
@@ -175,7 +176,10 @@ pub(crate) struct RenderRootState {
     pub(crate) access_tree_active: bool,
 
     /// Queue of pending widget timers.
-    pub(crate) timers: TimerQueue<WidgetId>,
+    timers: TimerQueue<(WidgetId, TimerKey)>,
+
+    /// Current queue ID for each widget's pending timer keys.
+    timer_ids: HashMap<WidgetId, SmallVec<[(TimerKey, TimerId); 1]>>,
 
     /// Origin for the nanosecond ticks stored in the timer queue.
     timer_origin: Instant,
@@ -407,6 +411,7 @@ impl RenderRoot {
                 },
                 access_tree_active: false,
                 timers: TimerQueue::new(),
+                timer_ids: HashMap::new(),
                 timer_origin: timer_clock(),
                 timer_clock: Box::new(timer_clock),
                 scale_factor,
@@ -1103,28 +1108,27 @@ impl RenderRoot {
 
     /// Delivers pending timers due when this call begins.
     ///
-    /// Timers targeting removed widgets are discarded. Timers requested during
-    /// delivery are considered on the next call.
+    /// Timers set during delivery are considered on the next call. A callback
+    /// can cancel or replace another timer whose delivery has yet to begin.
     pub fn handle_timers(&mut self) {
         if self.global_state.timers.is_empty() {
             return;
         }
         let now = self.global_state.timer_ticks();
         let mut fired = Vec::new();
-        // Pop the due set before dispatch. Widget updates may request or cancel
-        // timers; those mutations should not change which timers fire in this
-        // drain cycle.
+        // Take a snapshot so setting a zero-delay timer cannot extend this batch.
         while let Some(timer) = self.global_state.timers.pop_expired(now) {
-            let token = TimerToken(timer.id());
-            fired.push((timer.into_target(), token));
+            let id = timer.id();
+            fired.push((timer.into_target(), id));
         }
 
         let had_due_timer = !fired.is_empty();
-        for (target, token) in fired {
-            if !self.widget_arena.has(target) {
+        for ((target, key), id) in fired {
+            if self.global_state.timer_id(target, key) != Some(id) {
                 continue;
             }
-            run_update_timer_pass(self, target, token);
+            self.global_state.take_timer_id(target, key);
+            run_update_timer_pass(self, target, key);
         }
         if had_due_timer {
             self.run_rewrite_passes();
@@ -1267,16 +1271,43 @@ impl RenderRootState {
         self.emit_signal(RenderRootSignal::RemoveSubwindow(id));
     }
 
-    pub(crate) fn request_timer(&mut self, target: WidgetId, delay: Duration) -> TimerToken {
+    pub(crate) fn set_timer(&mut self, target: WidgetId, key: TimerKey, delay: Duration) {
         let now = self.timer_ticks();
+        self.cancel_timer(target, key);
         let id = self
             .timers
-            .schedule_once(target, now, duration_to_timer_ticks(delay));
-        TimerToken(id)
+            .schedule_once((target, key), now, duration_to_timer_ticks(delay));
+        self.timer_ids.entry(target).or_default().push((key, id));
     }
 
-    pub(crate) fn cancel_timer(&mut self, token: TimerToken) -> bool {
-        self.timers.cancel(token.0)
+    pub(crate) fn cancel_timer(&mut self, target: WidgetId, key: TimerKey) {
+        if let Some(id) = self.take_timer_id(target, key) {
+            self.timers.cancel(id);
+        }
+    }
+
+    pub(crate) fn timer_id(&self, target: WidgetId, key: TimerKey) -> Option<TimerId> {
+        self.timer_ids
+            .get(&target)?
+            .iter()
+            .find_map(|&(candidate, id)| (candidate == key).then_some(id))
+    }
+
+    fn take_timer_id(&mut self, target: WidgetId, key: TimerKey) -> Option<TimerId> {
+        let keys = self.timer_ids.get_mut(&target)?;
+        let index = keys.iter().position(|&(candidate, _)| candidate == key)?;
+        let (_, id) = keys.swap_remove(index);
+        if keys.is_empty() {
+            self.timer_ids.remove(&target);
+        }
+        Some(id)
+    }
+
+    pub(crate) fn remove_widget_timers(&mut self, target: WidgetId) {
+        if self.timer_ids.remove(&target).is_some() {
+            self.timers
+                .retain_pending(|timer| timer.target().0 != target);
+        }
     }
 
     pub(crate) fn now(&self) -> Instant {
