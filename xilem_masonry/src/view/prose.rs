@@ -12,9 +12,7 @@ use crate::core::{MessageCtx, MessageResult, Mut, View, ViewMarker};
 use crate::{Color, Pod, TextAlign, ViewCtx, WidgetView};
 
 /// A view which displays selectable text.
-pub fn prose<State: ViewArgument, Action: 'static>(
-    content: impl Into<ArcStr>,
-) -> Prose<State, Action> {
+pub fn prose<State: 'static, Action: 'static>(content: impl Into<ArcStr>) -> Prose<State, Action> {
     Prose {
         content: content.into(),
         text_color: None,
@@ -33,7 +31,7 @@ pub fn prose<State: ViewArgument, Action: 'static>(
 /// Note that setting [`text_alignment`](Prose::text_alignment) on the result
 /// will be meaningless.
 #[doc(alias = "span")]
-pub fn inline_prose<State: ViewArgument, Action: 'static>(
+pub fn inline_prose<State: 'static, Action: 'static>(
     content: impl Into<ArcStr>,
 ) -> Prose<State, Action> {
     prose(content).line_break_mode(LineBreaking::Overflow)

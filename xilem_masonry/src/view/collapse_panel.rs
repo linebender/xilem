@@ -11,7 +11,7 @@ use crate::{Pod, ViewCtx, WidgetView};
 /// Returns collapsible panel with a header that contains a child widget.
 ///
 /// Defaults to collapsed.
-pub fn collapse_panel<State: 'static, Action, V: WidgetView<State, Action>>(
+pub fn collapse_panel<State: 'static, Action: 'static, V: WidgetView<State, Action>>(
     header: Label,
     child: V,
 ) -> CollapsePanel<State, Action, V> {
@@ -22,6 +22,7 @@ pub fn collapse_panel<State: 'static, Action, V: WidgetView<State, Action>>(
 
         phantom: PhantomData,
     }
+    .check_impl_widget_view()
 }
 
 /// A collapsible panel with a header that contains a child widget.
