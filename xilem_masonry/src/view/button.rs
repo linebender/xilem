@@ -70,16 +70,16 @@ use crate::{Pod, ViewCtx, WidgetView};
 /// ```
 pub fn button<
     State: 'static,
-    Action,
+    Action: 'static,
     V: WidgetView<State, Action>,
-    F: Fn(&mut State) -> Action + Send + 'static,
+    F: Fn(&mut State) -> Action + Send + Sync + 'static,
 >(
     child: V,
     callback: F,
 ) -> Button<
     State,
     Action,
-    impl Fn(&mut State, Option<PointerButton>) -> MessageResult<Action> + Send + 'static,
+    impl Fn(&mut State, Option<PointerButton>) -> MessageResult<Action> + Send + Sync + 'static,
     V,
 > {
     Button {
@@ -91,6 +91,7 @@ pub fn button<
         disabled: false,
         phantom: PhantomData,
     }
+    .check_impl_widget_view()
 }
 
 /// A button with default styled text.
@@ -98,7 +99,7 @@ pub fn button<
 /// This is equivalent to `button(label(text), callback)`, and is useful for
 /// making buttons quickly from string literals.
 /// For more advanced text styling, prefer [`button`].
-pub fn text_button<State: 'static, Action>(
+pub fn text_button<State: 'static, Action: 'static>(
     text: impl Into<ArcStr>,
     callback: impl Fn(&mut State) -> Action + Send + Sync + 'static,
 ) -> Button<
@@ -120,7 +121,7 @@ pub fn text_button<State: 'static, Action>(
 /// Similarly, there is not currently long-press support.
 ///
 /// For more documentation and examples, see [`button`].
-pub fn button_any_pointer<State: 'static, Action, V: WidgetView<State, Action>>(
+pub fn button_any_pointer<State: 'static, Action: 'static, V: WidgetView<State, Action>>(
     child: V,
     callback: impl Fn(&mut State, Option<PointerButton>) -> Action + Send + Sync + 'static,
 ) -> Button<

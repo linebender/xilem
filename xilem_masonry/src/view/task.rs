@@ -30,11 +30,12 @@ pub fn task<M, F, H, State, Action, Fut>(
     on_event: H,
 ) -> Task<State, Action, F, H, M>
 where
-    F: Fn(MessageProxy<M>, &mut State) -> Fut,
+    F: Fn(MessageProxy<M>, &mut State) -> Fut + 'static,
     Fut: Future<Output = ()> + Send + 'static,
     H: Fn(&mut State, M) -> Action + 'static,
     M: AnyDebug + Send + 'static,
     State: 'static,
+    Action: 'static,
 {
     const {
         assert!(
@@ -48,6 +49,7 @@ where
         on_event,
         message: PhantomData,
     }
+    .check_impl_view()
 }
 
 /// Launch a task which will run until the view is no longer in the tree.
