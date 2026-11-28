@@ -499,9 +499,7 @@ pub trait FlexExt<State: 'static, Action: 'static>: WidgetView<State, Action> {
     }
 }
 
-impl<State: 'static, Action: 'static, V: WidgetView<State, Action>> FlexExt<State, Action>
-    for V
-{}
+impl<State: 'static, Action: 'static, V: WidgetView<State, Action>> FlexExt<State, Action> for V {}
 
 /// A `WidgetView` that can be used within a [`Flex`] [`View`].
 pub struct FlexItem<V, State, Action> {

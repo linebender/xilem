@@ -68,7 +68,7 @@ where
     ChildrenViews: WidgetView<State, Action>,
     F: Fn(&mut State, usize) -> ChildrenViews + Send + Sync + 'static,
     State: 'static,
-    Action: 'static
+    Action: 'static,
 {
     VirtualScroll {
         phantom: PhantomData,
@@ -104,7 +104,7 @@ where
     ChildrenViews: WidgetView<State, Action>,
     F: Fn(&mut State, usize) -> ChildrenViews + 'static,
     State: 'static,
-    Action: 'static
+    Action: 'static,
 {
     VirtualScroll {
         phantom: PhantomData,

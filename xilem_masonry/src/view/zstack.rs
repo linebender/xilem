@@ -166,9 +166,7 @@ pub trait ZStackExt<State: 'static, Action: 'static>: WidgetView<State, Action> 
     }
 }
 
-impl<State: 'static, Action: 'static, V: WidgetView<State, Action>> ZStackExt<State, Action>
-    for V
-{}
+impl<State: 'static, Action: 'static, V: WidgetView<State, Action>> ZStackExt<State, Action> for V {}
 
 /// A wrapper around a [`WidgetView`], with a specified [`ChildAlignment`].
 /// This struct is most often constructed indirectly using [`ZStackExt::alignment`].

@@ -79,11 +79,7 @@ pub fn button<
 ) -> Button<
     State,
     Action,
-    
-    impl Fn(&mut State, Option<PointerButton>) -> MessageResult<Action>
-    + Send
-    + Sync
-    + 'static,
+    impl Fn(&mut State, Option<PointerButton>) -> MessageResult<Action> + Send + Sync + 'static,
     V,
 > {
     Button {

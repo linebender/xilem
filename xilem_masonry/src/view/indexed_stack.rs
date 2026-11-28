@@ -49,11 +49,7 @@ use crate::{Pod, ViewCtx, WidgetView};
 /// )
 /// .active(state.tab);
 /// ```
-pub fn indexed_stack<
-    State: 'static,
-    Action: 'static,
-    Seq: IndexedStackSequence<State, Action>,
->(
+pub fn indexed_stack<State: 'static, Action: 'static, Seq: IndexedStackSequence<State, Action>>(
     sequence: Seq,
 ) -> IndexedStack<Seq, State, Action> {
     IndexedStack {

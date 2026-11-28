@@ -467,9 +467,7 @@ pub trait GridExt<State: 'static, Action: 'static>: WidgetView<State, Action> {
     }
 }
 
-impl<State: 'static, Action: 'static, V: WidgetView<State, Action>> GridExt<State, Action>
-    for V
-{}
+impl<State: 'static, Action: 'static, V: WidgetView<State, Action>> GridExt<State, Action> for V {}
 
 /// A child widget within a [`Grid`] view.
 pub struct GridElement {
