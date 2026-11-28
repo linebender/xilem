@@ -232,8 +232,8 @@ mod imp {
             &mut self,
             target: RenderTarget<'_>,
             frame: impl RenderSource,
-            width: u32,
-            height: u32,
+            _width: u32,
+            _height: u32,
         ) -> Result<(), Error> {
             let renderer = self.inner.get_or_try_init(
                 (
@@ -251,6 +251,9 @@ mod imp {
                 },
             )?;
 
+            // TODO - This should probably take
+            // TextureTarget::new(target.view, width, height)
+            // instead.
             render_window_source_to_texture(renderer, frame, target.texture.clone())
                 .map_err(Error::Render)
         }
