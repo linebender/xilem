@@ -10,7 +10,7 @@ use masonry::accesskit::{Node, Role};
 use masonry::core::{
     AccessCtx, ChildrenIds, ErasedAction, EventCtx, LayoutCtx, MeasureCtx, NewWidget, NoAction,
     PaintCtx, PointerEvent, PointerUpdate, PropertiesMut, PropertiesRef, PropertySet, RegisterCtx,
-    StyleProperty, SubwindowType, TimerToken, Update, UpdateCtx, Widget, WidgetId, WidgetPod,
+    StyleProperty, SubwindowType, TimerKey, Update, UpdateCtx, Widget, WidgetId, WidgetPod,
 };
 use masonry::imaging::Painter;
 use masonry::kurbo::{Axis, Point, Size, Vec2};
@@ -26,6 +26,9 @@ use masonry_winit::app::{AppDriver, DriverCtx, NewWindow, WindowId};
 use masonry_winit::winit::window::Window;
 
 use tracing::{Span, trace_span};
+
+const HOVER_TIMER: TimerKey = TimerKey::new(0);
+const HOVER_DELAY: Duration = Duration::from_millis(300);
 
 struct Driver;
 
@@ -43,7 +46,6 @@ impl AppDriver for Driver {
 struct OverlayBox {
     child: WidgetPod<dyn Widget>,
     overlayer: Box<dyn Fn() -> (NewWidget<Tooltip>, SubwindowType)>,
-    hover_timer: Option<TimerToken>,
     last_cursor_pos: Point,
 }
 
@@ -57,7 +59,6 @@ impl OverlayBox {
         Self {
             child: child.erased().to_pod(),
             overlayer,
-            hover_timer: None,
             last_cursor_pos: Point::ZERO,
         }
     }
@@ -76,10 +77,10 @@ impl Widget for OverlayBox {
         if let PointerEvent::Move(PointerUpdate { current, .. }) = event {
             self.last_cursor_pos = current.logical_point();
             if ctx.is_hovered()
-                && self.hover_timer.is_none()
+                && !ctx.has_timer(HOVER_TIMER)
                 && ctx.get_attached_subwindow::<Tooltip>().is_none()
             {
-                self.hover_timer = Some(ctx.request_timer(Duration::from_millis(300)));
+                ctx.set_timer(HOVER_TIMER, HOVER_DELAY);
             }
         }
     }
@@ -90,25 +91,14 @@ impl Widget for OverlayBox {
 
     fn update(&mut self, ctx: &mut UpdateCtx<'_>, _props: &mut PropertiesMut<'_>, event: &Update) {
         match event {
-            Update::HoveredChanged(true)
-                if self.hover_timer.is_none()
-                    && ctx.get_attached_subwindow::<Tooltip>().is_none() =>
-            {
-                self.hover_timer = Some(ctx.request_timer(Duration::from_millis(300)));
-            }
+            Update::HoveredChanged(true) => ctx.set_timer(HOVER_TIMER, HOVER_DELAY),
             Update::HoveredChanged(false) => {
-                if let Some(timer) = self.hover_timer.take() {
-                    ctx.cancel_timer(timer);
-                }
+                ctx.cancel_timer(HOVER_TIMER);
                 if let Some(subwindow) = ctx.get_attached_subwindow::<Tooltip>() {
                     ctx.remove_subwindow(subwindow);
                 }
             }
-            Update::TimerExpired(token) if Some(*token) == self.hover_timer => {
-                self.hover_timer = None;
-                if !ctx.is_hovered() {
-                    return;
-                }
+            Update::TimerExpired(HOVER_TIMER) if ctx.is_hovered() => {
                 let (overlay, subwindow_type) = (self.overlayer)();
                 let subwindow_pos = self.last_cursor_pos + Vec2::new(5., -25.);
                 ctx.create_attached_subwindow(subwindow_type, overlay, subwindow_pos);
@@ -236,7 +226,7 @@ mod tests {
         .prepare();
         let mut harness = TestHarness::create(default_property_set(), trigger);
         harness.mouse_move((20.0, 20.0));
-        harness.advance_time(Duration::from_millis(300));
+        harness.advance_time(HOVER_DELAY);
         let tooltip = harness.render_root().get_subwindow_root(1).id();
 
         harness.mouse_move((-1.0, -1.0));

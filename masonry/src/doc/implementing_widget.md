@@ -165,9 +165,10 @@ impl Widget for ColorRectangle {
 
 Use `on_anim_frame` for visual state that should advance with frame cadence, such as continuous motion or interpolation.
 For delayed one-shot behavior, use a timer instead.
-For example, a widget can store an `Option<TimerToken>`, set it with `ctx.request_timer(delay)`, then compare it against `Update::TimerExpired(token)` in `update`.
-If the delayed behavior should continue, request a new one-shot timer from that `Update::TimerExpired` branch.
-Cancel the stored token with `ctx.cancel_timer(token)` when the state that made the timer relevant no longer applies.
+Define a key for each delayed behavior with `TimerKey::new`.
+For example, call `ctx.set_timer(HOVER, delay)` and match `Update::TimerExpired(HOVER)` in `update`.
+Setting the same key again replaces the pending timer. Call `ctx.cancel_timer(HOVER)` when the timer is no longer relevant.
+To continue the behavior after expiry, set the timer again from that `Update::TimerExpired` branch.
 
 ### Layout
 
@@ -355,11 +356,11 @@ Most context types include these methods for requesting future passes:
 - `request_accessibility_update()`
 - `request_layout()`
 - `request_anim_frame()`
-- `request_timer()`
+- `set_timer()`
 - `cancel_timer()`
 
 Use `request_anim_frame()` for frame-cadenced animation.
-Use `request_timer()` for delayed one-shot UI behavior such as cursor blinking, tooltip delays, debounce, or long press recognition.
+Use `set_timer()` for delayed one-shot UI behavior such as cursor blinking, tooltip delays, debounce, or long press recognition.
 
 
 ### Using context in `ColorRectangle`

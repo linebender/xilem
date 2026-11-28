@@ -22,7 +22,7 @@ use crate::app::{MutateCallback, RenderRootSignal, RenderRootState};
 use crate::core::{
     AllowRawMut, BrushIndex, ClassSet, ErasedAction, FromDynWidget, NewWidget, PaintLayerMode,
     PropertiesMut, PropertiesRef, PropertyArena, PropertyCache, PropertyStackId, ResizeDirection,
-    SubwindowType, TimerToken, Widget, WidgetArenaNode, WidgetId, WidgetMut, WidgetPod, WidgetRef,
+    SubwindowType, TimerKey, Widget, WidgetArenaNode, WidgetId, WidgetMut, WidgetPod, WidgetRef,
     WidgetState,
 };
 use crate::kurbo::{Affine, Axis, Insets, Point, Rect, Size, Vec2};
@@ -432,23 +432,27 @@ impl_context_method!(
             self.global_state.now()
         }
 
-        /// Requests a timer for the current widget.
+        /// Sets a one-shot timer for this widget, replacing any pending timer with the same key.
         ///
-        /// When the timer expires, this widget receives [`Update::TimerExpired`] with
-        /// the returned token. Timer delivery is best-effort: timers targeting
-        /// removed widgets are ignored by the host.
+        /// On expiry the widget receives [`Update::TimerExpired`] with the key.
+        /// Removing the widget cancels its timers.
         ///
         /// [`Update::TimerExpired`]: crate::core::Update::TimerExpired
-        pub fn request_timer(&mut self, delay: Duration) -> TimerToken {
-            self.global_state.request_timer(self.widget_id(), delay)
+        pub fn set_timer(&mut self, key: TimerKey, delay: Duration) {
+            self.global_state.set_timer(self.widget_id(), key, delay);
         }
 
-        /// Cancels a timer previously requested by a widget.
+        /// Cancels the timer with this key for the current widget.
         ///
-        /// Cancelling an already-fired or unknown timer is allowed and has no
-        /// effect.
-        pub fn cancel_timer(&mut self, token: TimerToken) {
-            self.global_state.cancel_timer(token);
+        /// Cancellation is effective until delivery begins. If the widget has
+        /// no pending timer with this key, this has no effect.
+        pub fn cancel_timer(&mut self, key: TimerKey) {
+            self.global_state.cancel_timer(self.widget_id(), key);
+        }
+
+        /// Returns whether the current widget has a pending timer with this key.
+        pub fn has_timer(&self, key: TimerKey) -> bool {
+            self.global_state.timer_id(self.widget_id(), key).is_some()
         }
     }
 );
@@ -1598,7 +1602,7 @@ impl_context_method!(
         /// Use this for visual state that should advance with frame cadence,
         /// such as continuous motion or interpolation. For delayed one-shot UI
         /// behavior like cursor blinking, tooltip delays, debounce, or long
-        /// press recognition, prefer [`request_timer`](Self::request_timer).
+        /// press recognition, prefer [`set_timer`](Self::set_timer).
         pub fn request_anim_frame(&mut self) {
             trace!("request_anim_frame");
             self.widget_state.request_anim = true;
@@ -1662,6 +1666,7 @@ impl_context_method!(
                 }
 
                 global_state.scene_cache.remove(&state.id);
+                global_state.remove_widget_timers(state.id);
 
                 if let Some(subwindows) = global_state.attached_subwindows.remove(&state.id) {
                     for (_, subwindow_id) in subwindows {
