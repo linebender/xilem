@@ -153,7 +153,6 @@ fn scroll_translation_updates_composed_geometry_without_layout() {
     assert!(harness.get_widget(child_tag).ctx().is_hovered());
 
     let child = harness.get_widget(child_tag);
-    let child_id = child.id();
     let ctx = child.ctx();
     assert_eq!(ctx.border_box().size(), Size::new(10., 11.));
     assert_rect_approx_eq(
@@ -164,7 +163,7 @@ fn scroll_translation_updates_composed_geometry_without_layout() {
 
     let _ = harness.redraw();
     let access_bounds = harness
-        .access_node(child_id)
+        .access_node(child_tag)
         .unwrap()
         .bounding_box()
         .unwrap();

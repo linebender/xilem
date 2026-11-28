@@ -1136,7 +1136,7 @@ mod tests {
             )
         };
 
-        harness.mouse_move_to(virtual_scroll_id);
+        harness.mouse_move_to(virtual_scroll_tag);
         harness.mouse_wheel(Vec2 { x: 0., y: 40. });
         drive_to_fixpoint(&mut harness, virtual_scroll_id, driver);
         {

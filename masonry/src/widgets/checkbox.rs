@@ -427,14 +427,15 @@ mod tests {
 
     #[test]
     fn checkbox_with_padding() {
+        let checkbox_tag = WidgetTag::named("checkbox");
         let checkbox = NewWidget::new(Checkbox::new(true, "Padding"))
+            .with_tag(checkbox_tag)
             .with_props(Padding::from_vh(8.px(), 16.px()));
-        let checkbox_id = checkbox.id();
         let params =
             TestHarnessParams::size_and_padding((180, 72), TestHarnessParams::ROOT_PADDING);
         let mut harness = TestHarness::create_with(test_property_set(), checkbox, params);
 
-        harness.focus_on(Some(checkbox_id));
+        harness.focus_on(checkbox_tag);
         assert_render_snapshot!(harness, "checkbox_with_padding_focused");
     }
 

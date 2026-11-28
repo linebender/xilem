@@ -259,8 +259,6 @@ impl Widget for Button {
 // --- MARK: TESTS
 #[cfg(test)]
 mod tests {
-    use masonry_core::core::WidgetTag;
-    use masonry_testing::{TestHarnessParams, assert_failing_render_snapshot};
     use std::assert_matches;
 
     use super::*;

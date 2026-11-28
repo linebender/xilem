@@ -88,10 +88,9 @@ fn add_child_on_pointer_event() {
     let parent = NewWidget::new(parent).with_tag(parent_tag);
 
     let mut harness = TestHarness::create(test_property_set(), parent);
-    let parent_id = harness.get_widget(parent_tag).id();
 
     assert_eq!(harness.get_widget(parent_tag).children().len(), 1);
-    harness.mouse_click_on(parent_id, None);
+    harness.mouse_click_on(parent_tag, None);
     assert_eq!(harness.get_widget(parent_tag).children().len(), 2);
 }
 

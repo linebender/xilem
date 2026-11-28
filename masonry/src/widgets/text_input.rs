@@ -448,18 +448,23 @@ mod tests {
     #[test]
     fn placeholder_is_exposed_on_text_area_accessibility_node() {
         let text_input = NewWidget::new(TextInput::new("").with_placeholder("Search"));
+
         let text_area_id = text_input.widget.area_pod().id();
         let placeholder_id = text_input.widget.placeholder.id();
+
         let mut harness = TestHarness::create_with(test_property_set(), text_input, HARNESS_PARAMS);
 
-        let text_input_node = harness.access_node(harness.root_id()).unwrap();
+        let text_area_tag = harness.make_dyn_tag_for_widget(text_area_id);
+        let placeholder_tag = harness.make_dyn_tag_for_widget(placeholder_id);
+
+        let text_input_node = harness.access_node(harness.root_tag()).unwrap();
         assert_eq!(text_input_node.data().placeholder(), None);
         assert_eq!(text_input_node.child_ids().count(), 2);
 
-        let placeholder_node = harness.access_node(placeholder_id).unwrap();
+        let placeholder_node = harness.access_node(placeholder_tag).unwrap();
         assert!(placeholder_node.is_hidden());
 
-        let text_area_node = harness.access_node(text_area_id).unwrap();
+        let text_area_node = harness.access_node(text_area_tag).unwrap();
         assert_eq!(text_area_node.data().placeholder(), Some("Search"));
 
         harness.edit_root_widget(|mut text_input| {
@@ -467,7 +472,7 @@ mod tests {
         });
         let _ = harness.redraw();
 
-        let text_area_node = harness.access_node(text_area_id).unwrap();
+        let text_area_node = harness.access_node(text_area_tag).unwrap();
         assert_eq!(text_area_node.data().placeholder(), Some("Filter"));
     }
 

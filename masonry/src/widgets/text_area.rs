@@ -1317,9 +1317,10 @@ mod tests {
         let area = NewWidget::new(TextArea::new_editable("hello world"));
 
         let mut harness = TestHarness::create(test_property_set(), area);
+        let text_tag = harness.root_tag();
         let text_id = harness.root_id();
 
-        harness.focus_on(Some(text_id));
+        harness.focus_on(text_tag);
         harness.process_text_event(TextEvent::Keyboard(KeyboardEvent {
             key: Key::Named(NamedKey::Escape),
             modifiers: Modifiers::default(),
@@ -1340,13 +1341,13 @@ mod tests {
         let area = NewWidget::new(TextArea::new_editable("hello world"));
 
         let mut harness = TestHarness::create(test_property_set(), area);
-        let area_id = harness.root_id();
+        let area_tag = harness.root_tag();
 
         assert_render_snapshot!(harness, "text_area_no_selection");
 
         let (start, end) = {
             let node = harness
-                .access_node(area_id)
+                .access_node(area_tag)
                 .expect("node for text_area should exist");
 
             let point_at = |index| {
@@ -1375,6 +1376,7 @@ mod tests {
         let area = NewWidget::new(TextArea::new_editable("[Initial]"));
         let mut harness = TestHarness::create(test_property_set(), area);
         let area_id = harness.root_id();
+        let area_tag = harness.root_tag();
 
         let modifiers = if cfg!(target_os = "macos") {
             Modifiers::META
@@ -1382,7 +1384,7 @@ mod tests {
             Modifiers::CONTROL
         };
 
-        harness.focus_on(Some(area_id));
+        harness.focus_on(area_tag);
         harness.edit_root_widget(|mut area| {
             TextArea::select_text(&mut area, "Initial");
         });
