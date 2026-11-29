@@ -91,9 +91,12 @@ pub use winit;
 pub mod app {
     pub use super::app_driver::{AppDriver, DriverCtx, WgpuContext, WgpuLimits};
     pub use super::event_loop_runner::{
-        EventLoop, EventLoopBuilder, EventLoopProxy, MasonryState, MasonryUserEvent, run, run_with,
+        EventLoop, EventLoopBuilder, EventLoopProxy, MasonryState, MasonryUserEvent, run_with,
     };
     pub use super::window::{NewWindow, Window, WindowId};
+
+    #[cfg(feature = "imaging_vello")]
+    use super::event_loop_runner::run;
 
     pub(crate) use super::convert_winit_event::{
         masonry_resize_direction_to_winit, winit_ime_to_masonry,
