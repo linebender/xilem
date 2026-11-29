@@ -34,28 +34,6 @@ use crate::app::{
 use crate::vello_util::{RenderContext, RenderSurface};
 use crate::window::{NewWindow, Window, WindowId};
 
-/// The custom event type that we inject into winit's [`EventLoop`](winit::event_loop::EventLoop).
-///
-/// This represents the types that can be emitted during the event loop, but aren't emitted
-/// by winit.
-#[derive(Debug)]
-pub enum MasonryUserEvent {
-    /// An accessibility API emitted an event.
-    ///
-    /// This is how [`accesskit_winit`] routes its events to us.
-    AccessKit(HandleId, accesskit_winit::WindowEvent),
-    /// An action was emitted by something other than the widget tree.
-    ///
-    /// Higher-level GUI frameworks may send these to winit from background threads to wake up the event loop.
-    AsyncAction(WindowId, ErasedAction),
-}
-
-impl From<accesskit_winit::Event> for MasonryUserEvent {
-    fn from(event: accesskit_winit::Event) -> Self {
-        Self::AccessKit(event.window_id, event.window_event)
-    }
-}
-
 /// The state of the Masonry application.
 ///
 /// If you run Masonry from an external Winit event loop, create a
@@ -76,7 +54,7 @@ pub struct MasonryState {
 
     window_id_to_handle_id: HashMap<WindowId, HandleId>,
 
-    surfaces: HashMap<HandleId, RenderSurface<'static>>,
+    surfaces: HashMap<HandleId, RenderSurface>,
     windows: HashMap<HandleId, Window>,
     /// On Metal, we need to track the state of resize requests to avoid jitter.
     #[cfg(target_os = "macos")]
@@ -113,6 +91,28 @@ pub type EventLoopBuilder = winit::event_loop::EventLoopBuilder<MasonryUserEvent
 
 /// A proxy used to send events to the event loop
 pub type EventLoopProxy = winit::event_loop::EventLoopProxy<MasonryUserEvent>;
+
+/// The custom event type that we inject into winit's [`EventLoop`](winit::event_loop::EventLoop).
+///
+/// This represents the types that can be emitted during the event loop, but aren't emitted
+/// by winit.
+#[derive(Debug)]
+pub enum MasonryUserEvent {
+    /// An accessibility API emitted an event.
+    ///
+    /// This is how [`accesskit_winit`] routes its events to us.
+    AccessKit(HandleId, accesskit_winit::WindowEvent),
+    /// An action was emitted by something other than the widget tree.
+    ///
+    /// Higher-level GUI frameworks may send these to winit from background threads to wake up the event loop.
+    AsyncAction(WindowId, ErasedAction),
+}
+
+impl From<accesskit_winit::Event> for MasonryUserEvent {
+    fn from(event: accesskit_winit::Event) -> Self {
+        Self::AccessKit(event.window_id, event.window_event)
+    }
+}
 
 // --- MARK: RUN
 
@@ -240,6 +240,11 @@ impl Debug for MasonryState {
     }
 }
 
+// --- MARK: MASONRY_STATE
+
+// Note: All ApplicationHandler::foobar() trait methods should have an
+// equivalent MasonryState::handle_foobar() method.
+
 impl MasonryState {
     /// Creates the Masonry application's composition root.
     ///
@@ -361,7 +366,7 @@ impl MasonryState {
             app_driver.on_start(self);
         }
 
-        self.handle_signals(event_loop, app_driver);
+        self.process_signals(event_loop, app_driver);
     }
 
     // --- MARK: SUSPENDED
@@ -580,7 +585,7 @@ impl MasonryState {
 
     // --- MARK: RENDER
     fn render(
-        surface: &mut RenderSurface<'_>,
+        surface: &mut RenderSurface,
         window: &mut Window,
         scene: Scene,
         render_cx: &RenderContext,
@@ -623,7 +628,7 @@ impl MasonryState {
     }
 
     fn acquire_surface_texture(
-        surface: &mut RenderSurface<'_>,
+        surface: &mut RenderSurface,
         window: &Window,
         render_cx: &RenderContext,
     ) -> Option<wgpu::SurfaceTexture> {
@@ -668,7 +673,7 @@ impl MasonryState {
     }
 
     fn present_surface(
-        surface: &RenderSurface<'_>,
+        surface: &RenderSurface,
         surface_texture: wgpu::SurfaceTexture,
         window: &WindowHandle,
         device: &wgpu::Device,
@@ -829,7 +834,7 @@ impl MasonryState {
             _ => (),
         }
 
-        self.handle_signals(event_loop, app_driver);
+        self.process_signals(event_loop, app_driver);
         if self.exit {
             event_loop.exit();
         }
@@ -899,7 +904,7 @@ impl MasonryState {
             }
         }
 
-        self.handle_signals(event_loop, app_driver);
+        self.process_signals(event_loop, app_driver);
     }
 
     // --- MARK: EMPTY WINIT HANDLERS
@@ -916,7 +921,7 @@ impl MasonryState {
     pub fn handle_memory_warning(&mut self, _: &ActiveEventLoop) {}
 
     // --- MARK: SIGNALS
-    fn handle_signals(&mut self, event_loop: &ActiveEventLoop, app_driver: &mut dyn AppDriver) {
+    fn process_signals(&mut self, event_loop: &ActiveEventLoop, app_driver: &mut dyn AppDriver) {
         if self.is_suspended {
             tracing::warn!("Tried to handle a signal whilst suspended");
             return;
@@ -1045,7 +1050,7 @@ impl MasonryState {
         }
     }
 
-    fn handle_id(&self, window_id: WindowId) -> HandleId {
+    fn get_handle_id(&self, window_id: WindowId) -> HandleId {
         *self
             .window_id_to_handle_id
             .get(&window_id)
@@ -1053,7 +1058,7 @@ impl MasonryState {
     }
 
     pub(crate) fn window_mut(&mut self, window_id: WindowId) -> &mut Window {
-        let handle_id = self.handle_id(window_id);
+        let handle_id = self.get_handle_id(window_id);
         self.windows.get_mut(&handle_id).unwrap()
     }
 
@@ -1081,7 +1086,7 @@ impl MasonryState {
     ///
     /// This affects what users commonly know as "VSync".
     pub fn set_present_mode(&mut self, window_id: WindowId, present_mode: wgpu::PresentMode) {
-        let handle_id = self.handle_id(window_id);
+        let handle_id = self.get_handle_id(window_id);
         let surface = self.surfaces.get_mut(&handle_id).unwrap();
         self.render_cx.set_present_mode(surface, present_mode);
     }
@@ -1091,7 +1096,7 @@ fn create_surface(
     render_cx: &mut RenderContext,
     handle: Arc<WindowHandle>,
     size: PhysicalSize<u32>,
-) -> RenderSurface<'static> {
+) -> RenderSurface {
     assert!(
         size.width != 0 && size.height != 0,
         "cannot create a surface with a width or height of zero"

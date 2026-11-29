@@ -16,28 +16,10 @@ use winit::event_loop::OwnedDisplayHandle;
 
 use crate::app_driver::WgpuLimits;
 
-#[derive(Debug)]
-pub(crate) enum RenderSurfaceError {
-    CreateSurface(wgpu::CreateSurfaceError),
-    NoCompatibleDevice,
-    UnsupportedSurfaceFormat,
-}
-
-impl core::fmt::Display for RenderSurfaceError {
-    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
-        match self {
-            Self::CreateSurface(err) => write!(f, "creating surface failed: {err}"),
-            Self::NoCompatibleDevice => write!(f, "no compatible WGPU device found"),
-            Self::UnsupportedSurfaceFormat => write!(f, "unsupported surface format"),
-        }
-    }
-}
-
-impl std::error::Error for RenderSurfaceError {}
-
 /// Simple render context that maintains wgpu state for rendering the pipeline.
+#[derive(Debug)]
 pub(crate) struct RenderContext {
-    pub instance: Instance,
+    pub(crate) instance: Instance,
     /// Created devices used by this context.
     ///
     /// Invariants:
@@ -46,16 +28,39 @@ pub(crate) struct RenderContext {
     ///
     /// Other parts of the library store indices into this vec (e.g. `RenderSurface::dev_id`) and
     /// assume they remain valid.
-    pub devices: Vec<DeviceHandle>,
-    requested_features: wgpu::Features,
-    requested_limits: WgpuLimits,
+    pub(crate) devices: Vec<DeviceHandle>,
+    pub(crate) requested_features: wgpu::Features,
+    pub(crate) requested_limits: WgpuLimits,
 }
 
+#[derive(Debug)]
 pub(crate) struct DeviceHandle {
     pub(crate) adapter: wgpu::Adapter,
-    pub device: Device,
-    pub queue: wgpu::Queue,
+    pub(crate) device: Device,
+    pub(crate) queue: wgpu::Queue,
 }
+
+/// Combination of surface and its configuration.
+#[derive(Debug)]
+pub(crate) struct RenderSurface {
+    pub(crate) surface: Surface<'static>,
+    pub(crate) config: SurfaceConfiguration,
+    pub(crate) dev_id: usize,
+    pub(crate) target_texture: Texture,
+    pub(crate) target_view: TextureView,
+    pub(crate) blitter: TextureBlitter,
+    #[cfg(target_os = "macos")]
+    pub(crate) resizing: bool,
+}
+
+#[derive(Debug)]
+pub(crate) enum RenderSurfaceError {
+    CreateSurface(wgpu::CreateSurfaceError),
+    NoCompatibleDevice,
+    UnsupportedSurfaceFormat,
+}
+
+// ---
 
 impl RenderContext {
     /// Creates a render context for windows on the given `display`.
@@ -109,13 +114,13 @@ impl RenderContext {
     }
 
     /// Creates a new surface for the specified window and dimensions.
-    pub(crate) async fn create_surface<'w>(
+    pub(crate) async fn create_surface(
         &mut self,
-        window: impl Into<wgpu::SurfaceTarget<'w>>,
+        window: impl Into<wgpu::SurfaceTarget<'static>>,
         width: u32,
         height: u32,
         present_mode: PresentMode,
-    ) -> Result<RenderSurface<'w>, RenderSurfaceError> {
+    ) -> Result<RenderSurface, RenderSurfaceError> {
         self.create_render_surface(
             self.instance
                 .create_surface(window.into())
@@ -128,13 +133,13 @@ impl RenderContext {
     }
 
     /// Creates a new render surface for the specified window and dimensions.
-    pub(crate) async fn create_render_surface<'w>(
+    pub(crate) async fn create_render_surface(
         &mut self,
-        surface: Surface<'w>,
+        surface: Surface<'static>,
         width: u32,
         height: u32,
         present_mode: PresentMode,
-    ) -> Result<RenderSurface<'w>, RenderSurfaceError> {
+    ) -> Result<RenderSurface, RenderSurfaceError> {
         let dev_id = self
             .device(Some(&surface))
             .await
@@ -211,10 +216,10 @@ impl RenderContext {
             surface,
             config,
             dev_id,
-            format,
             target_texture,
             target_view,
             blitter,
+            #[cfg(target_os = "macos")]
             resizing: false,
         };
         self.configure_surface(&surface);
@@ -222,7 +227,7 @@ impl RenderContext {
     }
 
     /// Resizes the surface to the new dimensions.
-    pub(crate) fn resize_surface(&self, surface: &mut RenderSurface<'_>, width: u32, height: u32) {
+    pub(crate) fn resize_surface(&self, surface: &mut RenderSurface, width: u32, height: u32) {
         let (texture, view) = create_targets(width, height, &self.devices[surface.dev_id].device);
         // TODO: Use clever resize semantics to avoid thrashing the memory allocator during a resize
         // especially important on metal.
@@ -240,7 +245,7 @@ impl RenderContext {
     #[cfg(target_os = "macos")]
     pub(crate) fn on_window_resize_state_change(
         &self,
-        surface: &mut RenderSurface<'_>,
+        surface: &mut RenderSurface,
         resizing: bool,
     ) {
         if surface.resizing == resizing {
@@ -264,16 +269,12 @@ impl RenderContext {
         surface.resizing = resizing;
     }
 
-    pub(crate) fn set_present_mode(
-        &self,
-        surface: &mut RenderSurface<'_>,
-        present_mode: PresentMode,
-    ) {
+    pub(crate) fn set_present_mode(&self, surface: &mut RenderSurface, present_mode: PresentMode) {
         surface.config.present_mode = present_mode;
         self.configure_surface(surface);
     }
 
-    fn configure_surface(&self, surface: &RenderSurface<'_>) {
+    fn configure_surface(&self, surface: &RenderSurface) {
         let device = &self.devices[surface.dev_id].device;
         surface.surface.configure(device, &surface.config);
     }
@@ -363,32 +364,21 @@ fn create_targets(width: u32, height: u32, device: &Device) -> (Texture, Texture
     (target_texture, target_view)
 }
 
-/// Combination of surface and its configuration.
-pub(crate) struct RenderSurface<'s> {
-    pub surface: Surface<'s>,
-    pub config: SurfaceConfiguration,
-    pub dev_id: usize,
-    pub format: TextureFormat,
-    pub target_texture: Texture,
-    pub target_view: TextureView,
-    pub blitter: TextureBlitter,
-    pub resizing: bool,
-}
+// ---
 
-impl std::fmt::Debug for RenderSurface<'_> {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("RenderSurface")
-            .field("surface", &self.surface)
-            .field("config", &self.config)
-            .field("dev_id", &self.dev_id)
-            .field("format", &self.format)
-            .field("target_texture", &self.target_texture)
-            .field("target_view", &self.target_view)
-            .field("blitter", &"(Not Debug)")
-            .field("resizing", &self.resizing)
-            .finish()
+impl core::fmt::Display for RenderSurfaceError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::CreateSurface(err) => write!(f, "creating surface failed: {err}"),
+            Self::NoCompatibleDevice => write!(f, "no compatible WGPU device found"),
+            Self::UnsupportedSurfaceFormat => write!(f, "unsupported surface format"),
+        }
     }
 }
+
+impl std::error::Error for RenderSurfaceError {}
+
+// ---
 
 #[cfg(test)]
 mod tests {
