@@ -152,11 +152,7 @@ fn main() {
         window_id: WindowId::next(),
     };
 
-    let event_loop = masonry_winit::app::EventLoop::with_user_event()
-        .build()
-        .unwrap();
-    masonry_winit::app::run_with(
-        event_loop,
+    masonry_winit::app::run(
         vec![
             NewWindow::new_with_id(
                 driver.window_id,

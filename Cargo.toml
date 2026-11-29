@@ -6,7 +6,6 @@ members = [
     "xilem_masonry",
     "masonry",
     "masonry_core",
-    "masonry_imaging",
     "masonry_testing",
     "masonry_winit",
 
@@ -45,7 +44,6 @@ repository = "https://github.com/linebender/xilem"
 
 masonry = { version = "0.4.0", path = "masonry", default-features = false }
 masonry_core = { version = "0.4.0", path = "masonry_core", default-features = false }
-masonry_imaging = { version = "0.4.0", path = "masonry_imaging", default-features = false }
 masonry_testing = { version = "0.4.0", path = "masonry_testing", default-features = false }
 masonry_winit = { version = "0.4.0", path = "masonry_winit", default-features = false }
 xilem_core = { version = "0.4.0", path = "xilem_core" }
@@ -56,14 +54,10 @@ include_doc_path = { version = "0.1.0", path = "include_doc_path", package = "li
 
 anymore = "1.0.0"
 # TODO: Switch back to released versions once imaging publishes its wgpu 30 support.
-imaging = { git = "https://github.com/forest-rs/imaging.git", rev = "f3f932a8a0e233f5ab52863041b8a3d6cff9255b" }
-imaging_wgpu = { git = "https://github.com/forest-rs/imaging.git", rev = "f3f932a8a0e233f5ab52863041b8a3d6cff9255b" }
-imaging_skia = { git = "https://github.com/forest-rs/imaging.git", rev = "f3f932a8a0e233f5ab52863041b8a3d6cff9255b", features = [
-    "gpu",
-] }
-imaging_vello = { git = "https://github.com/forest-rs/imaging.git", rev = "f3f932a8a0e233f5ab52863041b8a3d6cff9255b" }
-imaging_vello_hybrid = { git = "https://github.com/forest-rs/imaging.git", rev = "f3f932a8a0e233f5ab52863041b8a3d6cff9255b" }
-imaging_vello_cpu = { git = "https://github.com/forest-rs/imaging.git", rev = "f3f932a8a0e233f5ab52863041b8a3d6cff9255b" }
+imaging = { git = "https://github.com/forest-rs/imaging.git", rev = "f0b150bf4fefcf1481627f35cc10bcae0ec58e28" }
+imaging_wgpu = { git = "https://github.com/forest-rs/imaging.git", rev = "f0b150bf4fefcf1481627f35cc10bcae0ec58e28" }
+imaging_vello = { git = "https://github.com/forest-rs/imaging.git", rev = "f0b150bf4fefcf1481627f35cc10bcae0ec58e28" }
+imaging_vello_cpu = { git = "https://github.com/forest-rs/imaging.git", rev = "f0b150bf4fefcf1481627f35cc10bcae0ec58e28" }
 wgpu = "30.0.1"
 kurbo = "0.13.1"
 parley = "0.12.0"

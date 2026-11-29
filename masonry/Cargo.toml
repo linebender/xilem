@@ -17,10 +17,7 @@ default-target = "x86_64-unknown-linux-gnu"
 targets = []
 
 [features]
-default = ["masonry_core/default", "imaging_vello"]
-imaging_vello = ["masonry_winit/imaging_vello"]
-imaging_vello_hybrid = ["masonry_winit/imaging_vello_hybrid"]
-imaging_skia = ["masonry_winit/imaging_skia"]
+default = ["masonry_core/default"]
 tracy = ["masonry_core/tracy"]
 testing = ["dep:masonry_testing"]
 

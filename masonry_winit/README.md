@@ -71,11 +71,7 @@ fn main() {
     let driver = Driver {
         // ...
     };
-    let event_loop = masonry_winit::app::EventLoop::with_user_event()
-        .build()
-        .unwrap();
-    masonry_winit::app::run_with(
-        event_loop,
+    masonry_winit::app::run(
         vec![NewWindow::new(
             window_attributes,
             NewWidget::new(main_widget).erased(),

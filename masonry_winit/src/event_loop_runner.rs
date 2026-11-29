@@ -9,17 +9,16 @@ use std::sync::{Arc, mpsc};
 use accesskit_winit::Adapter;
 use copypasta::nop_clipboard::NopClipboardContext;
 use copypasta::{ClipboardContext, ClipboardProvider};
+use imaging_wgpu::{TextureRenderer, TextureViewTarget};
 use masonry_core::app::{RenderRoot, RenderRootSignal, VisualLayerKind};
 use masonry_core::core::keyboard::{Key, KeyState};
 use masonry_core::core::{DefaultProperties, ErasedAction, TextEvent, WindowEvent};
 use masonry_core::imaging::record::{Scene, replay_transformed};
 use masonry_core::kurbo::{Affine, Rect};
 use masonry_core::util::Instant;
-use masonry_imaging::texture_render::{
-    RenderTarget as ImagingRenderTarget, Renderer as ImagingRenderer,
-};
 use tracing::{info, info_span, trace};
 use ui_events_winit::WindowEventTranslation;
+use wgpu::Texture;
 use winit::application::ApplicationHandler;
 use winit::dpi::PhysicalSize;
 use winit::error::EventLoopError;
@@ -36,6 +35,8 @@ use crate::app::{
 use crate::vello_util::{DeviceHandle, RenderContext, RenderSurface};
 use crate::window::{NewWindow, Window, WindowId};
 
+type DynRenderer = Box<dyn TextureRenderer<TextureTarget = TextureViewTarget, Texture = Texture>>;
+
 /// The state of the Masonry application.
 ///
 /// If you run Masonry from an external Winit event loop, create a
@@ -48,7 +49,9 @@ pub struct MasonryState {
     is_suspended: bool,
     render_cx: RenderContext,
     device: Option<DeviceHandle>,
-    renderer: ImagingRenderer,
+    // TODO - Merge with DeviceHandle?
+    renderer: Option<DynRenderer>,
+    renderer_factory: Box<dyn Fn(DeviceHandle) -> DynRenderer>,
     // TODO: Winit doesn't seem to let us create these proxies from within the loop
     // The reasons for this are unclear
     event_loop_proxy: EventLoopProxy,
@@ -122,6 +125,7 @@ impl From<accesskit_winit::Event> for MasonryUserEvent {
 /// Runs the app to completion.
 ///
 /// This is usually one of the last functions called in your main function.
+#[cfg(feature = "imaging_vello")]
 pub fn run(
     new_windows: Vec<NewWindow>,
     app_driver: impl AppDriver + 'static,
@@ -129,15 +133,23 @@ pub fn run(
 ) -> Result<(), EventLoopError> {
     let event_loop = EventLoop::with_user_event().build()?;
 
-    run_with(event_loop, new_windows, app_driver, default_properties)
+    run_with::<imaging_vello::VelloRenderer, _>(
+        event_loop,
+        new_windows,
+        app_driver,
+        default_properties,
+    )
 }
 
 /// Runs the app with the provided event loop to completion.
-pub fn run_with(
+pub fn run_with<
+    Renderer: TextureRenderer<TextureTarget = TextureViewTarget, Texture = Texture> + 'static,
+    Driver: AppDriver + 'static,
+>(
     // This is passed in mostly to allow configuring the Android app
     event_loop: EventLoop,
     new_windows: Vec<NewWindow>,
-    app_driver: impl AppDriver + 'static,
+    app_driver: Driver,
     default_properties: DefaultProperties,
 ) -> Result<(), EventLoopError> {
     // If no tracing subscriber has been set before, we set our own. If one has
@@ -147,7 +159,7 @@ pub fn run_with(
     let _ = masonry_core::app::try_init_tracing();
 
     let mut main_state = MainState {
-        masonry_state: MasonryState::new(
+        masonry_state: MasonryState::new::<Renderer>(
             event_loop.create_proxy(),
             event_loop.owned_display_handle(),
             new_windows,
@@ -226,7 +238,6 @@ impl Debug for MasonryState {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("MasonryState")
             .field("is_suspended", &self.is_suspended)
-            .field("renderer", &self.renderer)
             .field("event_loop_proxy", &self.event_loop_proxy)
             .field("window_id_to_handle_id", &self.window_id_to_handle_id)
             .field("surfaces", &self.surfaces)
@@ -254,16 +265,16 @@ impl MasonryState {
     /// - `display`: the display of your event loop, provided by [`EventLoop::owned_display_handle`](winit::event_loop::EventLoop::owned_display_handle).
     /// - `new_windows`: the initial list of windows.
     /// - `default_properties`: the default properties for all the widgets of the app.
-    pub fn new(
+    pub fn new<
+        Renderer: TextureRenderer<TextureTarget = TextureViewTarget, Texture = Texture> + 'static,
+    >(
         event_loop_proxy: EventLoopProxy,
         display: OwnedDisplayHandle,
         new_windows: Vec<NewWindow>,
         default_properties: DefaultProperties,
     ) -> Self {
-        tracing::debug!(
-            backend = ImagingRenderer::BACKEND_NAME,
-            "selected Masonry Winit render backend"
-        );
+        // TODO - Include TextureRender typename in trace.
+        tracing::debug!("Selected Masonry Winit render backend");
 
         let render_cx = RenderContext::new(display);
 
@@ -279,11 +290,17 @@ impl MasonryState {
             clipboard_cx.unwrap()
         };
 
+        let renderer_factory = |handle: DeviceHandle| -> DynRenderer {
+            Box::new(Renderer::create(handle.adapter, handle.device, handle.queue).unwrap())
+        };
+        let renderer_factory = Box::new(renderer_factory);
+
         Self {
             is_suspended: true,
             render_cx,
             device: None,
-            renderer: ImagingRenderer::new(),
+            renderer: None,
+            renderer_factory,
             event_loop_proxy,
             #[cfg(feature = "tracy")]
             frame: None,
@@ -423,6 +440,7 @@ impl MasonryState {
         };
         app_driver.on_wgpu_ready(&wgpu);
 
+        self.renderer = Some((self.renderer_factory)(device_handle.clone()));
         self.device = Some(device_handle);
     }
 
@@ -527,9 +545,13 @@ impl MasonryState {
     }
 
     // --- MARK: REDRAW
-    fn redraw(&mut self, handle_id: HandleId) {
+    fn redraw_window(&mut self, handle_id: HandleId) {
         let Some(device) = self.device.as_ref() else {
             tracing::error!("Called MasonryState::redraw before initializing device");
+            return;
+        };
+        let Some(renderer) = self.renderer.as_mut() else {
+            tracing::error!("Called MasonryState::redraw before initializing renderer");
             return;
         };
 
@@ -606,7 +628,7 @@ impl MasonryState {
 
         let mut composed = Scene::new();
         {
-            let mut painter = masonry_core::imaging::Painter::new(&mut composed);
+            let mut painter = imaging::Painter::new(&mut composed);
             painter.fill_rect(
                 Rect::new(0.0, 0.0, f64::from(size.width), f64::from(size.height)),
                 window.base_color,
@@ -625,7 +647,7 @@ impl MasonryState {
             window,
             composed,
             &self.render_cx,
-            &mut self.renderer,
+            renderer,
             size.width,
             size.height,
         );
@@ -643,7 +665,7 @@ impl MasonryState {
         window: &mut Window,
         scene: Scene,
         render_cx: &RenderContext,
-        renderer: &mut ImagingRenderer,
+        renderer: &mut DynRenderer,
         width: u32,
         height: u32,
     ) {
@@ -654,28 +676,12 @@ impl MasonryState {
         else {
             return;
         };
+        let target = TextureViewTarget::new(&surface.target_view, width, height);
 
-        let _render_span = tracing::info_span!(
-            "Rendering Masonry window",
-            backend = ImagingRenderer::BACKEND_NAME
-        )
-        .entered();
-        if let Err(err) = renderer.render_to_texture(
-            ImagingRenderTarget {
-                adapter: &device_handle.adapter,
-                device,
-                queue,
-                texture: &surface.target_texture,
-                view: &surface.target_view,
-            },
-            scene,
-            width,
-            height,
-        ) {
-            tracing::error!(
-                backend = ImagingRenderer::BACKEND_NAME,
-                "Couldn't render Masonry content into target texture: {err}"
-            );
+        let _render_span = tracing::info_span!("Rendering Masonry window").entered();
+        let mut scene = scene;
+        if let Err(err) = renderer.render_source_into_texture(&mut scene, target) {
+            tracing::error!("Couldn't render Masonry content into target texture: {err}");
             return;
         }
         Self::present_surface(surface, surface_texture, &window.handle, device, queue);
@@ -866,7 +872,7 @@ impl MasonryState {
                     .handle_window_event(WindowEvent::Rescale(scale_factor));
             }
             WinitWindowEvent::RedrawRequested => {
-                self.redraw(handle_id);
+                self.redraw_window(handle_id);
             }
             WinitWindowEvent::CloseRequested => {
                 app_driver.on_close_requested(window.id, &mut DriverCtx::new(self, event_loop));
@@ -1117,7 +1123,7 @@ impl MasonryState {
         // If an app creates a visible window, we firstly create it as invisible
         // and then render the first frame before making it visible to avoid flashing.
         for handle_id in std::mem::take(&mut self.need_first_frame) {
-            self.redraw(handle_id);
+            self.redraw_window(handle_id);
             let window = self.windows.get_mut(&handle_id).unwrap();
             window.handle.set_visible(true);
         }

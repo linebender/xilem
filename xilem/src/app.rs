@@ -4,6 +4,7 @@
 use std::iter::Once;
 use std::sync::Arc;
 
+use imaging_vello::VelloRenderer;
 use masonry::core::DefaultProperties;
 use masonry::peniko::{Blob, Color};
 use masonry::theme::{BACKGROUND_COLOR, default_property_set};
@@ -191,7 +192,12 @@ where
             .unwrap_or_else(default_property_set);
         let (driver, windows) =
             self.into_driver_and_windows(move |event| proxy.send_event(event).map_err(|err| err.0));
-        masonry_winit::app::run_with(event_loop, windows, driver, default_properties)
+        masonry_winit::app::run_with::<VelloRenderer, _>(
+            event_loop,
+            windows,
+            driver,
+            default_properties,
+        )
     }
 
     /// Builds the [`MasonryDriver`] and the initial windows.
