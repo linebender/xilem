@@ -1,23 +1,17 @@
 // Copyright 2025 the Xilem Authors
 // SPDX-License-Identifier: Apache-2.0
 
-use std::sync::Arc;
-
 use std::assert_matches;
 
-use crate::app::{RenderRoot, RenderRootOptions, WindowSizePolicy};
 use crate::core::{NewWidget, PropertySet, Widget, WidgetTag};
-use crate::dpi::PhysicalSize;
 use crate::kurbo::{Circle, Dashes, Point, Stroke, Vec2};
 use crate::layout::{AsUnit, Length, SizeDef, UnitPoint};
 use crate::palette::css::{BLUE, GREEN, RED};
+use crate::peniko::Color;
 use crate::peniko::color::{AlphaColor, Srgb};
-use crate::peniko::{Blob, Color};
 use crate::properties::types::MainAxisAlignment;
 use crate::properties::{Background, Dimensions, Gap, Padding};
-use crate::testing::{
-    ModularWidget, ROBOTO, Record, TestHarness, TestWidgetExt, assert_render_snapshot,
-};
+use crate::testing::{ModularWidget, Record, TestHarness, TestWidgetExt, assert_render_snapshot};
 use crate::theme::test_property_set;
 use crate::widgets::{Align, ChildAlignment, Flex, Grid, GridParams, Label, SizedBox, ZStack};
 
