@@ -527,7 +527,8 @@ impl MasonryState {
         let surface = if let Some(surface) = self.surfaces.get_mut(&handle_id) {
             #[cfg(target_os = "macos")]
             if self.resized_window == Some(handle_id) {
-                self.render_cx.on_window_resize_state_change(surface, true);
+                self.render_cx
+                    .on_window_resize_state_change(device, surface, true);
             }
 
             // The window might have been resized, make sure the surface dimensions match.
@@ -561,7 +562,8 @@ impl MasonryState {
 
         #[cfg(target_os = "macos")]
         if self.resized_window == Some(handle_id) {
-            self.render_cx.on_window_resize_state_change(surface, true);
+            self.render_cx
+                .on_window_resize_state_change(device, surface, true);
         }
 
         let (visual_layers, tree_update) = window.render_root.redraw();
@@ -760,6 +762,12 @@ impl MasonryState {
             return;
         };
 
+        #[allow(unused_variables, reason = "Used in MacOS only")]
+        let Some(device) = self.device.as_ref() else {
+            tracing::error!("Called MasonryState::handle_window_event before initializing device");
+            return;
+        };
+
         let _span = info_span!("window_event", window_id = window.id.trace()).entered();
         #[cfg(feature = "tracy")]
         if self.frame.is_none() {
@@ -825,7 +833,8 @@ impl MasonryState {
                     .take()
                     .and_then(|id| self.surfaces.get_mut(&id))
                 {
-                    self.render_cx.on_window_resize_state_change(surface, false);
+                    self.render_cx
+                        .on_window_resize_state_change(device, surface, false);
                 }
             }
         }
@@ -847,7 +856,8 @@ impl MasonryState {
                 {
                     self.resized_window = Some(handle_id);
                     if let Some(surface) = self.surfaces.get_mut(&handle_id) {
-                        self.render_cx.on_window_resize_state_change(surface, true);
+                        self.render_cx
+                            .on_window_resize_state_change(device, surface, true);
                     }
                 }
 
