@@ -20,10 +20,9 @@ use tree_arena::{ArenaMut, ArenaMutList, ArenaRefList};
 
 use crate::app::{MutateCallback, RenderRootSignal, RenderRootState};
 use crate::core::{
-    AllowRawMut, BrushIndex, ClassSet, ErasedAction, FromDynWidget, NewWidget, PaintLayerMode,
-    PropertiesMut, PropertiesRef, PropertyArena, PropertyCache, PropertyStackId, ResizeDirection,
-    SubwindowId, SubwindowType, Widget, WidgetArenaNode, WidgetId, WidgetMut, WidgetPod, WidgetRef,
-    WidgetState,
+    AllowRawMut, BrushIndex, ClassSet, ErasedAction, FromDynWidget, NewWidget, PropertiesMut,
+    PropertiesRef, PropertyArena, PropertyCache, PropertyStackId, ResizeDirection, SubwindowId,
+    SubwindowType, Widget, WidgetArenaNode, WidgetId, WidgetMut, WidgetPod, WidgetRef, WidgetState,
 };
 use crate::kurbo::{Affine, Axis, Insets, Point, Rect, Size, Vec2};
 use crate::layout::{LayoutSize, LenDef, Length, SizeDef};
@@ -2158,15 +2157,6 @@ impl Drop for RawCtx<'_> {
 
 // --- MARK: DEBUG PAINT
 impl PaintCtx<'_> {
-    /// Controls how this widget subtree is recorded in the current paint pass.
-    ///
-    /// This is reset to [`PaintLayerMode::Inline`] at the start of each paint
-    /// pass for the widget. Widgets that want isolated scene layers should set
-    /// this during `pre_paint`, `paint`, or `post_paint` each time they paint.
-    pub fn set_paint_layer_mode(&mut self, mode: PaintLayerMode) {
-        self.widget_state.paint_layer_mode = mode;
-    }
-
     /// Whether debug paint is enabled.
     ///
     /// If this property is set, your widget may draw additional debug information
