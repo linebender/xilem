@@ -324,7 +324,7 @@ impl MasonryState {
             return false;
         }
         self.render_cx.set_wgpu_device_options(features, limits);
-        return true;
+        true
     }
 
     /// Add extra WGPU features to request when creating the device.
@@ -339,7 +339,7 @@ impl MasonryState {
             return false;
         }
         self.render_cx.add_wgpu_features(features);
-        return true;
+        true
     }
 
     /// Configure the WGPU limits strategy used when requesting the device.
@@ -354,7 +354,7 @@ impl MasonryState {
             return false;
         }
         self.render_cx.set_wgpu_limits(limits);
-        return true;
+        true
     }
 
     // --- MARK: RESUMED
@@ -410,7 +410,7 @@ impl MasonryState {
     }
 
     fn init_device(&mut self, window_handle: Arc<WindowHandle>, app_driver: &mut dyn AppDriver) {
-        assert!(self.device.is_none());
+        assert!(self.device.is_none(), "device already initialized");
 
         let device_handle = init_device(&mut self.render_cx, window_handle);
 
