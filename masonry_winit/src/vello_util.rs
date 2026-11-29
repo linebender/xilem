@@ -19,7 +19,7 @@ use crate::app_driver::WgpuLimits;
 /// Simple render context that maintains wgpu state for rendering the pipeline.
 #[derive(Debug)]
 pub(crate) struct RenderContext {
-    pub instance: Instance,
+    pub(crate) instance: Instance,
     /// Created devices used by this context.
     ///
     /// Invariants:
@@ -28,27 +28,29 @@ pub(crate) struct RenderContext {
     ///
     /// Other parts of the library store indices into this vec (e.g. `RenderSurface::dev_id`) and
     /// assume they remain valid.
-    pub devices: Vec<DeviceHandle>,
-    requested_features: wgpu::Features,
-    requested_limits: WgpuLimits,
+    pub(crate) devices: Vec<DeviceHandle>,
+    pub(crate) requested_features: wgpu::Features,
+    pub(crate) requested_limits: WgpuLimits,
 }
 
 #[derive(Debug)]
 pub(crate) struct DeviceHandle {
     pub(crate) adapter: wgpu::Adapter,
-    pub device: Device,
-    pub queue: wgpu::Queue,
+    pub(crate) device: Device,
+    pub(crate) queue: wgpu::Queue,
 }
 
 /// Combination of surface and its configuration.
 #[derive(Debug)]
 pub(crate) struct RenderSurface {
-    pub surface: Surface<'static>,
-    pub config: SurfaceConfiguration,
-    pub dev_id: usize,
-    pub target_texture: Texture,
-    pub target_view: TextureView,
-    pub blitter: TextureBlitter,
+    pub(crate) surface: Surface<'static>,
+    pub(crate) config: SurfaceConfiguration,
+    pub(crate) dev_id: usize,
+    pub(crate) target_texture: Texture,
+    pub(crate) target_view: TextureView,
+    pub(crate) blitter: TextureBlitter,
+    #[cfg(target_os = "macos")]
+    pub(crate) resizing: bool,
 }
 
 #[derive(Debug)]
@@ -217,6 +219,8 @@ impl RenderContext {
             target_texture,
             target_view,
             blitter,
+            #[cfg(target_os = "macos")]
+            resizing: false,
         };
         self.configure_surface(&surface);
         Ok(surface)
