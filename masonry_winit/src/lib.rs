@@ -96,7 +96,7 @@ pub mod app {
     pub use super::window::{NewWindow, Window, WindowId};
 
     #[cfg(feature = "imaging_vello")]
-    use super::event_loop_runner::run;
+    pub use super::event_loop_runner::run;
 
     pub(crate) use super::convert_winit_event::{
         masonry_resize_direction_to_winit, winit_ime_to_masonry,
