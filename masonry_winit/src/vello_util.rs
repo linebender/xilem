@@ -17,6 +17,7 @@ use winit::event_loop::OwnedDisplayHandle;
 use crate::app_driver::WgpuLimits;
 
 /// Simple render context that maintains wgpu state for rendering the pipeline.
+#[derive(Debug)]
 pub(crate) struct RenderContext {
     pub(crate) instance: Instance,
     pub(crate) requested_features: Features,
