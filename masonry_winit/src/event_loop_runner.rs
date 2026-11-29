@@ -242,8 +242,8 @@ impl Debug for MasonryState {
 
 // --- MARK: MASONRY_STATE
 
-// Note: All ApplicationHandler::foobar() trait methods should have an equivalent
-// handle_foobar() method in MasonryState.
+// Note: All ApplicationHandler::foobar() trait methods should have an
+// equivalent MasonryState::handle_foobar() method.
 
 impl MasonryState {
     /// Creates the Masonry application's composition root.
