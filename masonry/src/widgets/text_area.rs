@@ -1134,9 +1134,8 @@ mod tests {
     #[test]
     fn cursor_blink_stops_after_elapsed_timeout() {
         let area = TextArea::new_editable("Text").prepare();
-        let id = area.id();
         let mut harness = TestHarness::create(test_property_set(), area);
-        harness.focus_on(Some(id));
+        harness.focus_on(harness.root_tag());
         harness.advance_time(CURSOR_BLINK_INTERVAL);
         assert!(!harness.root_widget().cursor_visible);
 
