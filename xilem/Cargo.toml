@@ -55,9 +55,6 @@ tracing.workspace = true
 tokio = { version = "1.50.0", features = ["rt", "rt-multi-thread", "time", "sync"] }
 
 [dev-dependencies]
-# Used for `variable_clock`
-time = { workspace = true, features = ["local-offset"] }
-
 # Used for http_cats
 reqwest = { workspace = true }
 image = { workspace = true, features = ["jpeg"] }
@@ -89,9 +86,6 @@ name = "stopwatch"
 
 [[example]]
 name = "to_do_mvc"
-
-[[example]]
-name = "variable_clock"
 
 [[example]]
 name = "emoji_picker"
@@ -129,12 +123,6 @@ crate-type = ["cdylib"]
 [[example]]
 name = "to_do_mvc_android"
 path = "examples/android/to_do_mvc_android.rs"
-# cdylib is required for cargo-apk
-crate-type = ["cdylib"]
-
-[[example]]
-name = "variable_clock_android"
-path = "examples/android/variable_clock_android.rs"
 # cdylib is required for cargo-apk
 crate-type = ["cdylib"]
 

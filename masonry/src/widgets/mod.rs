@@ -42,7 +42,6 @@ mod svg;
 mod switch;
 mod text_area;
 mod text_input;
-mod variable_label;
 mod virtual_scroll;
 mod zstack;
 
@@ -83,6 +82,5 @@ pub use self::svg::*;
 pub use self::switch::*;
 pub use self::text_area::*;
 pub use self::text_input::*;
-pub use self::variable_label::*;
 pub use self::virtual_scroll::*;
 pub use self::zstack::*;

@@ -17,8 +17,8 @@ use crate::imaging::{Composite, GroupRef, Painter};
 use crate::kurbo::{Axis, Point, Rect, Size, Stroke};
 use crate::layout::{AsUnit, LenReq, Length};
 use crate::properties::Collapsible;
+use crate::properties::types::AnimatedF32;
 use crate::theme;
-use crate::widgets::AnimatedF32;
 
 // TODO
 // - Rename cursor to oval/rect/bar/grabber/grabbybar

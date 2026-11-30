@@ -24,7 +24,6 @@ env:
     --example mason_android
     --example calc_android
     --example stopwatch_android
-    --example variable_clock_android
     --example http_cats_android
     --example to_do_mvc_android
   # Whether the workspace contains Rust code using the debug_assertions configuration option.
