@@ -1,7 +1,6 @@
 # Roboto Flex Subset
 
-Roboto Flex is a variable font, which is used to validate Masonry's support for variable fonts.
-This is used in the `variable_clock` example, and has a subset chosen to also be usable by the `calc` example (although it is not currently used there).
+Roboto Flex is a variable font, which was used for some time to validate Masonry's support for variable fonts.
 
 Roboto Flex is a variable font with these axes:
   GRAD
