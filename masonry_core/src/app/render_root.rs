@@ -37,10 +37,11 @@ use crate::passes::event::{
 use crate::passes::layout::run_layout_pass;
 use crate::passes::mutate::{mutate_widget, run_mutate_pass};
 use crate::passes::paint::run_paint_pass;
+use crate::passes::timers::run_timers_pass;
 use crate::passes::update::{
     run_update_disabled_pass, run_update_focus_pass, run_update_focusable_pass,
     run_update_fonts_pass, run_update_pointer_pass, run_update_props_pass, run_update_scroll_pass,
-    run_update_stashed_pass, run_update_timer_pass, run_update_widget_tree_pass,
+    run_update_stashed_pass, run_update_widget_tree_pass,
 };
 use crate::passes::{PassTracing, recurse_on_children};
 use crate::properties::Dimensions;
@@ -176,16 +177,16 @@ pub(crate) struct RenderRootState {
     pub(crate) access_tree_active: bool,
 
     /// Queue of pending widget timers.
-    timers: TimerQueue<(WidgetId, TimerKey)>,
+    pub(crate) timers: TimerQueue<(WidgetId, TimerKey)>,
 
     /// Current queue ID for each widget's pending timer keys.
-    timer_ids: HashMap<WidgetId, SmallVec<[(TimerKey, TimerId); 1]>>,
+    pub(crate) timer_ids: HashMap<WidgetId, SmallVec<[(TimerKey, TimerId); 1]>>,
 
     /// Origin for the nanosecond ticks stored in the timer queue.
-    timer_origin: Instant,
+    pub(crate) timer_origin: Instant,
 
     /// Monotonic time source used for widget timers.
-    timer_clock: Box<dyn Fn() -> Instant>,
+    pub(crate) timer_clock: Box<dyn Fn() -> Instant>,
 
     /// DPI scale factor.
     ///
@@ -641,6 +642,15 @@ impl RenderRoot {
         };
 
         run_on_access_event_pass(self, &event, WidgetId(id));
+        self.run_rewrite_passes();
+    }
+
+    /// Delivers pending timers due when this call begins.
+    ///
+    /// Timers set during delivery are considered on the next call. A callback
+    /// can cancel or replace another timer whose delivery has yet to begin.
+    pub fn handle_timers(&mut self) {
+        run_timers_pass(self);
         self.run_rewrite_passes();
     }
 
@@ -1106,35 +1116,6 @@ impl RenderRoot {
             .checked_add(Duration::from_nanos(deadline))
     }
 
-    /// Delivers pending timers due when this call begins.
-    ///
-    /// Timers set during delivery are considered on the next call. A callback
-    /// can cancel or replace another timer whose delivery has yet to begin.
-    pub fn handle_timers(&mut self) {
-        if self.global_state.timers.is_empty() {
-            return;
-        }
-        let now = self.global_state.timer_ticks();
-        let mut fired = Vec::new();
-        // Take a snapshot so setting a zero-delay timer cannot extend this batch.
-        while let Some(timer) = self.global_state.timers.pop_expired(now) {
-            let id = timer.id();
-            fired.push((timer.into_target(), id));
-        }
-
-        let had_due_timer = !fired.is_empty();
-        for ((target, key), id) in fired {
-            if self.global_state.timer_id(target, key) != Some(id) {
-                continue;
-            }
-            self.global_state.take_timer_id(target, key);
-            run_update_timer_pass(self, target, key);
-        }
-        if had_due_timer {
-            self.run_rewrite_passes();
-        }
-    }
-
     /// Returns true if the accessibility tree needs to be rebuilt.
     ///
     /// This will be inhibited if `access_tree_active` is false.
@@ -1293,7 +1274,7 @@ impl RenderRootState {
             .find_map(|&(candidate, id)| (candidate == key).then_some(id))
     }
 
-    fn take_timer_id(&mut self, target: WidgetId, key: TimerKey) -> Option<TimerId> {
+    pub(crate) fn take_timer_id(&mut self, target: WidgetId, key: TimerKey) -> Option<TimerId> {
         let keys = self.timer_ids.get_mut(&target)?;
         let index = keys.iter().position(|&(candidate, _)| candidate == key)?;
         let (_, id) = keys.swap_remove(index);
@@ -1314,7 +1295,7 @@ impl RenderRootState {
         (self.timer_clock)()
     }
 
-    fn timer_ticks(&self) -> TimerInstant {
+    pub(crate) fn timer_ticks(&self) -> TimerInstant {
         let elapsed = self.now().saturating_duration_since(self.timer_origin);
         duration_to_timer_ticks(elapsed)
     }

@@ -852,7 +852,7 @@ impl<const EDITABLE: bool> Widget for TextArea<EDITABLE> {
                 // We might need to use the disabled brush, and stop displaying the selection.
                 ctx.request_render();
             }
-            Update::TimerExpired(CURSOR_BLINK_TIMER) => {
+            Update::TimerFired(CURSOR_BLINK_TIMER) => {
                 let Some(deadline) = self.cursor_blink_deadline.take() else {
                     return;
                 };
@@ -860,6 +860,7 @@ impl<const EDITABLE: bool> Widget for TextArea<EDITABLE> {
                     return;
                 }
 
+                // TODO - Remove this once repeating timers are implemented in Masonry.
                 let remaining = deadline.saturating_duration_since(ctx.now());
                 let visible = remaining.is_zero() || !self.cursor_visible;
                 if self.cursor_visible != visible {

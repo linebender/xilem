@@ -441,10 +441,10 @@ impl_context_method!(
 
         /// Sets a one-shot timer for this widget, replacing any pending timer with the same key.
         ///
-        /// On expiry the widget receives [`Update::TimerExpired`] with the key.
+        /// On expiry the widget receives [`Update::TimerFired`] with the key.
         /// Removing the widget cancels its timers.
         ///
-        /// [`Update::TimerExpired`]: crate::core::Update::TimerExpired
+        /// [`Update::TimerFired`]: crate::core::Update::TimerFired
         pub fn set_timer(&mut self, key: TimerKey, delay: Duration) {
             self.global_state.set_timer(self.widget_id(), key, delay);
         }
