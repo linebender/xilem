@@ -92,17 +92,17 @@ fn timer_keys_are_local_to_widgets() {
 
     let records = harness.take_records_of(target_tag);
     assert_any(records, |record| {
-        matches!(record, Record::Update(Update::TimerExpired(TIMER)))
+        matches!(record, Record::Update(Update::TimerFired(TIMER)))
     });
 
     let records = harness.take_records_of(parent_tag);
     assert_all(records, |record| {
-        !matches!(record, Record::Update(Update::TimerExpired(_)))
+        !matches!(record, Record::Update(Update::TimerFired(_)))
     });
 
     harness.advance_time(Duration::from_millis(10));
     assert_any(harness.take_records_of(parent_tag), |record| {
-        matches!(record, Record::Update(Update::TimerExpired(TIMER)))
+        matches!(record, Record::Update(Update::TimerFired(TIMER)))
     });
 }
 
@@ -160,7 +160,7 @@ fn cancelled_timer_does_not_fire() {
 
     let records = harness.take_records_of(target_tag);
     assert_all(records, |record| {
-        !matches!(record, Record::Update(Update::TimerExpired(_)))
+        !matches!(record, Record::Update(Update::TimerFired(_)))
     });
 }
 
@@ -173,7 +173,7 @@ fn due_timer_can_be_cancelled_or_replaced_before_delivery() {
     for replace in [false, true] {
         let tag = WidgetTag::named("target");
         let widget = ModularWidget::new(()).update_fn(move |_, ctx, _, event| {
-            if let Update::TimerExpired(FIRST) = event {
+            if let Update::TimerFired(FIRST) = event {
                 assert!(!ctx.has_timer(FIRST));
                 assert!(ctx.has_timer(SECOND));
                 if replace {
@@ -194,14 +194,14 @@ fn due_timer_can_be_cancelled_or_replaced_before_delivery() {
 
         harness.advance_time(delay);
         assert_all(harness.take_records_of(tag), |record| {
-            !matches!(record, Record::Update(Update::TimerExpired(SECOND)))
+            !matches!(record, Record::Update(Update::TimerFired(SECOND)))
         });
 
         harness.advance_time(Duration::ZERO);
         let records = harness.take_records_of(tag);
         let second_deliveries = records
             .iter()
-            .filter(|record| matches!(record, Record::Update(Update::TimerExpired(SECOND))))
+            .filter(|record| matches!(record, Record::Update(Update::TimerFired(SECOND))))
             .count();
         assert_eq!(second_deliveries, usize::from(replace));
     }

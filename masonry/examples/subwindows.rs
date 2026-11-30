@@ -98,7 +98,7 @@ impl Widget for OverlayBox {
                     ctx.remove_subwindow(subwindow);
                 }
             }
-            Update::TimerExpired(HOVER_TIMER) if ctx.is_hovered() => {
+            Update::TimerFired(HOVER_TIMER) if ctx.is_hovered() => {
                 let (overlay, subwindow_type) = (self.overlayer)();
                 let subwindow_pos = self.last_cursor_pos + Vec2::new(5., -25.);
                 ctx.create_attached_subwindow(subwindow_type, overlay, subwindow_pos);

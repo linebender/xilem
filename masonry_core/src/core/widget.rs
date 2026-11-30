@@ -195,10 +195,6 @@ pub trait Widget: AsDynWidget + Any {
     /// [`request_anim`](UpdateCtx::request_anim_frame) unless the animation
     /// has finished.
     ///
-    /// Use timers instead of animation frames for delayed one-shot UI behavior
-    /// such as cursor blinking, tooltip delays, debounce, or long press
-    /// recognition.
-    ///
     /// On the first frame when transitioning from idle to animating, `interval`
     /// will be 0. (This logic is presently per-window but might change to
     /// per-widget to make it more consistent). Otherwise it is in nanoseconds.
@@ -207,6 +203,10 @@ pub trait Widget: AsDynWidget + Any {
     /// For that reason, you should try to avoid doing anything computationally
     /// intensive in response to an `AnimFrame` event: it might make the app miss
     /// the monitor's refresh, causing lag or jerky animations.
+    ///
+    /// Do not use animation frames for delayed one-shot UI behavior
+    /// such as cursor blinking, tooltip delays, debounce, or long press
+    /// recognition; you should use timers instead.
     fn on_anim_frame(
         &mut self,
         ctx: &mut UpdateCtx<'_>,
