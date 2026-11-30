@@ -31,12 +31,16 @@ pub(crate) fn run_timers_pass(root: &mut RenderRoot) {
     let mut fired = Vec::new();
     // Take a snapshot so setting a zero-delay timer cannot extend this batch.
     while let Some(timer) = root.global_state.timers.pop_expired(now) {
-        fired.push(timer.into_target());
+        let id = timer.id();
+        fired.push((timer.into_target(), id));
     }
 
-    for timer in fired {
+    for (timer, id) in fired {
         match timer {
             TimerData::WidgetTimer(widget_id, timer_key) => {
+                if root.global_state.timer_id(widget_id, timer_key) != Some(id) {
+                    continue;
+                }
                 root.global_state.take_timer_id(widget_id, timer_key);
                 fire_timer(root, widget_id, timer_key);
             }

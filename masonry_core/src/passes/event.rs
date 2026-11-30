@@ -241,26 +241,6 @@ pub(crate) fn run_on_pointer_event_pass(root: &mut RenderRoot, event: &PointerEv
         }
     }
 
-    let skip_if_disabled = !matches!(event, PointerEvent::Cancel { .. });
-    let handled = run_event_pass(
-        root,
-        target_widget_id,
-        event,
-        skip_if_disabled,
-        matches!(event, PointerEvent::Down { .. }),
-        |widget, ctx, props, event| {
-            widget.on_pointer_event(ctx, props, event);
-        },
-        !is_very_frequent(event),
-    );
-
-    if matches!(event, PointerEvent::Up { .. } | PointerEvent::Cancel(..)) {
-        // Automatically release the pointer on pointer up or leave. If a widget holds the capture,
-        // it is notified of the pointer event before the capture is released, so it knows it is
-        // about to lose the pointer.
-        root.global_state.pointer_capture_target = None;
-    }
-
     if matches!(event, PointerEvent::Move { .. })
         && let Some(id) = target_widget_id
     {
@@ -280,7 +260,26 @@ pub(crate) fn run_on_pointer_event_pass(root: &mut RenderRoot, event: &PointerEv
 
             root.global_state.tooltip_timer_id = Some(timer_id);
         }
-        // else tooltip_timer_id = None
+    }
+
+    let skip_if_disabled = !matches!(event, PointerEvent::Cancel { .. });
+    let handled = run_event_pass(
+        root,
+        target_widget_id,
+        event,
+        skip_if_disabled,
+        matches!(event, PointerEvent::Down { .. }),
+        |widget, ctx, props, event| {
+            widget.on_pointer_event(ctx, props, event);
+        },
+        !is_very_frequent(event),
+    );
+
+    if matches!(event, PointerEvent::Up { .. } | PointerEvent::Cancel(..)) {
+        // Automatically release the pointer on pointer up or leave. If a widget holds the capture,
+        // it is notified of the pointer event before the capture is released, so it knows it is
+        // about to lose the pointer.
+        root.global_state.pointer_capture_target = None;
     }
 
     if !is_very_frequent(event) {
