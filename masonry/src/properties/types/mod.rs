@@ -13,7 +13,9 @@
 //! [`Background::Gradient`]: crate::properties::Background::Gradient
 
 mod alignment;
+mod animated_f32;
 
 pub use alignment::*;
+pub use animated_f32::*;
 
 pub use masonry_core::properties::types::*;
