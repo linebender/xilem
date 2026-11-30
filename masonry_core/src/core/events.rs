@@ -9,6 +9,21 @@ use ui_events::keyboard::{Code, Key, KeyState, KeyboardEvent};
 use crate::dpi::PhysicalSize;
 use crate::util::Duration;
 
+/// Identifies a timer within a widget.
+///
+/// Each widget can have one pending timer per key. Different widgets can use
+/// the same key independently.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct TimerKey(u32);
+
+impl TimerKey {
+    /// Creates a widget-local timer key.
+    #[must_use]
+    pub const fn new(value: u32) -> Self {
+        Self(value)
+    }
+}
+
 // --- MARK: TYPES
 
 /// A global event.
@@ -119,6 +134,9 @@ pub enum Update {
     ///
     /// [hovered]: crate::doc::masonry_concepts#widget-status
     ChildHoveredChanged(bool),
+
+    /// Called when the current timer for this key expires.
+    TimerExpired(TimerKey),
 
     /// Called when the [active] status of the current widget changes.
     ///
@@ -284,6 +302,7 @@ impl Update {
             Self::FocusChanged(true) => "FocusChanged(true)",
             Self::ChildFocusChanged(true) => "ChildFocusChanged(true)",
             Self::RequestPanToChild(_) => "RequestPanToChild(_)",
+            Self::TimerExpired(_) => "TimerExpired(_)",
             Self::FontsChanged => "FontsChanged",
         }
     }

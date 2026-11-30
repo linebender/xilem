@@ -1,21 +1,25 @@
 // Copyright 2025 the Xilem Authors
 // SPDX-License-Identifier: Apache-2.0
 
-use std::sync::mpsc;
+use std::cell::Cell;
+use std::rc::Rc;
+use std::sync::{Arc, mpsc};
 
 use std::assert_matches;
 
+use crate::app::{RenderRoot, RenderRootOptions, WindowSizePolicy};
 use crate::core::pointer::PointerEvent;
 use crate::core::{
-    CursorIcon, Ime, NewWidget, PropertySet, TextEvent, Update, Widget, WidgetId, WidgetPod,
-    WidgetTag,
+    CollectionWidget, CursorIcon, Ime, NewWidget, PropertySet, TextEvent, TimerKey, Update, Widget,
+    WidgetId, WidgetPod, WidgetTag,
 };
 use crate::layout::{AsUnit, Length};
 use crate::testing::{
-    DebugName, ModularWidget, PRIMARY_MOUSE, Record, TestHarness, TestWidgetExt, assert_any,
-    assert_debug_panics,
+    DebugName, ModularWidget, PRIMARY_MOUSE, Record, TestHarness, TestWidgetExt, assert_all,
+    assert_any, assert_debug_panics,
 };
 use crate::theme::test_property_set;
+use crate::util::{Duration, Instant};
 use crate::widgets::{Button, Flex, Label, SizedBox, TextArea};
 
 // TREE
@@ -63,6 +67,163 @@ fn new_widget() {
             Record::Update(Update::WidgetAdded)
         ]
     );
+}
+
+#[test]
+fn timer_keys_are_local_to_widgets() {
+    const TIMER: TimerKey = TimerKey::new(0);
+    let target_tag = WidgetTag::named("target");
+    let parent_tag = WidgetTag::named("parent");
+    let child = NewWidget::new(SizedBox::empty().record()).with_tag(target_tag);
+    let parent = NewWidget::new(ModularWidget::new_parent(child).record()).with_tag(parent_tag);
+
+    let mut harness = TestHarness::create(test_property_set(), parent);
+    harness.edit_widget(target_tag, |mut widget| {
+        widget.ctx.set_timer(TIMER, Duration::from_millis(10));
+    });
+    harness.edit_widget(parent_tag, |mut widget| {
+        widget.ctx.set_timer(TIMER, Duration::from_millis(20));
+    });
+
+    harness.flush_records_of(target_tag);
+    harness.flush_records_of(parent_tag);
+
+    harness.advance_time(Duration::from_millis(10));
+
+    let records = harness.take_records_of(target_tag);
+    assert_any(records, |record| {
+        matches!(record, Record::Update(Update::TimerExpired(TIMER)))
+    });
+
+    let records = harness.take_records_of(parent_tag);
+    assert_all(records, |record| {
+        !matches!(record, Record::Update(Update::TimerExpired(_)))
+    });
+
+    harness.advance_time(Duration::from_millis(10));
+    assert_any(harness.take_records_of(parent_tag), |record| {
+        matches!(record, Record::Update(Update::TimerExpired(TIMER)))
+    });
+}
+
+#[test]
+fn timer_uses_the_clock_at_the_point_of_request() {
+    let start = Instant::now();
+    let clock = Rc::new(Cell::new(start));
+    let root_clock = Rc::clone(&clock);
+    let mut root = RenderRoot::new_with_clock(
+        SizedBox::empty().prepare(),
+        |_| {},
+        RenderRootOptions {
+            default_properties: Arc::new(test_property_set()),
+            use_system_fonts: false,
+            size_policy: WindowSizePolicy::User,
+            size: (100, 100).into(),
+            scale_factor: 1.0,
+            test_font: None,
+        },
+        move || root_clock.get(),
+    );
+
+    let delay = Duration::from_millis(10);
+    let request_time = start + Duration::from_secs(1);
+    root.edit_main_subwindow(|mut widget| {
+        // Time passes during this callback, before the widget requests its timer.
+        clock.set(request_time);
+        widget.ctx.set_timer(TimerKey::new(0), delay);
+    });
+
+    let deadline = request_time + delay;
+    root.handle_timers();
+    assert_eq!(root.next_timer_deadline(), Some(deadline));
+    clock.set(deadline);
+    root.handle_timers();
+    assert_eq!(root.next_timer_deadline(), None);
+}
+
+#[test]
+fn cancelled_timer_does_not_fire() {
+    const TIMER: TimerKey = TimerKey::new(0);
+    let target_tag = WidgetTag::named("target");
+    let widget = NewWidget::new(SizedBox::empty().record()).with_tag(target_tag);
+
+    let mut harness = TestHarness::create(test_property_set(), widget);
+    harness.edit_widget(target_tag, |mut widget| {
+        widget.ctx.set_timer(TIMER, Duration::from_millis(10));
+    });
+    harness.edit_widget(target_tag, |mut widget| {
+        widget.ctx.cancel_timer(TIMER);
+    });
+    harness.flush_records_of(target_tag);
+
+    harness.advance_time(Duration::from_millis(10));
+
+    let records = harness.take_records_of(target_tag);
+    assert_all(records, |record| {
+        !matches!(record, Record::Update(Update::TimerExpired(_)))
+    });
+}
+
+#[test]
+fn due_timer_can_be_cancelled_or_replaced_before_delivery() {
+    const FIRST: TimerKey = TimerKey::new(0);
+    const SECOND: TimerKey = TimerKey::new(1);
+    let delay = Duration::from_millis(10);
+
+    for replace in [false, true] {
+        let tag = WidgetTag::named("target");
+        let widget = ModularWidget::new(()).update_fn(move |_, ctx, _, event| {
+            if let Update::TimerExpired(FIRST) = event {
+                assert!(!ctx.has_timer(FIRST));
+                assert!(ctx.has_timer(SECOND));
+                if replace {
+                    ctx.set_timer(SECOND, Duration::ZERO);
+                } else {
+                    ctx.cancel_timer(SECOND);
+                }
+            }
+        });
+        let mut harness = TestHarness::create(
+            test_property_set(),
+            NewWidget::new(widget.record()).with_tag(tag),
+        );
+        harness.edit_widget(tag, |mut widget| {
+            widget.ctx.set_timer(FIRST, delay);
+            widget.ctx.set_timer(SECOND, delay);
+        });
+
+        harness.advance_time(delay);
+        assert_all(harness.take_records_of(tag), |record| {
+            !matches!(record, Record::Update(Update::TimerExpired(SECOND)))
+        });
+
+        harness.advance_time(Duration::ZERO);
+        let records = harness.take_records_of(tag);
+        let second_deliveries = records
+            .iter()
+            .filter(|record| matches!(record, Record::Update(Update::TimerExpired(SECOND))))
+            .count();
+        assert_eq!(second_deliveries, usize::from(replace));
+    }
+}
+
+#[test]
+fn removing_a_widget_cancels_its_timers() {
+    let tag = WidgetTag::named("target");
+    let child = SizedBox::empty().prepare().with_tag(tag);
+    let mut harness = TestHarness::create(
+        test_property_set(),
+        Flex::column().with_fixed(child).prepare(),
+    );
+    harness.edit_widget(tag, |mut widget| {
+        widget
+            .ctx
+            .set_timer(TimerKey::new(0), Duration::from_secs(10));
+    });
+    assert!(harness.render_root().next_timer_deadline().is_some());
+
+    harness.edit_root_widget(|mut root| Flex::remove(&mut root, 0));
+    assert_eq!(harness.render_root().next_timer_deadline(), None);
 }
 
 #[test]

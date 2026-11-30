@@ -22,13 +22,14 @@ use crate::app::{MutateCallback, RenderRootSignal, RenderRootState};
 use crate::core::{
     AllowRawMut, BrushIndex, ClassSet, ErasedAction, FromDynWidget, NewWidget, PropertiesMut,
     PropertiesRef, PropertyArena, PropertyCache, PropertyStackId, ResizeDirection, SubwindowId,
-    SubwindowType, Widget, WidgetArenaNode, WidgetId, WidgetMut, WidgetPod, WidgetRef, WidgetState,
+    SubwindowType, TimerKey, Widget, WidgetArenaNode, WidgetId, WidgetMut, WidgetPod, WidgetRef,
+    WidgetState,
 };
 use crate::kurbo::{Affine, Axis, Insets, Point, Rect, Size, Vec2};
 use crate::layout::{LayoutSize, LenDef, Length, SizeDef};
 use crate::passes::layout::{place_widget, resolve_length, resolve_size, run_layout_on};
 use crate::peniko::Color;
-use crate::util::{ParentLinkedList, get_debug_color};
+use crate::util::{Duration, Instant, ParentLinkedList, get_debug_color};
 
 // Note - Most methods defined in this file revolve around `WidgetState` fields.
 // Consider reading `WidgetState` documentation (especially the documented naming scheme)
@@ -422,6 +423,43 @@ impl_context_method!(
                 &mut self.global_state.font_context,
                 &mut self.global_state.text_layout_context,
             )
+        }
+    }
+);
+
+impl_context_method!(
+    MutateCtx<'_>,
+    ActionCtx<'_>,
+    EventCtx<'_>,
+    UpdateCtx<'_>,
+    RawCtx<'_>,
+    {
+        /// Returns the current monotonic time from the clock used for widget timers.
+        pub fn now(&self) -> Instant {
+            self.global_state.now()
+        }
+
+        /// Sets a one-shot timer for this widget, replacing any pending timer with the same key.
+        ///
+        /// On expiry the widget receives [`Update::TimerExpired`] with the key.
+        /// Removing the widget cancels its timers.
+        ///
+        /// [`Update::TimerExpired`]: crate::core::Update::TimerExpired
+        pub fn set_timer(&mut self, key: TimerKey, delay: Duration) {
+            self.global_state.set_timer(self.widget_id(), key, delay);
+        }
+
+        /// Cancels the timer with this key for the current widget.
+        ///
+        /// Cancellation is effective until delivery begins. If the widget has
+        /// no pending timer with this key, this has no effect.
+        pub fn cancel_timer(&mut self, key: TimerKey) {
+            self.global_state.cancel_timer(self.widget_id(), key);
+        }
+
+        /// Returns whether the current widget has a pending timer with this key.
+        pub fn has_timer(&self, key: TimerKey) -> bool {
+            self.global_state.timer_id(self.widget_id(), key).is_some()
         }
     }
 );
@@ -1567,6 +1605,11 @@ impl_context_method!(
         }
 
         /// Requests an animation frame.
+        ///
+        /// Use this for visual state that should advance with frame cadence,
+        /// such as continuous motion or interpolation. For delayed one-shot UI
+        /// behavior like cursor blinking, tooltip delays, debounce, or long
+        /// press recognition, prefer [`set_timer`](Self::set_timer).
         pub fn request_anim_frame(&mut self) {
             trace!("request_anim_frame");
             self.widget_state.request_anim = true;
@@ -1630,6 +1673,7 @@ impl_context_method!(
                 }
 
                 global_state.scene_cache.remove(&state.id);
+                global_state.remove_widget_timers(state.id);
 
                 if let Some(subwindows) = global_state.attached_subwindows.remove(&state.id) {
                     for (_, subwindow_id) in subwindows {
