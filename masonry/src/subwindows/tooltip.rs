@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use std::any::TypeId;
+use std::sync::Arc;
 
 use accesskit::{Node, Role};
 use tracing::{Span, trace_span};
@@ -14,6 +15,7 @@ use crate::core::{
 use crate::imaging::Painter;
 use crate::kurbo::{Axis, Size};
 use crate::layout::{LayoutSize, LenReq, Length, SizeDef};
+use crate::widgets::Label;
 
 /// A [`Subwindow`] representing a simple tooltip showing some content until the mouse moves.
 pub struct Tooltip {
@@ -25,8 +27,21 @@ impl Tooltip {
     /// Creates a new `Tooltip`.
     pub fn new(child: NewWidget<impl Widget + ?Sized>) -> Self {
         Self {
-            child: child.erased().to_pod(),
+            child: child.with_class("#tooltip").erased().to_pod(),
         }
+    }
+
+    /// Creates a new tooltip with a label widget.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use masonry::subwindows::Tooltip;
+    ///
+    /// let tooltip = Tooltip::with_text("Read me!");
+    /// ```
+    pub fn with_text(text: impl Into<Arc<str>>) -> Self {
+        Self::new(Label::new(text).prepare())
     }
 }
 

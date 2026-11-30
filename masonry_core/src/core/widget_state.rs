@@ -164,6 +164,9 @@ pub(crate) struct WidgetState {
     /// Tracks whether widget gets pointer events.
     /// Should be immutable after `WidgetAdded` event.
     pub(crate) accepts_pointer_interaction: bool,
+    /// Tracks whether widget gets tooltip events.
+    /// Should be immutable after `WidgetAdded` event.
+    pub(crate) accepts_tooltips: bool,
     /// Tracks whether children of this widget get pointer events.
     /// Should be immutable after `WidgetAdded` event.
     pub(crate) propagates_pointer_interaction: bool,
@@ -311,6 +314,7 @@ impl WidgetState {
 
             action_type,
             accepts_pointer_interaction: true,
+            accepts_tooltips: false,
             propagates_pointer_interaction: true,
             accepts_focus: false,
             accepts_text_input: false,

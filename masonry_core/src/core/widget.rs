@@ -465,6 +465,21 @@ pub trait Widget: AsDynWidget + Any {
         true
     }
 
+    /// Whether this widget should get a tooltip when hovered long enough. False by default.
+    ///
+    /// If this value is true, when the user stops a pointer on this widget, Masonry will set
+    /// a timer. When this timer fires, Masonry will send an [`Update::TooltipRequested`] event to this widget.
+    ///
+    /// Handling that event is left to this widget. Masonry will not automatically create a
+    /// tooltip when this happens. See [`UpdateCtx::create_subwindow`] for how to do that.
+    ///
+    /// **Note:** The value returned by this method is cached at widget creation and can't be changed.
+    ///
+    /// [hovered]: crate::doc::masonry_concepts#hovered
+    fn accepts_tooltips(&self) -> bool {
+        false
+    }
+
     /// Whether this widget lets pointer events and [hovered] status reach its children. True by default.
     ///
     /// If false, the widget's children will not get pointer events, affect the cursor icon,

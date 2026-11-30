@@ -3,32 +3,17 @@
 
 //! An example showcasing how subwindows can be used to implement rudimentary tooltips.
 
+// TODO - Merge into other examples
+
 // On Windows platform, don't show a console when opening the app.
 #![cfg_attr(not(test), windows_subsystem = "windows")]
 
-use masonry::accesskit::{Node, Role};
-use masonry::core::{
-    AccessCtx, ChildrenIds, ErasedAction, EventCtx, LayoutCtx, MeasureCtx, NewWidget, NoAction,
-    PaintCtx, PointerEvent, PointerUpdate, PropertiesMut, PropertiesRef, PropertySet, RegisterCtx,
-    StyleProperty, SubwindowType, TimerKey, Update, UpdateCtx, Widget, WidgetId, WidgetPod,
-};
-use masonry::imaging::Painter;
-use masonry::kurbo::{Axis, Point, Size, Vec2};
-use masonry::layout::{AsUnit, LayoutSize, LenReq, Length, SizeDef};
-use masonry::parley::FontWeight;
-use masonry::peniko::Color;
-use masonry::properties::{Background, BorderColor, BorderWidth, ContentColor};
-use masonry::subwindows::Tooltip;
+use masonry::core::{ErasedAction, Widget, WidgetId};
+use masonry::layout::AsUnit;
 use masonry::theme::default_property_set;
-use masonry::util::Duration;
-use masonry::widgets::{Flex, Label, Selector};
+use masonry::widgets::{Button, Flex, Selector};
 use masonry_winit::app::{AppDriver, DriverCtx, NewWindow, WindowId};
 use masonry_winit::winit::window::Window;
-
-use tracing::{Span, trace_span};
-
-const HOVER_TIMER: TimerKey = TimerKey::new(0);
-const HOVER_DELAY: Duration = Duration::from_millis(300);
 
 struct Driver;
 
@@ -43,152 +28,15 @@ impl AppDriver for Driver {
     }
 }
 
-struct OverlayBox {
-    child: WidgetPod<dyn Widget>,
-    overlayer: Box<dyn Fn() -> (NewWidget<Tooltip>, SubwindowType)>,
-    last_cursor_pos: Point,
-}
-
-// --- MARK: BUILDERS
-impl OverlayBox {
-    /// Construct container with child, and both width and height not set.
-    fn new(
-        child: NewWidget<impl Widget + ?Sized>,
-        overlayer: Box<dyn Fn() -> (NewWidget<Tooltip>, SubwindowType)>,
-    ) -> Self {
-        Self {
-            child: child.erased().to_pod(),
-            overlayer,
-            last_cursor_pos: Point::ZERO,
-        }
-    }
-}
-
-// --- MARK: IMPL WIDGET
-impl Widget for OverlayBox {
-    type Action = NoAction;
-
-    fn on_pointer_event(
-        &mut self,
-        ctx: &mut EventCtx<'_>,
-        _props: &mut PropertiesMut<'_>,
-        event: &PointerEvent,
-    ) {
-        if let PointerEvent::Move(PointerUpdate { current, .. }) = event {
-            self.last_cursor_pos = current.logical_point();
-            if ctx.is_hovered()
-                && !ctx.has_timer(HOVER_TIMER)
-                && ctx.get_attached_subwindow::<Tooltip>().is_none()
-            {
-                ctx.set_timer(HOVER_TIMER, HOVER_DELAY);
-            }
-        }
-    }
-
-    fn register_children(&mut self, ctx: &mut RegisterCtx<'_>) {
-        ctx.register_child(&mut self.child);
-    }
-
-    fn update(&mut self, ctx: &mut UpdateCtx<'_>, _props: &mut PropertiesMut<'_>, event: &Update) {
-        match event {
-            Update::HoveredChanged(true) => ctx.set_timer(HOVER_TIMER, HOVER_DELAY),
-            Update::HoveredChanged(false) => {
-                ctx.cancel_timer(HOVER_TIMER);
-                if let Some(subwindow) = ctx.get_attached_subwindow::<Tooltip>() {
-                    ctx.remove_subwindow(subwindow);
-                }
-            }
-            Update::TimerFired(HOVER_TIMER) if ctx.is_hovered() => {
-                let (overlay, subwindow_type) = (self.overlayer)();
-                let subwindow_pos = self.last_cursor_pos + Vec2::new(5., -25.);
-                ctx.create_attached_subwindow(subwindow_type, overlay, subwindow_pos);
-            }
-            _ => {}
-        }
-    }
-
-    fn measure(
-        &mut self,
-        ctx: &mut MeasureCtx<'_>,
-        _props: &PropertiesRef<'_>,
-        axis: Axis,
-        len_req: LenReq,
-        cross_length: Option<Length>,
-    ) -> Length {
-        let auto_length = len_req.into();
-        let context_size = LayoutSize::maybe(axis.cross(), cross_length);
-
-        ctx.compute_length(
-            &mut self.child,
-            auto_length,
-            context_size,
-            axis,
-            cross_length,
-        )
-    }
-
-    fn layout(&mut self, ctx: &mut LayoutCtx<'_>, _props: &PropertiesRef<'_>, size: Size) {
-        let child_size = ctx.compute_size(&mut self.child, SizeDef::fit(size), size.into());
-        ctx.run_layout(&mut self.child, child_size);
-        ctx.place_child(&mut self.child, Point::ORIGIN);
-    }
-
-    fn paint(
-        &mut self,
-        _ctx: &mut PaintCtx<'_>,
-        _props: &PropertiesRef<'_>,
-        _painter: &mut Painter<'_>,
-    ) {
-    }
-
-    fn accessibility_role(&self) -> Role {
-        Role::GenericContainer
-    }
-
-    fn accessibility(
-        &mut self,
-        _ctx: &mut AccessCtx<'_>,
-        _props: &PropertiesRef<'_>,
-        _node: &mut Node,
-    ) {
-    }
-
-    fn children_ids(&self) -> ChildrenIds {
-        ChildrenIds::from_slice(&[self.child.id()])
-    }
-
-    fn make_trace_span(&self, id: WidgetId) -> Span {
-        trace_span!("OverlayBox", id = id.trace())
-    }
-}
-
 fn main() {
-    let label = Label::new("Hello")
-        .with_style(StyleProperty::FontSize(32.0))
-        // Ideally there's be an Into in Parley for this
-        .with_style(StyleProperty::FontWeight(FontWeight::BOLD));
-
-    let overlayer = || {
-        let tooltip = NewWidget::new(Tooltip::new(
-            NewWidget::new(Label::new("Tooltip!!!"))
-                .with_props(PropertySet::one(ContentColor::new(Color::BLACK))),
-        ))
-        .with_props(PropertySet::from((
-            BorderWidth::all(1.px()),
-            BorderColor::new(Color::BLACK),
-            Background::Color(Color::WHITE),
-        )));
-        (tooltip, SubwindowType::Tooltip("Tooltip!!!".to_string()))
-    };
-
-    let overlay_box = OverlayBox::new(label.prepare(), Box::new(overlayer));
+    let tooltip_button = Button::with_text("Hover me!").with_tooltip("Tooltip!!!");
 
     let selector = Selector::new(vec!["A".to_string(), "B".to_string(), "C".to_string()]);
 
     // Arrange the two widgets vertically, with some padding
     let main_widget = Flex::column()
         .with_spacer(1.)
-        .with_fixed(overlay_box.prepare())
+        .with_fixed(tooltip_button.prepare())
         .with_fixed_spacer(80.px())
         .with_fixed(selector.prepare())
         .with_spacer(1.);

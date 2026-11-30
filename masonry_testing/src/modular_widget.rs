@@ -57,6 +57,7 @@ pub struct ModularWidget<S> {
     pub state: S,
     icon: CursorIcon,
     accepts_pointer_interaction: bool,
+    accepts_tooltips: bool,
     propagates_pointer_interaction: bool,
     accepts_focus: bool,
     accepts_text_input: bool,
@@ -89,6 +90,7 @@ impl<S> ModularWidget<S> {
             state,
             icon: CursorIcon::Default,
             accepts_pointer_interaction: true,
+            accepts_tooltips: true,
             propagates_pointer_interaction: true,
             accepts_focus: false,
             accepts_text_input: false,
@@ -203,6 +205,12 @@ impl<S> ModularWidget<S> {
     /// See [`Widget::accepts_pointer_interaction`]
     pub fn accepts_pointer_interaction(mut self, flag: bool) -> Self {
         self.accepts_pointer_interaction = flag;
+        self
+    }
+
+    /// See [`Widget::accepts_tooltips`]
+    pub fn accepts_tooltips(mut self, flag: bool) -> Self {
+        self.accepts_tooltips = flag;
         self
     }
 
@@ -556,6 +564,10 @@ impl<S: 'static> Widget for ModularWidget<S> {
 
     fn accepts_pointer_interaction(&self) -> bool {
         self.accepts_pointer_interaction
+    }
+
+    fn accepts_tooltips(&self) -> bool {
+        self.accepts_tooltips
     }
 
     fn propagates_pointer_interaction(&self) -> bool {
