@@ -33,7 +33,7 @@ use crate::app::{
     AppDriver, DriverCtx, WgpuContext, WgpuLimits, masonry_resize_direction_to_winit,
     winit_ime_to_masonry,
 };
-use crate::vello_util::{RenderContext, RenderSurface};
+use crate::vello_util::{DeviceHandle, RenderContext, RenderSurface};
 use crate::window::{NewWindow, Window, WindowId};
 
 /// The state of the Masonry application.
@@ -47,6 +47,7 @@ pub struct MasonryState {
     /// See [`ApplicationHandler::suspended()`] for details.
     is_suspended: bool,
     render_cx: RenderContext,
+    device: Option<DeviceHandle>,
     renderer: ImagingRenderer,
     // TODO: Winit doesn't seem to let us create these proxies from within the loop
     // The reasons for this are unclear
@@ -281,6 +282,7 @@ impl MasonryState {
         Self {
             is_suspended: true,
             render_cx,
+            device: None,
             renderer: ImagingRenderer::new(),
             event_loop_proxy,
             #[cfg(feature = "tracy")]
@@ -319,7 +321,11 @@ impl MasonryState {
         features: wgpu::Features,
         limits: WgpuLimits,
     ) -> bool {
-        self.render_cx.set_wgpu_device_options(features, limits)
+        if self.device.is_some() {
+            return false;
+        }
+        self.render_cx.set_wgpu_device_options(features, limits);
+        true
     }
 
     /// Add extra WGPU features to request when creating the device.
@@ -330,7 +336,11 @@ impl MasonryState {
     /// This method will return `false` if it was called too late and a device had already been
     /// created.
     pub fn add_wgpu_features(&mut self, features: wgpu::Features) -> bool {
-        self.render_cx.add_wgpu_features(features)
+        if self.device.is_some() {
+            return false;
+        }
+        self.render_cx.add_wgpu_features(features);
+        true
     }
 
     /// Configure the WGPU limits strategy used when requesting the device.
@@ -341,7 +351,11 @@ impl MasonryState {
     /// This method will return `false` if it was called too late and a device had already been
     /// created.
     pub fn set_wgpu_limits(&mut self, limits: WgpuLimits) -> bool {
-        self.render_cx.set_wgpu_limits(limits)
+        if self.device.is_some() {
+            return false;
+        }
+        self.render_cx.set_wgpu_limits(limits);
+        true
     }
 
     // --- MARK: RESUMED
@@ -362,6 +376,16 @@ impl MasonryState {
             for new_window in std::mem::take(&mut self.new_windows) {
                 self.create_window(event_loop, new_window);
             }
+
+            // If we have at least one window and we haven't initialized
+            // our GPU handles, we initialize them now.
+            if let Some((_, window)) = self.windows.iter().next()
+                && self.device.is_none()
+            {
+                let handle = window.handle.clone();
+                self.init_device(handle, app_driver);
+            }
+
             // TODO: This is wrong in the case where the driver tries to create a window whilst suspended
             // The on_start would be called twice.
             app_driver.on_start(self);
@@ -384,6 +408,22 @@ impl MasonryState {
         // All surfaces needs to be cleared when suspended.
         // They will be recreated when resumed.
         self.surfaces.clear();
+    }
+
+    fn init_device(&mut self, window_handle: Arc<WindowHandle>, app_driver: &mut dyn AppDriver) {
+        assert!(self.device.is_none(), "device already initialized");
+
+        let device_handle = init_device(&mut self.render_cx, window_handle);
+
+        let wgpu = WgpuContext {
+            instance: &self.render_cx.instance,
+            adapter: &device_handle.adapter,
+            device: &device_handle.device,
+            queue: &device_handle.queue,
+        };
+        app_driver.on_wgpu_ready(&wgpu);
+
+        self.device = Some(device_handle);
     }
 
     pub(crate) fn create_window(&mut self, event_loop: &ActiveEventLoop, new_window: NewWindow) {
@@ -487,7 +527,12 @@ impl MasonryState {
     }
 
     // --- MARK: REDRAW
-    fn redraw(&mut self, handle_id: HandleId, app_driver: &mut dyn AppDriver) {
+    fn redraw(&mut self, handle_id: HandleId) {
+        let Some(device) = self.device.as_ref() else {
+            tracing::error!("Called MasonryState::redraw before initializing device");
+            return;
+        };
+
         let _span = info_span!("redraw");
 
         let window = self.windows.get_mut(&handle_id).unwrap();
@@ -502,34 +547,20 @@ impl MasonryState {
         let surface = if let Some(surface) = self.surfaces.get_mut(&handle_id) {
             #[cfg(target_os = "macos")]
             if self.resized_window == Some(handle_id) {
-                self.render_cx.on_window_resize_state_change(surface, true);
+                self.render_cx
+                    .on_window_resize_state_change(device, surface, true);
             }
 
             // The window might have been resized, make sure the surface dimensions match.
             if surface.config.width != size.width || surface.config.height != size.height {
                 self.render_cx
-                    .resize_surface(surface, size.width, size.height);
+                    .resize_surface(device, surface, size.width, size.height);
             }
             surface
         } else {
-            let devices_before = self.render_cx.devices.len();
-            let surface = create_surface(&mut self.render_cx, window.handle.clone(), size);
-            let dev_id = surface.dev_id;
+            let surface = create_surface(&mut self.render_cx, device, window.handle.clone(), size);
             self.surfaces.insert(handle_id, surface);
-            let surface = self.surfaces.get_mut(&handle_id).unwrap();
-
-            if self.render_cx.devices.len() != devices_before {
-                let device_handle = &self.render_cx.devices[dev_id];
-                let wgpu = WgpuContext {
-                    instance: &self.render_cx.instance,
-                    adapter: &device_handle.adapter,
-                    device: &device_handle.device,
-                    queue: &device_handle.queue,
-                };
-                app_driver.on_wgpu_ready(&wgpu);
-            }
-
-            surface
+            self.surfaces.get_mut(&handle_id).unwrap()
         };
 
         let now = Instant::now();
@@ -551,7 +582,8 @@ impl MasonryState {
 
         #[cfg(target_os = "macos")]
         if self.resized_window == Some(handle_id) {
-            self.render_cx.on_window_resize_state_change(surface, true);
+            self.render_cx
+                .on_window_resize_state_change(device, surface, true);
         }
 
         let (visual_layers, tree_update) = window.render_root.redraw();
@@ -588,6 +620,7 @@ impl MasonryState {
         }
 
         Self::render(
+            device,
             surface,
             window,
             composed,
@@ -605,6 +638,7 @@ impl MasonryState {
 
     // --- MARK: RENDER
     fn render(
+        device_handle: &DeviceHandle,
         surface: &mut RenderSurface,
         window: &mut Window,
         scene: Scene,
@@ -613,10 +647,10 @@ impl MasonryState {
         width: u32,
         height: u32,
     ) {
-        let dev_id = surface.dev_id;
-        let device = &render_cx.devices[dev_id].device;
-        let queue = &render_cx.devices[dev_id].queue;
-        let Some(surface_texture) = Self::acquire_surface_texture(surface, window, render_cx)
+        let device = &device_handle.device;
+        let queue = &device_handle.queue;
+        let Some(surface_texture) =
+            Self::acquire_surface_texture(surface, window, render_cx, device_handle)
         else {
             return;
         };
@@ -628,7 +662,7 @@ impl MasonryState {
         .entered();
         if let Err(err) = renderer.render_to_texture(
             ImagingRenderTarget {
-                adapter: &render_cx.devices[dev_id].adapter,
+                adapter: &device_handle.adapter,
                 device,
                 queue,
                 texture: &surface.target_texture,
@@ -651,6 +685,7 @@ impl MasonryState {
         surface: &mut RenderSurface,
         window: &Window,
         render_cx: &RenderContext,
+        device_handle: &DeviceHandle,
     ) -> Option<wgpu::SurfaceTexture> {
         use wgpu::CurrentSurfaceTexture;
 
@@ -664,7 +699,7 @@ impl MasonryState {
                 | CurrentSurfaceTexture::Suboptimal(texture) => return Some(texture),
                 CurrentSurfaceTexture::Outdated if !reconfigured => {
                     let size = window.handle.inner_size();
-                    render_cx.resize_surface(surface, size.width, size.height);
+                    render_cx.resize_surface(device_handle, surface, size.width, size.height);
                     reconfigured = true;
                 }
                 // wgpu recommends skipping the frame in these cases.
@@ -747,6 +782,12 @@ impl MasonryState {
             return;
         };
 
+        #[allow(unused_variables, reason = "Used in MacOS only")]
+        let Some(device) = self.device.as_ref() else {
+            tracing::error!("Called MasonryState::handle_window_event before initializing device");
+            return;
+        };
+
         let _span = info_span!("window_event", window_id = window.id.trace()).entered();
         #[cfg(feature = "tracy")]
         if self.frame.is_none() {
@@ -812,7 +853,8 @@ impl MasonryState {
                     .take()
                     .and_then(|id| self.surfaces.get_mut(&id))
                 {
-                    self.render_cx.on_window_resize_state_change(surface, false);
+                    self.render_cx
+                        .on_window_resize_state_change(device, surface, false);
                 }
             }
         }
@@ -824,7 +866,7 @@ impl MasonryState {
                     .handle_window_event(WindowEvent::Rescale(scale_factor));
             }
             WinitWindowEvent::RedrawRequested => {
-                self.redraw(handle_id, app_driver);
+                self.redraw(handle_id);
             }
             WinitWindowEvent::CloseRequested => {
                 app_driver.on_close_requested(window.id, &mut DriverCtx::new(self, event_loop));
@@ -834,7 +876,8 @@ impl MasonryState {
                 {
                     self.resized_window = Some(handle_id);
                     if let Some(surface) = self.surfaces.get_mut(&handle_id) {
-                        self.render_cx.on_window_resize_state_change(surface, true);
+                        self.render_cx
+                            .on_window_resize_state_change(device, surface, true);
                     }
                 }
 
@@ -1074,7 +1117,7 @@ impl MasonryState {
         // If an app creates a visible window, we firstly create it as invisible
         // and then render the first frame before making it visible to avoid flashing.
         for handle_id in std::mem::take(&mut self.need_first_frame) {
-            self.redraw(handle_id, app_driver);
+            self.redraw(handle_id);
             let window = self.windows.get_mut(&handle_id).unwrap();
             window.handle.set_visible(true);
         }
@@ -1122,15 +1165,34 @@ impl MasonryState {
     /// Sets how frames are presented to the user.
     ///
     /// This affects what users commonly know as "VSync".
+    ///
+    /// # Panics
+    ///
+    /// If the WGPU device hasn't been initialized yet.
     pub fn set_present_mode(&mut self, window_id: WindowId, present_mode: wgpu::PresentMode) {
+        let Some(device) = self.device.as_ref() else {
+            tracing::error!("Called MasonryState::set_present_mode before initializing device");
+            return;
+        };
+
         let handle_id = self.get_handle_id(window_id);
         let surface = self.surfaces.get_mut(&handle_id).unwrap();
-        self.render_cx.set_present_mode(surface, present_mode);
+        self.render_cx
+            .set_present_mode(device, surface, present_mode);
     }
+}
+
+fn init_device(render_cx: &mut RenderContext, handle: Arc<WindowHandle>) -> DeviceHandle {
+    pollster::block_on(
+        // Create device using the window's backing surface
+        render_cx.create_device(handle),
+    )
+    .unwrap()
 }
 
 fn create_surface(
     render_cx: &mut RenderContext,
+    device_handle: &DeviceHandle,
     handle: Arc<WindowHandle>,
     size: PhysicalSize<u32>,
 ) -> RenderSurface {
@@ -1139,6 +1201,7 @@ fn create_surface(
         "cannot create a surface with a width or height of zero"
     );
     pollster::block_on(render_cx.create_surface(
+        device_handle,
         handle,
         size.width,
         size.height,
