@@ -53,11 +53,10 @@ tree_arena = { version = "0.2.0", path = "tree_arena" }
 include_doc_path = { version = "0.1.0", path = "include_doc_path", package = "linebender_include_doc_path" }
 
 anymore = "1.0.0"
-# TODO: Switch back to released versions once imaging publishes its wgpu 30 support.
-imaging = { git = "https://github.com/forest-rs/imaging.git", rev = "f0b150bf4fefcf1481627f35cc10bcae0ec58e28" }
-imaging_wgpu = { git = "https://github.com/forest-rs/imaging.git", rev = "f0b150bf4fefcf1481627f35cc10bcae0ec58e28" }
-imaging_vello = { git = "https://github.com/forest-rs/imaging.git", rev = "f0b150bf4fefcf1481627f35cc10bcae0ec58e28" }
-imaging_vello_cpu = { git = "https://github.com/forest-rs/imaging.git", rev = "f0b150bf4fefcf1481627f35cc10bcae0ec58e28" }
+imaging = { version = "0.0.2" }
+imaging_wgpu = { version = "0.0.3" }
+imaging_vello = { version = "0.0.3" }
+imaging_vello_cpu = { version = "0.0.3" }
 wgpu = "30.0.1"
 kurbo = "0.13.1"
 parley = "0.12.0"

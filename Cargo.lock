@@ -2006,8 +2006,9 @@ checksum = "09e54e57b4c48b40f7aec75635392b12b3421fa26fe8b4332e63138ed278459c"
 
 [[package]]
 name = "imaging"
-version = "0.0.1"
-source = "git+https://github.com/forest-rs/imaging.git?rev=f0b150bf4fefcf1481627f35cc10bcae0ec58e28#f0b150bf4fefcf1481627f35cc10bcae0ec58e28"
+version = "0.0.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "48136dd6aad825936e2f07789011321ab06848ae1183b9cc072f255f4e61fcf6"
 dependencies = [
  "kurbo",
  "peniko",
@@ -2015,8 +2016,9 @@ dependencies = [
 
 [[package]]
 name = "imaging_vello"
-version = "0.0.2"
-source = "git+https://github.com/forest-rs/imaging.git?rev=f0b150bf4fefcf1481627f35cc10bcae0ec58e28#f0b150bf4fefcf1481627f35cc10bcae0ec58e28"
+version = "0.0.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6a20b6b86d0be07bd68c737e2f1b808c1e62ac7e94bec530c66ce67f003af7ea"
 dependencies = [
  "imaging",
  "imaging_wgpu",
@@ -2027,8 +2029,9 @@ dependencies = [
 
 [[package]]
 name = "imaging_vello_cpu"
-version = "0.0.2"
-source = "git+https://github.com/forest-rs/imaging.git?rev=f0b150bf4fefcf1481627f35cc10bcae0ec58e28#f0b150bf4fefcf1481627f35cc10bcae0ec58e28"
+version = "0.0.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "849909c38105e79b2beecdfb1ce6ee145dbb6da0edb07589c257b910635382e4"
 dependencies = [
  "glifo",
  "imaging",
@@ -2040,8 +2043,9 @@ dependencies = [
 
 [[package]]
 name = "imaging_wgpu"
-version = "0.0.2"
-source = "git+https://github.com/forest-rs/imaging.git?rev=f0b150bf4fefcf1481627f35cc10bcae0ec58e28#f0b150bf4fefcf1481627f35cc10bcae0ec58e28"
+version = "0.0.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "38dfcfc64f1095013aec4e8cb2d21aff63b28a355da32c4d32ce62f1aa502178"
 dependencies = [
  "imaging",
  "wgpu",

@@ -18,7 +18,6 @@ use masonry_core::kurbo::{Affine, Rect};
 use masonry_core::util::Instant;
 use tracing::{info, info_span, trace};
 use ui_events_winit::WindowEventTranslation;
-use wgpu::Texture;
 use winit::application::ApplicationHandler;
 use winit::dpi::PhysicalSize;
 use winit::error::EventLoopError;
@@ -35,7 +34,7 @@ use crate::app::{
 use crate::vello_util::{DeviceHandle, RenderContext, RenderSurface};
 use crate::window::{NewWindow, Window, WindowId};
 
-type DynRenderer = Box<dyn TextureRenderer<TextureTarget = TextureViewTarget, Texture = Texture>>;
+type DynRenderer = Box<dyn TextureRenderer<TextureTarget = TextureViewTarget>>;
 
 /// The state of the Masonry application.
 ///
@@ -143,7 +142,7 @@ pub fn run(
 
 /// Runs the app with the provided event loop to completion.
 pub fn run_with<
-    Renderer: TextureRenderer<TextureTarget = TextureViewTarget, Texture = Texture> + 'static,
+    Renderer: TextureRenderer<TextureTarget = TextureViewTarget> + 'static,
     Driver: AppDriver + 'static,
 >(
     // This is passed in mostly to allow configuring the Android app
@@ -265,9 +264,7 @@ impl MasonryState {
     /// - `display`: the display of your event loop, provided by [`EventLoop::owned_display_handle`](winit::event_loop::EventLoop::owned_display_handle).
     /// - `new_windows`: the initial list of windows.
     /// - `default_properties`: the default properties for all the widgets of the app.
-    pub fn new<
-        Renderer: TextureRenderer<TextureTarget = TextureViewTarget, Texture = Texture> + 'static,
-    >(
+    pub fn new<Renderer: TextureRenderer<TextureTarget = TextureViewTarget> + 'static>(
         event_loop_proxy: EventLoopProxy,
         display: OwnedDisplayHandle,
         new_windows: Vec<NewWindow>,
