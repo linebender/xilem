@@ -6,6 +6,7 @@
 //! accessing raw events from winit.
 //! Support for more custom embeddings would be welcome, but needs more design work
 
+use imaging_vello::VelloRenderer;
 use masonry::layout::AsUnit;
 use masonry::properties::types::{CrossAxisAlignment, MainAxisAlignment};
 use masonry::theme::default_property_set;
@@ -137,7 +138,7 @@ fn main() -> Result<(), EventLoopError> {
     let proxy = event_loop.create_proxy();
     let (driver, windows) =
         xilem.into_driver_and_windows(move |event| proxy.send_event(event).map_err(|err| err.0));
-    let masonry_state = masonry_winit::app::MasonryState::new(
+    let masonry_state = masonry_winit::app::MasonryState::new::<VelloRenderer>(
         event_loop.create_proxy(),
         event_loop.owned_display_handle(),
         windows,

@@ -24,7 +24,7 @@ pub(crate) struct RenderContext {
     pub(crate) requested_limits: WgpuLimits,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub(crate) struct DeviceHandle {
     pub(crate) adapter: Adapter,
     pub(crate) device: Device,
