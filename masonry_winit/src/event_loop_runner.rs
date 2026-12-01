@@ -999,6 +999,13 @@ impl MasonryState {
                 RenderRootSignal::ClipboardStore(text) => {
                     self.clipboard_cx.set_contents(text).unwrap();
                 }
+                RenderRootSignal::UnhandledTextEvent(text_event) => {
+                    app_driver.on_root_text_event(
+                        window_id,
+                        &mut DriverCtx::new(self, event_loop),
+                        text_event,
+                    );
+                }
                 RenderRootSignal::RequestRedraw => {
                     need_redraw.insert(*handle_id);
                 }
