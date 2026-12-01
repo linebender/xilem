@@ -4,7 +4,7 @@
 use std::fmt::Debug;
 
 use masonry_core::app::RenderRoot;
-use masonry_core::core::{ErasedAction, WidgetId};
+use masonry_core::core::{ErasedAction, TextEvent, WidgetId};
 use winit::event_loop::ActiveEventLoop;
 
 use crate::app::MasonryState;
@@ -79,6 +79,15 @@ pub trait AppDriver {
         window_id: WindowId,
         ctx: &mut DriverCtx<'_>,
         action: ErasedAction,
+    ) {
+    }
+
+    /// A hook which will be executed for text events that aren't handled by a widget.
+    fn on_root_text_event(
+        &mut self,
+        window_id: WindowId,
+        ctx: &mut DriverCtx<'_>,
+        event: TextEvent,
     ) {
     }
 

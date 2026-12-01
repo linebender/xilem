@@ -161,6 +161,7 @@ pub struct TestHarness<W: Widget> {
     panic_on_rewrite_saturation: bool,
     max_screenshot_size: u32,
     action_queue: VecDeque<(ErasedAction, WidgetId)>,
+    root_text_event_queue: VecDeque<TextEvent>,
     has_ime_session: bool,
     ime_rect: (LogicalPosition<f64>, LogicalSize<f64>),
     clipboard: String,
@@ -425,6 +426,7 @@ impl<W: Widget> TestHarness<W> {
             panic_on_rewrite_saturation: params.panic_on_rewrite_saturation,
             max_screenshot_size: params.max_screenshot_size,
             action_queue: VecDeque::new(),
+            root_text_event_queue: VecDeque::new(),
             has_ime_session: false,
             ime_rect: Default::default(),
             clipboard: String::new(),
@@ -506,6 +508,9 @@ impl<W: Widget> TestHarness<W> {
                 }
                 RenderRootSignal::ClipboardStore(text) => {
                     self.clipboard = text;
+                }
+                RenderRootSignal::UnhandledTextEvent(event) => {
+                    self.root_text_event_queue.push_back(event);
                 }
                 RenderRootSignal::RequestRedraw => (),
                 RenderRootSignal::RequestAnimFrame => (),
@@ -1094,6 +1099,12 @@ impl<W: Widget> TestHarness<W> {
     /// Pops the oldest [`ErasedAction`] emitted by the widget tree.
     pub fn pop_action_erased(&mut self) -> Option<(ErasedAction, WidgetId)> {
         self.action_queue.pop_front()
+    }
+
+    // TODO - Use in at least one test
+    /// Pops the oldest unhandled [`TextEvent`] emitted by the widget tree.
+    pub fn pop_root_text_event(&mut self) -> Option<TextEvent> {
+        self.root_text_event_queue.pop_front()
     }
 
     /// Returns the app's current cursor icon.

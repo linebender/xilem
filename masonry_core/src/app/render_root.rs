@@ -17,6 +17,7 @@ use tracing::{debug, info_span, warn};
 use tree_arena::{ArenaMut, TreeArena};
 use understory_timing::{TimerId, TimerInstant, TimerQueue};
 
+use crate::app::RenderRootSignal::UnhandledTextEvent;
 use crate::app::VisualLayerPlan;
 use crate::app::subwindow_stack::SubwindowStack;
 use crate::core::{
@@ -270,6 +271,8 @@ pub enum RenderRootSignal {
     ImeMoved(LogicalPosition<f64>, LogicalSize<f64>),
     /// A user interaction has sent something to the clipboard.
     ClipboardStore(String),
+    /// A text event was not handled by any widget.
+    UnhandledTextEvent(TextEvent),
     /// The window needs to be redrawn.
     RequestRedraw,
     /// The window should be redrawn for an animation frame. Currently this isn't really different from `RequestRedraw`.
@@ -631,6 +634,10 @@ impl RenderRoot {
             self.global_state.last_sent_ime_area = INVALID_IME_AREA;
         }
         self.run_rewrite_passes();
+
+        if !handled.is_handled() {
+            self.global_state.emit_signal(UnhandledTextEvent(event));
+        }
 
         handled
     }
