@@ -71,21 +71,21 @@ fn paint_widget(
             let sink_dyn: &mut dyn PaintSink = pre_scene;
             let mut painter = Painter::new(sink_dyn);
             widget.pre_paint(&mut ctx, &props, &mut painter);
-            validate(id, widget, "pre_paint()", &pre_scene);
+            validate(id, widget, "pre_paint()", pre_scene);
         }
         if ctx.widget_state.request_paint {
             scene.clear();
             let sink_dyn: &mut dyn PaintSink = scene;
             let mut painter = Painter::new(sink_dyn);
             widget.paint(&mut ctx, &props, &mut painter);
-            validate(id, widget, "paint()", &scene);
+            validate(id, widget, "paint()", scene);
         }
         if ctx.widget_state.request_post_paint {
             post_scene.clear();
             let sink_dyn: &mut dyn PaintSink = post_scene;
             let mut painter = Painter::new(sink_dyn);
             widget.post_paint(&mut ctx, &props, &mut painter);
-            validate(id, widget, "post_paint()", &post_scene);
+            validate(id, widget, "post_paint()", post_scene);
         }
     }
 
