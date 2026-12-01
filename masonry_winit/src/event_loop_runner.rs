@@ -394,6 +394,10 @@ impl MasonryState {
                 self.create_window(event_loop, new_window);
             }
 
+            // TODO: This is wrong in the case where the driver tries to create a window whilst suspended
+            // The on_start would be called twice.
+            app_driver.on_start(self);
+
             // If we have at least one window and we haven't initialized
             // our GPU handles, we initialize them now.
             if let Some((_, window)) = self.windows.iter().next()
@@ -402,10 +406,6 @@ impl MasonryState {
                 let handle = window.handle.clone();
                 self.init_device(handle, app_driver);
             }
-
-            // TODO: This is wrong in the case where the driver tries to create a window whilst suspended
-            // The on_start would be called twice.
-            app_driver.on_start(self);
         }
 
         self.process_signals(event_loop, app_driver);
