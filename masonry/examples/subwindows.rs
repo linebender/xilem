@@ -31,7 +31,17 @@ impl AppDriver for Driver {
 fn main() {
     let tooltip_button = Button::with_text("Hover me!").with_tooltip("Tooltip!!!");
 
-    let selector = Selector::new(vec!["A".to_string(), "B".to_string(), "C".to_string()]);
+    let selector = Selector::new(vec![
+        "-- Choose your destination --".to_string(),
+        "Ember Twin".to_string(),
+        "Ash Twin".to_string(),
+        "Timber Hearth".to_string(),
+        "Attlerock".to_string(),
+        "Brittle Hollow".to_string(),
+        "Giant’s Deep".to_string(),
+        "Dark Bramble".to_string(),
+        "[REDACTED]".to_string(),
+    ]);
 
     // Arrange the two widgets vertically, with some padding
     let main_widget = Flex::column()

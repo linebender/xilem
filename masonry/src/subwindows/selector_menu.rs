@@ -282,7 +282,8 @@ impl Widget for SelectorMenu {
 
         let mut y_offset = 0.0;
         for child in &mut self.children {
-            let child_size = ctx.compute_size(child, auto_size, context_size);
+            let mut child_size = ctx.compute_size(child, auto_size, context_size);
+            child_size.width = size.width;
             ctx.run_layout(child, child_size);
             ctx.place_child(child, Point::new(0.0, y_offset));
 
