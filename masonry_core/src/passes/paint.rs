@@ -5,12 +5,12 @@ use std::collections::HashMap;
 
 use kurbo::{Affine, Line, Stroke};
 use peniko::{Color, Fill};
-use tracing::{info_span, trace};
+use tracing::{error, info_span, trace};
 use tree_arena::ArenaMut;
 
 use crate::app::{RenderRoot, RenderRootState, VisualLayer, VisualLayerKind, VisualLayerPlan};
 use crate::core::{
-    DefaultProperties, PaintCtx, PropertiesRef, PropertyArena, WidgetArenaNode, WidgetId,
+    DefaultProperties, PaintCtx, PropertiesRef, PropertyArena, Widget, WidgetArenaNode, WidgetId,
 };
 use crate::imaging::record::{Clip, Geometry, Scene};
 use crate::imaging::{PaintSink, Painter};
@@ -71,18 +71,21 @@ fn paint_widget(
             let sink_dyn: &mut dyn PaintSink = pre_scene;
             let mut painter = Painter::new(sink_dyn);
             widget.pre_paint(&mut ctx, &props, &mut painter);
+            validate(id, widget, "pre_paint()", &pre_scene);
         }
         if ctx.widget_state.request_paint {
             scene.clear();
             let sink_dyn: &mut dyn PaintSink = scene;
             let mut painter = Painter::new(sink_dyn);
             widget.paint(&mut ctx, &props, &mut painter);
+            validate(id, widget, "paint()", &scene);
         }
         if ctx.widget_state.request_post_paint {
             post_scene.clear();
             let sink_dyn: &mut dyn PaintSink = post_scene;
             let mut painter = Painter::new(sink_dyn);
             widget.post_paint(&mut ctx, &props, &mut painter);
+            validate(id, widget, "post_paint()", &post_scene);
         }
     }
 
@@ -186,6 +189,16 @@ fn paint_widget(
                 .transform(border_box_to_layer_transform)
                 .draw();
         }
+    }
+}
+
+fn validate(id: WidgetId, widget: &dyn Widget, method_name: &str, scene: &Scene) {
+    if cfg!(not(debug_assertions)) {
+        return;
+    }
+    let name = widget.short_type_name();
+    if let Err(err) = scene.validate() {
+        error!("Error in '{name}' {id}: {method_name} method created invalid scene: {err}");
     }
 }
 
