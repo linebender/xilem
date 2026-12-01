@@ -1464,6 +1464,13 @@ impl_context_method!(
             self.widget_state.accepts_pointer_interaction
         }
 
+        /// Whether this widget should get a tooltip when hovered long enough.
+        ///
+        /// See [`Widget::accepts_tooltips()`] for details.
+        pub fn accepts_tooltips(&self) -> bool {
+            self.widget_state.accepts_tooltips
+        }
+
         /// Whether children of this widget get pointer events and hovered status.
         ///
         /// See [`Widget::propagates_pointer_interaction()`] for details.

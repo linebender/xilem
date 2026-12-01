@@ -12,13 +12,14 @@ use crate::core::MeasureCtx;
 use crate::core::keyboard::{Key, NamedKey};
 use crate::core::pointer::PointerButton;
 use crate::core::{
-    AccessCtx, AccessEvent, ChildrenIds, EventCtx, LayoutCtx, NewWidget, PaintCtx,
-    PointerButtonEvent, PointerEvent, PropertiesMut, PropertiesRef, RegisterCtx, TextEvent, Update,
-    UpdateCtx, Widget, WidgetId, WidgetMut, WidgetPod,
+    AccessCtx, AccessEvent, ArcStr, ChildrenIds, EventCtx, LayoutCtx, NewWidget, PaintCtx,
+    PointerButtonEvent, PointerEvent, PropertiesMut, PropertiesRef, RegisterCtx, SubwindowType,
+    TextEvent, Update, UpdateCtx, Widget, WidgetId, WidgetMut, WidgetPod,
 };
 use crate::imaging::Painter;
-use crate::kurbo::{Axis, Size};
+use crate::kurbo::{Axis, Point, Size, Vec2};
 use crate::layout::{LayoutSize, LenReq, Length, SizeDef};
+use crate::subwindows::Tooltip;
 use crate::theme;
 use crate::widgets::Label;
 
@@ -33,6 +34,7 @@ use crate::widgets::Label;
 )]
 pub struct Button {
     child: WidgetPod<dyn Widget>,
+    tooltip_text: Option<ArcStr>,
 }
 
 // --- MARK: BUILDERS
@@ -53,6 +55,7 @@ impl Button {
     pub fn new(child: NewWidget<impl Widget + ?Sized>) -> Self {
         Self {
             child: child.erased().to_pod(),
+            tooltip_text: None,
         }
     }
 
@@ -69,6 +72,14 @@ impl Button {
     pub fn with_text(text: impl Into<Arc<str>>) -> Self {
         Self::new(Label::new(text).prepare())
     }
+
+    /// The text that will be displayed when this button is hovered for long enough.
+    ///
+    /// See also [`set_tooltip`](Self::set_tooltip).
+    pub fn with_tooltip(mut self, text: impl Into<Arc<str>>) -> Self {
+        self.tooltip_text = Some(text.into());
+        self
+    }
 }
 
 // --- MARK: WIDGETMUT
@@ -84,6 +95,14 @@ impl Button {
     /// Returns a mutable reference to the child.
     pub fn child_mut<'t>(this: &'t mut WidgetMut<'_, Self>) -> WidgetMut<'t, dyn Widget> {
         this.ctx.get_mut(&mut this.widget.child)
+    }
+
+    /// The text that will be displayed when this button is hovered for long enough.
+    ///
+    /// The runtime equivalent of [`with_tooltip`](Self::with_tooltip).
+    pub fn set_tooltip(this: &mut WidgetMut<'_, Self>, text: Option<impl Into<Arc<str>>>) {
+        // This doesn't require dirtying flags.
+        this.widget.tooltip_text = text.map(Into::into);
     }
 }
 
@@ -158,12 +177,22 @@ impl Widget for Button {
         }
     }
 
-    fn update(
-        &mut self,
-        _ctx: &mut UpdateCtx<'_>,
-        _props: &mut PropertiesMut<'_>,
-        _event: &Update,
-    ) {
+    fn update(&mut self, ctx: &mut UpdateCtx<'_>, _props: &mut PropertiesMut<'_>, event: &Update) {
+        match event {
+            Update::TooltipRequested(pos) => {
+                let Some(text) = &self.tooltip_text else {
+                    return;
+                };
+                let tooltip_widget = Tooltip::with_text(text.clone()).prepare();
+                let pos = Point::new(pos.x, pos.y) + Vec2::new(5., -25.);
+                ctx.create_attached_subwindow(
+                    SubwindowType::Tooltip(text.to_string()),
+                    tooltip_widget,
+                    pos,
+                );
+            }
+            _ => {}
+        }
     }
 
     fn register_children(&mut self, ctx: &mut RegisterCtx<'_>) {
@@ -239,6 +268,10 @@ impl Widget for Button {
 
     fn propagates_pointer_interaction(&self) -> bool {
         false
+    }
+
+    fn accepts_tooltips(&self) -> bool {
+        true
     }
 
     fn accepts_focus(&self) -> bool {
@@ -515,4 +548,6 @@ mod tests {
             Some((ButtonPress { .. }, ..))
         );
     }
+
+    // TODO - Test tooltip
 }

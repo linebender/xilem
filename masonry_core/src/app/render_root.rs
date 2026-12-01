@@ -22,9 +22,9 @@ use crate::app::subwindow_stack::SubwindowStack;
 use crate::core::{
     AccessCtx, AccessEvent, BrushIndex, CursorIcon, DefaultProperties, ErasedAction, FromDynWidget,
     Handled, Ime, NewWidget, PointerEvent, PropertiesRef, PropertyArena, PropertyStack,
-    PropertyStackId, QueryCtx, ResizeDirection, SubwindowId, SubwindowType, TextEvent, TimerKey,
-    Widget, WidgetArena, WidgetArenaNode, WidgetId, WidgetMut, WidgetPod, WidgetRef, WidgetState,
-    WidgetTag, WidgetTagInner, WindowEvent,
+    PropertyStackId, QueryCtx, ResizeDirection, SubwindowId, SubwindowType, TextEvent, TimerData,
+    TimerKey, Widget, WidgetArena, WidgetArenaNode, WidgetId, WidgetMut, WidgetPod, WidgetRef,
+    WidgetState, WidgetTag, WidgetTagInner, WindowEvent,
 };
 use crate::imaging::record::Scene;
 use crate::passes::accessibility::run_accessibility_pass;
@@ -37,7 +37,7 @@ use crate::passes::event::{
 use crate::passes::layout::run_layout_pass;
 use crate::passes::mutate::{mutate_widget, run_mutate_pass};
 use crate::passes::paint::run_paint_pass;
-use crate::passes::timers::run_timers_pass;
+use crate::passes::timers::{duration_to_timer_ticks, run_timers_pass};
 use crate::passes::update::{
     run_update_disabled_pass, run_update_focus_pass, run_update_focusable_pass,
     run_update_fonts_pass, run_update_pointer_pass, run_update_props_pass, run_update_scroll_pass,
@@ -177,10 +177,20 @@ pub(crate) struct RenderRootState {
     pub(crate) access_tree_active: bool,
 
     /// Queue of pending widget timers.
-    pub(crate) timers: TimerQueue<(WidgetId, TimerKey)>,
+    pub(crate) timers: TimerQueue<TimerData>,
 
     /// Current queue ID for each widget's pending timer keys.
     pub(crate) timer_ids: HashMap<WidgetId, SmallVec<[(TimerKey, TimerId); 1]>>,
+
+    /// Queue ID for the timer that fires for tooltip events.
+    pub(crate) tooltip_timer_id: Option<TimerId>,
+
+    // TODO - Add getter for this value?
+    /// Delay between hovering on a tooltip and the tooltip showing up.
+    pub(crate) tooltip_delay: Duration,
+
+    /// Don't start another tooltip timer until this is set to false.
+    pub(crate) tooltip_already_fired: bool,
 
     /// Origin for the nanosecond ticks stored in the timer queue.
     pub(crate) timer_origin: Instant,
@@ -413,6 +423,9 @@ impl RenderRoot {
                 access_tree_active: false,
                 timers: TimerQueue::new(),
                 timer_ids: HashMap::new(),
+                tooltip_timer_id: None,
+                tooltip_delay: Duration::from_millis(600),
+                tooltip_already_fired: false,
                 timer_origin: timer_clock(),
                 timer_clock: Box::new(timer_clock),
                 scale_factor,
@@ -1255,9 +1268,11 @@ impl RenderRootState {
     pub(crate) fn set_timer(&mut self, target: WidgetId, key: TimerKey, delay: Duration) {
         let now = self.timer_ticks();
         self.cancel_timer(target, key);
-        let id = self
-            .timers
-            .schedule_once((target, key), now, duration_to_timer_ticks(delay));
+        let id = self.timers.schedule_once(
+            TimerData::WidgetTimer(target, key),
+            now,
+            duration_to_timer_ticks(delay),
+        );
         self.timer_ids.entry(target).or_default().push((key, id));
     }
 
@@ -1286,8 +1301,10 @@ impl RenderRootState {
 
     pub(crate) fn remove_widget_timers(&mut self, target: WidgetId) {
         if self.timer_ids.remove(&target).is_some() {
-            self.timers
-                .retain_pending(|timer| timer.target().0 != target);
+            self.timers.retain_pending(|timer| match timer.target() {
+                TimerData::WidgetTimer(widget_id, _) => *widget_id != target,
+                TimerData::TooltipHover(_) => true,
+            });
         }
     }
 
@@ -1311,10 +1328,6 @@ impl RenderRootState {
             || !self.mutate_callbacks.is_empty()
             || !self.actions.is_empty()
     }
-}
-
-fn duration_to_timer_ticks(duration: Duration) -> TimerInstant {
-    u64::try_from(duration.as_nanos()).unwrap_or(u64::MAX)
 }
 
 impl RenderRootSignal {

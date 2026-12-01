@@ -307,6 +307,10 @@ impl<W: Widget> Widget for Recorder<W> {
         self.child.accepts_pointer_interaction()
     }
 
+    fn accepts_tooltips(&self) -> bool {
+        self.child.accepts_tooltips()
+    }
+
     fn propagates_pointer_interaction(&self) -> bool {
         self.child.propagates_pointer_interaction()
     }

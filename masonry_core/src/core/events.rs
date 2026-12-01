@@ -3,6 +3,7 @@
 
 //! Events.
 
+use dpi::LogicalPosition;
 use kurbo::Rect;
 use ui_events::keyboard::{Code, Key, KeyState, KeyboardEvent};
 
@@ -123,6 +124,14 @@ pub enum Update {
 
     /// Called when the current timer for this key fires.
     TimerFired(TimerKey),
+
+    /// Called when a pointer stays long enough on the current widget to trigger a
+    /// tooltip timer.
+    ///
+    /// This will only be sent to widgets which return true in [`Widget::accepts_tooltips()`].
+    ///
+    /// [`Widget::accepts_tooltips()`]: crate::core::Widget::accepts_tooltips
+    TooltipRequested(LogicalPosition<f64>),
 
     /// Called when the [active] status of the current widget changes.
     ///
@@ -279,6 +288,7 @@ impl Update {
             Self::ChildActiveChanged(false) => "ChildActiveChanged(false)",
             Self::FocusChanged(false) => "FocusChanged(false)",
             Self::ChildFocusChanged(false) => "ChildFocusChanged(false)",
+            Self::TooltipRequested(_) => "TooltipRequested(_)",
             Self::DisabledChanged(true) => "DisabledChanged(true)",
             Self::StashedChanged(true) => "StashedChanged(true)",
             Self::HoveredChanged(true) => "HoveredChanged(true)",

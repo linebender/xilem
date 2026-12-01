@@ -7,10 +7,11 @@ use crate::app::{RenderRoot, RenderRootSignal};
 use crate::core::keyboard::{Key, KeyState, NamedKey};
 use crate::core::{
     AccessEvent, EventCtx, Handled, Ime, PointerButtonEvent, PointerEvent, PointerGestureEvent,
-    PointerInfo, PointerScrollEvent, PointerType, PointerUpdate, PropertiesMut, TextEvent, Widget,
-    WidgetId,
+    PointerInfo, PointerScrollEvent, PointerType, PointerUpdate, PropertiesMut, TextEvent,
+    TimerData, Widget, WidgetId,
 };
 use crate::dpi::{LogicalPosition, PhysicalPosition};
+use crate::passes::timers::duration_to_timer_ticks;
 use crate::passes::update::find_next_focusable;
 use crate::passes::{enter_span, merge_state_up};
 
@@ -237,6 +238,27 @@ pub(crate) fn run_on_pointer_event_pass(root: &mut RenderRoot, event: &PointerEv
             {
                 root.global_state.next_focused_widget = None;
             }
+        }
+    }
+
+    if matches!(event, PointerEvent::Move { .. })
+        && let Some(id) = target_widget_id
+    {
+        let already_fired = root.global_state.tooltip_already_fired;
+        if let Some(id) = root.global_state.tooltip_timer_id {
+            root.global_state.tooltip_timer_id = None;
+            root.global_state.timers.cancel(id);
+        }
+        if root.widget_arena.get_state(id).accepts_tooltips && !already_fired {
+            let now = root.global_state.timer_ticks();
+            let delay = duration_to_timer_ticks(root.global_state.tooltip_delay);
+            let timer_data = TimerData::TooltipHover(id);
+            let timer_id = root
+                .global_state
+                .timers
+                .schedule_once(timer_data, now, delay);
+
+            root.global_state.tooltip_timer_id = Some(timer_id);
         }
     }
 
