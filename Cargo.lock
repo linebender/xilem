@@ -2323,7 +2323,7 @@ checksum = "112b39cec0b298b6c1999fee3e31427f74f676e4cb9879ed1a121b43661a4154"
 
 [[package]]
 name = "masonry"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "accesskit",
  "accesskit_consumer",
@@ -2344,7 +2344,7 @@ dependencies = [
 
 [[package]]
 name = "masonry_core"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "accesskit",
  "anymap3",
@@ -2377,7 +2377,7 @@ dependencies = [
 
 [[package]]
 name = "masonry_testing"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "accesskit_consumer",
  "image",
@@ -2390,7 +2390,7 @@ dependencies = [
 
 [[package]]
 name = "masonry_winit"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "accesskit_winit",
  "copypasta",
@@ -6250,7 +6250,7 @@ checksum = "bec9e4a500ca8864c5b47b8b482a73d62e4237670e5b5f1d6b9e3cae50f28f2b"
 
 [[package]]
 name = "xilem"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "anyhow",
  "image",
@@ -6269,7 +6269,7 @@ dependencies = [
 
 [[package]]
 name = "xilem_core"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "anymore",
  "hashbrown 0.17.2",
@@ -6279,7 +6279,7 @@ dependencies = [
 
 [[package]]
 name = "xilem_masonry"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "masonry",
  "smallvec",
@@ -6291,7 +6291,7 @@ dependencies = [
 
 [[package]]
 name = "xilem_web"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "futures-channel",
  "futures-util",

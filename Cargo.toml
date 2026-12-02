@@ -32,7 +32,7 @@ members = [
 #
 # NOTE: When bumping this, remember to also bump the aforementioned other packages'
 #       version in the dependencies section of this file.
-version = "0.4.0"
+version = "0.5.0"
 
 edition = "2024"
 # Keep in sync with RUST_MIN_VER in .github/workflows/ci.yml, with the relevant README.md files.
@@ -42,13 +42,13 @@ repository = "https://github.com/linebender/xilem"
 
 [workspace.dependencies]
 
-masonry = { version = "0.4.0", path = "masonry", default-features = false }
-masonry_core = { version = "0.4.0", path = "masonry_core", default-features = false }
-masonry_testing = { version = "0.4.0", path = "masonry_testing", default-features = false }
-masonry_winit = { version = "0.4.0", path = "masonry_winit", default-features = false }
-xilem_core = { version = "0.4.0", path = "xilem_core" }
-xilem_masonry = { version = "0.4.0", path = "xilem_masonry" }
-xilem = { version = "0.4.0", path = "xilem", default-features = false }
+masonry = { version = "0.5.0", path = "masonry", default-features = false }
+masonry_core = { version = "0.5.0", path = "masonry_core", default-features = false }
+masonry_testing = { version = "0.5.0", path = "masonry_testing", default-features = false }
+masonry_winit = { version = "0.5.0", path = "masonry_winit", default-features = false }
+xilem_core = { version = "0.5.0", path = "xilem_core" }
+xilem_masonry = { version = "0.5.0", path = "xilem_masonry" }
+xilem = { version = "0.5.0", path = "xilem", default-features = false }
 tree_arena = { version = "0.2.0", path = "tree_arena" }
 include_doc_path = { version = "0.1.0", path = "include_doc_path", package = "linebender_include_doc_path" }
 
