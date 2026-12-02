@@ -221,8 +221,12 @@ pub fn default_property_set() -> DefaultProperties {
     {
         let mut stack = PropertyStack::new();
         stack.push_layer(
-            Selector::new().with_active(true),
+            Selector::new().with_hovered(true),
             Background::Color(ZYNC_800),
+        );
+        stack.push_layer(
+            Selector::new().with_active(true),
+            Background::Color(ZYNC_700),
         );
         stack.push_layer(
             Selector::new().with_disabled(true),
@@ -322,16 +326,6 @@ pub fn default_property_set() -> DefaultProperties {
             Selector::new().with_disabled(true),
             ContentColor::new(DISABLED_TEXT_COLOR),
         );
-        stack.push_layer(
-            Selector::classes(&["#tooltip"]),
-            (
-                ContentColor::new(Color::BLACK),
-                BorderWidth::all(1.px()),
-                BorderColor::new(Color::BLACK),
-                Background::Color(Color::WHITE),
-            ),
-        );
-
         properties.insert_stack::<Label>(stack);
     }
 
