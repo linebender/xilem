@@ -107,11 +107,7 @@ fn main() {
         .with_min_inner_size(window_size);
     let driver = Driver::new();
 
-    let event_loop = masonry_winit::app::EventLoop::with_user_event()
-        .build()
-        .unwrap();
-    masonry_winit::app::run_with(
-        event_loop,
+    masonry_winit::app::run(
         vec![
             NewWindow::new_with_id(
                 driver.window_id,
@@ -130,7 +126,7 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use masonry::core::PointerButton;
-    use masonry_testing::{TestHarness, assert_render_snapshot};
+    use masonry_testing::{TestHarness, TestHarnessParams, assert_render_snapshot};
 
     use super::*;
 
@@ -139,7 +135,7 @@ mod tests {
         let mut state = Driver::new();
         let mut harness = TestHarness::create(default_property_set(), make_widget_tree());
         let text_area_id = harness.get_widget(TEXT_INPUT_TAG).area_pod().id();
-        let add_btn_id = harness.get_widget(ADD_BUTTON_TAG).id();
+        let text_area_tag = harness.make_dyn_tag_for_widget(text_area_id);
 
         assert_render_snapshot!(harness, "example_to_do_list_initial");
 
@@ -153,7 +149,7 @@ mod tests {
             };
 
         act_and_update(&mut harness, &|harness| {
-            harness.focus_on(Some(text_area_id));
+            harness.focus_on(text_area_tag);
         });
         act_and_update(&mut harness, &|harness| {
             harness.keyboard_type_chars("Buy milk");
@@ -161,15 +157,25 @@ mod tests {
         assert_render_snapshot!(harness, "example_to_do_list_typed_task1");
 
         act_and_update(&mut harness, &|harness| {
-            harness.mouse_click_on(add_btn_id, Some(PointerButton::Primary));
+            harness.mouse_click_on(ADD_BUTTON_TAG, Some(PointerButton::Primary));
         });
         assert_render_snapshot!(harness, "example_to_do_list_task1_added");
 
         act_and_update(&mut harness, &|harness| {
-            harness.focus_on(Some(text_area_id));
+            harness.focus_on(text_area_tag);
             harness.keyboard_type_chars("Do laundry");
-            harness.mouse_click_on(add_btn_id, Some(PointerButton::Primary));
+            harness.mouse_click_on(ADD_BUTTON_TAG, Some(PointerButton::Primary));
         });
         assert_render_snapshot!(harness, "example_to_do_list_task2_added");
+    }
+
+    #[test]
+    fn screenshot_test_scaled() {
+        let mut params = TestHarnessParams::default();
+        params.scale_factor = 2.0;
+        params.max_screenshot_size = 16 * TestHarnessParams::KIBIBYTE;
+        let mut harness =
+            TestHarness::create_with(default_property_set(), make_widget_tree(), params);
+        assert_render_snapshot!(harness, "example_to_do_list_scaled");
     }
 }

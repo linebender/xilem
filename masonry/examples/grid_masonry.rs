@@ -42,7 +42,7 @@ impl AppDriver for Driver {
                 _ => 0.5,
             };
 
-            ctx.render_root(window_id).edit_base_layer(|mut root| {
+            ctx.render_root(window_id).edit_main_subwindow(|mut root| {
                 let mut grid = root.downcast::<Grid>();
                 grid.insert_prop(Gap::new(Length::px(self.grid_gap)));
             });
@@ -138,5 +138,15 @@ mod tests {
         assert_render_snapshot!(harness, "example_grid_masonry_initial");
 
         // TODO - Test clicking buttons
+    }
+
+    #[test]
+    fn screenshot_test_scaled() {
+        let mut test_params = TestHarnessParams::default();
+        test_params.scale_factor = 2.0;
+        test_params.max_screenshot_size = 32 * TestHarnessParams::KIBIBYTE;
+        let mut harness =
+            TestHarness::create_with(default_property_set(), make_grid(1.0), test_params);
+        assert_render_snapshot!(harness, "example_grid_masonry_scaled");
     }
 }

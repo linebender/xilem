@@ -48,6 +48,7 @@ In the course of a frame, Masonry will run a series of passes over the widget tr
 - `on_pointer_event`, `on_text_event` and `on_access_event` are called once after a user-initiated event (like a mouse click or keyboard input).
 - `on_anim_frame` is called once per frame for animated widgets.
 - `update` is called many times during a frame, with various events reflecting changes in the widget's state (for instance, it gets or loses text focus).
+- `timers` is where timers requested by widgets are delivered as `Update::TimerFired`.
 - `measure` and `layout` are called during Masonry's layout pass.
   `measure` computes the preferred size of the widget on a single axis.
   `layout` receives a chosen size and lays out its children accordingly.
@@ -348,6 +349,7 @@ Most context types include these methods for requesting future passes:
 - `request_accessibility_update()`
 - `request_layout()`
 - `request_anim_frame()`
+- `set_timer()`
 
 
 ### Using context in `ColorRectangle`
@@ -422,8 +424,8 @@ As mentioned in the previous chapter, a `WidgetMut` is a smart reference type to
 Most widgets will implement methods that let their users "project" a `WidgetMut` from a parent to its child.
 For example, `WidgetMut<Portal<MyWidget>>` has a `get_child_mut()` method that returns a `WidgetMut<MyWidget>`.
 
-So far, we've seen two ways to get a `WidgetMut`: the [`RenderRoot::edit_base_layer()`] and [`RenderRoot::edit_layer()`] methods.
-These methods gives access to a `WidgetMut` to the root widget of a layer, which you can then project into a `WidgetMut` reference to its descendants.
+So far, we've seen two ways to get a `WidgetMut`: the [`RenderRoot::edit_main_subwindow()`] and [`RenderRoot::edit_subwindow()`] methods.
+These methods gives access to a `WidgetMut` to the root widget of a subwindow, which you can then project into a `WidgetMut` reference to its descendants.
 
 ### Using `WidgetMut` in your custom widget code
 
@@ -476,6 +478,6 @@ The next one is about creating a container widgets, and the complications it add
 [`PaintCtx::content_box()`]: crate::core::PaintCtx::content_box
 [`Painter`]: crate::imaging::Painter
 [`Role::Button`]: accesskit::Role::Button
-[`RenderRoot::edit_base_layer()`]: crate::app::RenderRoot::edit_base_layer
-[`RenderRoot::edit_layer()`]: crate::app::RenderRoot::edit_layer
+[`RenderRoot::edit_main_subwindow()`]: crate::app::RenderRoot::edit_main_subwindow
+[`RenderRoot::edit_subwindow()`]: crate::app::RenderRoot::edit_subwindow
 [`Label::set_text()`]: crate::widgets::Label::set_text

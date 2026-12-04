@@ -49,6 +49,25 @@ It runs in depth-first preorder on all animated widgets in the tree.
 The animation pass may be considered as a special event pass: it's not triggered by user interaction, and it doesn't bubble, but it's also triggered externally and sets off the rewrite passes.
 
 
+## Timer pass
+
+Widget timers are delayed callbacks set with context methods such as [`UpdateCtx::set_timer`].
+When a timer expires, Masonry delivers [`Update::Timerfired`] with its key to the widget that set it.
+A widget can cancel or replace a keyed timer until delivery begins, even if it is already due.
+Removing a widget cancels its timers.
+
+Timer delivery does not bubble to ancestors.
+Like the animation pass, it is triggered externally by the host event loop and sets off the rewrite passes after delivery.
+Timers are best for delayed one-shot UI behavior such as cursor blinking, tooltip delays, debounce, and long press recognition.
+Use animation frames instead for visual state that should advance with frame cadence.
+
+Custom backends can use [`RenderRoot::next_timer_deadline`](crate::app::RenderRoot::next_timer_deadline)
+to schedule a wakeup and call [`RenderRoot::handle_timers`](crate::app::RenderRoot::handle_timers)
+when the event loop wakes. Both use the root's monotonic clock.
+Hosts that simulate time can supply a clock with [`RenderRoot::new_with_clock`](crate::app::RenderRoot::new_with_clock).
+Tests can advance timers and animation frames together with `TestHarness::advance_time`.
+
+
 ## Rewrite passes
 
 After an event pass, some flags may have been changed, and some values may have been invalidated and need to be recomputed.
@@ -259,6 +278,8 @@ They can access the layout of children if they have already been laid out.
 [`RegisterCtx`]: crate::core::RegisterCtx
 [`QueryCtx`]: crate::core::QueryCtx
 [`WidgetAdded`]: crate::core::Update::WidgetAdded
+[`Update::TimerFired`]: crate::core::Update::TimerFired
+[`UpdateCtx::set_timer`]: crate::core::UpdateCtx::set_timer
 [`Ime::Disabled`]: crate::core::Ime::Disabled
 [`FocusChanged`]: crate::core::Update::FocusChanged
 [`ChildFocusChanged`]: crate::core::Update::ChildFocusChanged

@@ -221,8 +221,12 @@ pub fn default_property_set() -> DefaultProperties {
     {
         let mut stack = PropertyStack::new();
         stack.push_layer(
-            Selector::new().with_active(true),
+            Selector::new().with_hovered(true),
             Background::Color(ZYNC_800),
+        );
+        stack.push_layer(
+            Selector::new().with_active(true),
+            Background::Color(ZYNC_700),
         );
         stack.push_layer(
             Selector::new().with_disabled(true),

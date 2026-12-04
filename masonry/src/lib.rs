@@ -124,11 +124,7 @@
 //!     # make_widget_tree();
 //!     # return;
 //!
-//!     let event_loop = masonry_winit::app::EventLoop::with_user_event()
-//!         .build()
-//!         .unwrap();
-//!     masonry_winit::app::run_with(
-//!         event_loop,
+//!     masonry_winit::app::run(
 //!         vec![
 //!             NewWindow::new_with_id(
 //!                 driver.window_id,
@@ -185,25 +181,15 @@
 )]
 //!
 
-// LINEBENDER LINT SET - lib.rs - v3
+// LINEBENDER LINT SET - lib.rs - v5
 // See https://linebender.org/wiki/canonical-lints/
-// These lints shouldn't apply to examples or tests.
-#![cfg_attr(not(test), warn(unused_crate_dependencies))]
 // These lints shouldn't apply to examples.
 #![warn(clippy::print_stdout, clippy::print_stderr)]
 // Targeting e.g. 32-bit means structs containing usize can give false positives for 64-bit.
 #![cfg_attr(target_pointer_width = "64", warn(clippy::trivially_copy_pass_by_ref))]
 // END LINEBENDER LINT SET
 #![cfg_attr(docsrs, feature(doc_cfg))]
-#![cfg_attr(
-    test,
-    expect(
-        unused_crate_dependencies,
-        reason = "False-positive with dev-dependencies only used in examples"
-    )
-)]
-// TODO: Remove any items listed as "Deferred"
-#![expect(clippy::cast_possible_truncation, reason = "Deferred: Noisy")]
+#![expect(clippy::chunks_exact_to_as_chunks, reason = "Noisy")]
 #![expect(clippy::single_match, reason = "General policy not decided")]
 
 // TODO - re-add #[doc(hidden)]
@@ -212,8 +198,8 @@ pub mod doc;
 #[cfg(test)]
 mod tests;
 
-pub mod layers;
 pub mod properties;
+pub mod subwindows;
 pub mod theme;
 pub mod widgets;
 

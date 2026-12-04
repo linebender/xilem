@@ -7,7 +7,7 @@ use kurbo::{Affine, Insets, Point, Rect, Size, Vec2};
 use tracing::Span;
 
 use crate::core::{
-    ClassSetDiff, PaintLayerMode, PropertyCache, PropertyStackId, WidgetId, WidgetOptions,
+    ClassSetDiff, PropertyCache, PropertyStackId, SubwindowId, WidgetId, WidgetOptions,
 };
 use crate::layout::MeasurementCache;
 
@@ -70,6 +70,8 @@ use crate::layout::MeasurementCache;
 #[derive(Clone, Debug)]
 pub(crate) struct WidgetState {
     pub(crate) id: WidgetId,
+    /// `None` if this widget isn't the root of a subwindow.
+    pub(crate) subwindow_id: Option<SubwindowId>,
 
     // --- LAYOUT ---
     /// The origin (top-left) of the widget's aligned border-box
@@ -162,6 +164,9 @@ pub(crate) struct WidgetState {
     /// Tracks whether widget gets pointer events.
     /// Should be immutable after `WidgetAdded` event.
     pub(crate) accepts_pointer_interaction: bool,
+    /// Tracks whether widget gets tooltip events.
+    /// Should be immutable after `WidgetAdded` event.
+    pub(crate) accepts_tooltips: bool,
     /// Tracks whether children of this widget get pointer events.
     /// Should be immutable after `WidgetAdded` event.
     pub(crate) propagates_pointer_interaction: bool,
@@ -211,8 +216,6 @@ pub(crate) struct WidgetState {
     pub(crate) request_post_paint: bool,
     /// A painting method must be called on this widget or a descendant
     pub(crate) needs_paint: bool,
-    /// How this widget subtree should be represented in the current paint pass.
-    pub(crate) paint_layer_mode: PaintLayerMode,
 
     /// The `accessibility` method must be called on this widget
     pub(crate) request_accessibility: bool,
@@ -292,6 +295,7 @@ pub(crate) struct WidgetState {
 impl WidgetState {
     pub(crate) fn new(
         id: WidgetId,
+        subwindow_id: Option<SubwindowId>,
         widget_name: &'static str,
         options: WidgetOptions,
         action_type: TypeId,
@@ -300,6 +304,7 @@ impl WidgetState {
     ) -> Self {
         Self {
             id,
+            subwindow_id,
 
             origin: Point::ORIGIN,
             end_point: Point::ORIGIN,
@@ -317,6 +322,7 @@ impl WidgetState {
 
             action_type,
             accepts_pointer_interaction: true,
+            accepts_tooltips: false,
             propagates_pointer_interaction: true,
             accepts_focus: false,
             auto_focus: options.auto_focus,
@@ -335,7 +341,6 @@ impl WidgetState {
             request_paint: true,
             request_post_paint: true,
             needs_paint: true,
-            paint_layer_mode: PaintLayerMode::Inline,
             request_accessibility: true,
             needs_accessibility: true,
             request_anim: true,

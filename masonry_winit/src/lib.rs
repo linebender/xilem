@@ -53,11 +53,7 @@
 //!         // ...
 //!     };
 //!     # return;
-//!     let event_loop = masonry_winit::app::EventLoop::with_user_event()
-//!         .build()
-//!         .unwrap();
-//!     masonry_winit::app::run_with(
-//!         event_loop,
+//!     masonry_winit::app::run(
 //!         vec![NewWindow::new(
 //!             window_attributes,
 //!             NewWidget::new(main_widget).erased(),
@@ -74,10 +70,8 @@
 //! [Masonry's documentation]: https://docs.rs/masonry
 //! [Masonry]: https://crates.io/crates/masonry
 
-// LINEBENDER LINT SET - lib.rs - v3
+// LINEBENDER LINT SET - lib.rs - v5
 // See https://linebender.org/wiki/canonical-lints/
-// These lints shouldn't apply to examples or tests.
-#![cfg_attr(not(test), warn(unused_crate_dependencies))]
 // These lints shouldn't apply to examples.
 #![warn(clippy::print_stdout, clippy::print_stderr)]
 // Targeting e.g. 32-bit means structs containing usize can give false positives for 64-bit.
@@ -89,16 +83,20 @@ mod app_driver;
 mod convert_winit_event;
 mod event_loop_runner;
 mod vello_util;
+mod window;
 
 pub use winit;
 
 /// Types needed for running a Masonry app.
 pub mod app {
-    pub use super::app_driver::{AppDriver, DriverCtx, WgpuContext, WgpuLimits, WindowId};
+    pub use super::app_driver::{AppDriver, DriverCtx, WgpuContext, WgpuLimits};
     pub use super::event_loop_runner::{
-        EventLoop, EventLoopBuilder, EventLoopProxy, MasonryState, MasonryUserEvent, NewWindow,
-        Window, run, run_with,
+        EventLoop, EventLoopBuilder, EventLoopProxy, MasonryState, MasonryUserEvent, run_with,
     };
+    pub use super::window::{NewWindow, Window, WindowId};
+
+    #[cfg(feature = "imaging_vello")]
+    pub use super::event_loop_runner::run;
 
     pub(crate) use super::convert_winit_event::{
         masonry_resize_direction_to_winit, winit_ime_to_masonry,

@@ -12,16 +12,20 @@ use parley::fontique::{
     Blob, Collection, CollectionOptions, FallbackKey, FamilyId, FontInfo, Script, SourceCache,
 };
 use parley::{FontContext, LayoutContext};
+use smallvec::SmallVec;
 use tracing::{debug, info_span, warn};
 use tree_arena::{ArenaMut, TreeArena};
+use understory_timing::{TimerId, TimerInstant, TimerQueue};
 
+use crate::app::RenderRootSignal::UnhandledTextEvent;
 use crate::app::VisualLayerPlan;
-use crate::app::layer_stack::LayerStack;
+use crate::app::subwindow_stack::SubwindowStack;
 use crate::core::{
     AccessCtx, AccessEvent, BrushIndex, CursorIcon, DefaultProperties, ErasedAction, FromDynWidget,
-    Handled, Ime, LayerType, NewWidget, PointerEvent, PropertiesRef, PropertyArena, PropertyStack,
-    PropertyStackId, QueryCtx, ResizeDirection, TextEvent, Widget, WidgetArena, WidgetArenaNode,
-    WidgetId, WidgetMut, WidgetPod, WidgetRef, WidgetState, WidgetTag, WidgetTagInner, WindowEvent,
+    Handled, Ime, NewWidget, PointerEvent, PropertiesRef, PropertyArena, PropertyStack,
+    PropertyStackId, QueryCtx, ResizeDirection, SubwindowId, SubwindowType, TextEvent, TimerData,
+    TimerKey, Widget, WidgetArena, WidgetArenaNode, WidgetId, WidgetMut, WidgetPod, WidgetRef,
+    WidgetState, WidgetTag, WidgetTagInner, WindowEvent,
 };
 use crate::imaging::record::Scene;
 use crate::passes::accessibility::run_accessibility_pass;
@@ -34,6 +38,7 @@ use crate::passes::event::{
 use crate::passes::layout::run_layout_pass;
 use crate::passes::mutate::{mutate_widget, run_mutate_pass};
 use crate::passes::paint::run_paint_pass;
+use crate::passes::timers::{duration_to_timer_ticks, run_timers_pass};
 use crate::passes::update::{
     run_update_disabled_pass, run_update_focus_pass, run_update_focusable_pass,
     run_update_fonts_pass, run_update_pointer_pass, run_update_props_pass, run_update_scroll_pass,
@@ -41,6 +46,7 @@ use crate::passes::update::{
 };
 use crate::passes::{PassTracing, recurse_on_children};
 use crate::properties::Dimensions;
+use crate::util::{Duration, Instant};
 
 /// We ensure that any valid initial IME area is sent to the platform by storing an invalid initial
 /// IME area as the `last_sent_ime_area`.
@@ -55,8 +61,8 @@ const INVALID_IME_AREA: Rect = Rect::new(f64::NAN, f64::NAN, f64::NAN, f64::NAN)
 ///
 /// This is also the type that owns the widget tree.
 pub struct RenderRoot {
-    /// `WidgetPod` handle for the layer stack, which holds the root widget of each layer.
-    pub(crate) layer_stack: WidgetPod<LayerStack>,
+    /// `WidgetPod` handle for the subwindow stack, which holds the root widget of each subwindow.
+    pub(crate) subwindow_stack: WidgetPod<SubwindowStack>,
 
     /// Property data, including property stacks and per-widget-type default properties.
     pub(crate) property_arena: PropertyArena,
@@ -154,10 +160,15 @@ pub(crate) struct RenderRootState {
     /// Scene cache for the widget tree.
     pub(crate) scene_cache: HashMap<WidgetId, (Scene, Scene, Scene)>,
 
+    // TODO - Add garbage collection.
+    /// Map from widget tags to widget ids.
     pub(crate) widget_tags: HashMap<WidgetTagInner, WidgetId>,
 
-    /// Map of layers attached to widgets, keyed by the attached widget id, then the type of the layer root.
-    pub(crate) attached_layers: HashMap<WidgetId, HashMap<TypeId, WidgetId>>,
+    /// Map of subwindows attached to widgets, keyed by the attached widget id, then the type of the subwindow root.
+    pub(crate) attached_subwindows: HashMap<WidgetId, HashMap<TypeId, SubwindowId>>,
+
+    /// Map of widgets with subwindows attached, keyed by the subwindow id.
+    pub(crate) attached_subwindows_rev: HashMap<SubwindowId, (TypeId, WidgetId)>,
 
     /// Whether data set in the pointer pass has been invalidated.
     pub(crate) needs_pointer_pass: bool,
@@ -170,6 +181,28 @@ pub(crate) struct RenderRootState {
 
     /// Whether the next accessibility pass tree should be updated during `render()`.
     pub(crate) access_tree_active: bool,
+
+    /// Queue of pending widget timers.
+    pub(crate) timers: TimerQueue<TimerData>,
+
+    /// Current queue ID for each widget's pending timer keys.
+    pub(crate) timer_ids: HashMap<WidgetId, SmallVec<[(TimerKey, TimerId); 1]>>,
+
+    /// Queue ID for the timer that fires for tooltip events.
+    pub(crate) tooltip_timer_id: Option<TimerId>,
+
+    // TODO - Add getter for this value?
+    /// Delay between hovering on a tooltip and the tooltip showing up.
+    pub(crate) tooltip_delay: Duration,
+
+    /// Don't start another tooltip timer until this is set to false.
+    pub(crate) tooltip_already_fired: bool,
+
+    /// Origin for the nanosecond ticks stored in the timer queue.
+    pub(crate) timer_origin: Instant,
+
+    /// Monotonic time source used for widget timers.
+    pub(crate) timer_clock: Box<dyn Fn() -> Instant>,
 
     /// DPI scale factor.
     ///
@@ -243,6 +276,8 @@ pub enum RenderRootSignal {
     ImeMoved(LogicalPosition<f64>, LogicalSize<f64>),
     /// A user interaction has sent something to the clipboard.
     ClipboardStore(String),
+    /// A text event was not handled by any widget.
+    UnhandledTextEvent(TextEvent),
     /// The window needs to be redrawn.
     RequestRedraw,
     /// The window should be redrawn for an animation frame. Currently this isn't really different from `RequestRedraw`.
@@ -284,18 +319,18 @@ pub enum RenderRootSignal {
     ShowWindowMenu(LogicalPosition<f64>),
     /// The widget picker has selected this widget.
     WidgetSelectedInInspector(WidgetId),
-    /// A new [layer] should be created with the widget as root.
+    /// A new [subwindow] should be created with the widget as root.
     ///
     /// The given [`Point`] must be in the window's coordinate space.
     ///
-    /// [layer]: crate::doc::masonry_concepts#layers
-    NewLayer(LayerType, NewWidget<dyn Widget>, Point),
-    /// The layer with the given widget as root should be removed.
-    RemoveLayer(WidgetId),
-    /// The layer with the given widget as root should be repositioned to the specified point.
+    /// [subwindow]: crate::doc::masonry_concepts#subwindows
+    NewSubwindow(SubwindowId, SubwindowType, NewWidget<dyn Widget>, Point),
+    /// The subwindow with the given id should be removed.
+    RemoveSubwindow(SubwindowId),
+    /// The subwindow with the given id should be repositioned to the specified point.
     ///
-    /// The given [`Point`] must be in the window's coordinate space.
-    RepositionLayer(WidgetId, Point),
+    /// The given [`Point`] must be in the parent window's coordinate space.
+    RepositionSubwindow(SubwindowId, Point),
 }
 
 /// State of the widget inspector. Useful for debugging.
@@ -322,6 +357,19 @@ impl RenderRoot {
         signal_sink: impl FnMut(RenderRootSignal) + 'static,
         options: RenderRootOptions,
     ) -> Self {
+        Self::new_with_clock(root_widget, signal_sink, options, Instant::now)
+    }
+
+    /// Creates a render root with a custom monotonic clock for widget timers.
+    ///
+    /// Supply a clock that returns nondecreasing values. Tests and hosts that
+    /// simulate time can use this constructor to control when timers become due.
+    pub fn new_with_clock(
+        root_widget: NewWidget<impl Widget + ?Sized>,
+        signal_sink: impl FnMut(RenderRootSignal) + 'static,
+        options: RenderRootOptions,
+        timer_clock: impl Fn() -> Instant + 'static,
+    ) -> Self {
         let RenderRootOptions {
             default_properties,
             use_system_fonts,
@@ -332,15 +380,15 @@ impl RenderRoot {
         } = options;
         let debug_paint = std::env::var("MASONRY_DEBUG_PAINT").is_ok_and(|it| !it.is_empty());
 
-        // LayerStack can't use Dimensions::AUTO because it'll resolve to the window size.
-        // Instead we want to always measure LayerStack, so it can measure its base layer.
-        let layer_stack = LayerStack::new(root_widget)
+        // SubwindowStack can't use Dimensions::AUTO because it'll resolve to the window size.
+        // Instead we want to always measure SubwindowStack, so it can measure its main subwindow.
+        let subwindow_stack = SubwindowStack::new(root_widget)
             .prepare()
             .with_props(Dimensions::MAX)
             .to_pod();
 
         let mut root = Self {
-            layer_stack,
+            subwindow_stack,
             global_state: RenderRootState {
                 signal_sink: Box::new(signal_sink),
                 window_node_id: AccessCtx::next_node_id(),
@@ -373,7 +421,8 @@ impl RenderRoot {
                 last_sent_ime_area: INVALID_IME_AREA,
                 scene_cache: HashMap::new(),
                 widget_tags: HashMap::new(),
-                attached_layers: HashMap::new(),
+                attached_subwindows: HashMap::new(),
+                attached_subwindows_rev: HashMap::new(),
                 needs_pointer_pass: false,
                 trace: PassTracing::from_env(),
                 inspector_state: InspectorState {
@@ -381,6 +430,13 @@ impl RenderRoot {
                     hovered_widget: None,
                 },
                 access_tree_active: false,
+                timers: TimerQueue::new(),
+                timer_ids: HashMap::new(),
+                tooltip_timer_id: None,
+                tooltip_delay: Duration::from_millis(600),
+                tooltip_already_fired: false,
+                timer_origin: timer_clock(),
+                timer_clock: Box::new(timer_clock),
                 scale_factor,
                 debug_paint,
             },
@@ -406,6 +462,16 @@ impl RenderRoot {
                 FallbackKey::new(Script::from_bytes(*b"Latn"), None),
                 families.iter().map(|(family, _)| *family),
             );
+            // Also make test fonts available as the generic families (`system-ui` etc.).
+            // The tests don't use system fonts, which means generic families in a style's font stack
+            // wouldn't resolve, and the glyphs then come from fallback. At least in Parley v0.12,
+            // that causes lines to be sized with synthesized "primary font" metrics.
+            for &generic in parley::GenericFamily::all() {
+                root.global_state
+                    .font_context
+                    .collection
+                    .append_generic_families(generic, families.iter().map(|(family, _)| *family));
+            }
         }
 
         // We run a set of passes to initialize the widget tree
@@ -456,11 +522,11 @@ impl RenderRoot {
     }
 
     pub(crate) fn root_id(&self) -> WidgetId {
-        self.layer_stack.id()
+        self.subwindow_stack.id()
     }
 
-    /// `WidgetId` of the given layer's root widget.
-    pub(crate) fn layer_root_id(&self, layer_idx: usize) -> WidgetId {
+    /// `WidgetId` of the given subwindow's root widget.
+    pub(crate) fn subwindow_root_id(&self, subwindow_idx: usize) -> WidgetId {
         let node_ref = self
             .widget_arena
             .nodes
@@ -468,14 +534,16 @@ impl RenderRoot {
             .expect("root widget not in widget tree");
         let widget = &*node_ref.item.widget;
 
-        let stack = (widget as &dyn Any).downcast_ref::<LayerStack>().unwrap();
-        stack.layer_root_id(layer_idx)
+        let stack = (widget as &dyn Any)
+            .downcast_ref::<SubwindowStack>()
+            .unwrap();
+        stack.subwindow_root_id(subwindow_idx)
     }
 
-    /// Returns the widget ID of each layer, in stack order.
+    /// Returns the widget ID of each subwindow, in stack order.
     ///
-    /// Index 0 is the base layer; subsequent entries are overlay layers.
-    pub(crate) fn layer_root_ids(&self) -> Vec<WidgetId> {
+    /// Index 0 is the main subwindow; subsequent entries are overlay subwindows.
+    pub(crate) fn subwindow_root_ids(&self) -> Vec<WidgetId> {
         let node_ref = self
             .widget_arena
             .nodes
@@ -483,10 +551,11 @@ impl RenderRoot {
             .expect("root widget not in widget tree");
         let widget = &*node_ref.item.widget;
 
-        let stack = (widget as &dyn Any).downcast_ref::<LayerStack>().unwrap();
-        (0..stack.layer_count())
-            .map(|i| stack.layer_root_id(i))
-            .collect()
+        let stack = (widget as &dyn Any)
+            .downcast_ref::<SubwindowStack>()
+            .unwrap();
+
+        Vec::from_fn(stack.subwindow_count(), |i| stack.subwindow_root_id(i))
     }
 
     pub(crate) fn root_state(&self) -> &WidgetState {
@@ -505,7 +574,7 @@ impl RenderRoot {
             .widget_arena
             .nodes
             .roots_mut()
-            .into_item_mut(self.layer_stack.id())
+            .into_item_mut(self.subwindow_stack.id())
             .expect("root widget not in widget tree")
             .item
             .state
@@ -572,6 +641,10 @@ impl RenderRoot {
         }
         self.run_rewrite_passes();
 
+        if !handled.is_handled() {
+            self.global_state.emit_signal(UnhandledTextEvent(event));
+        }
+
         handled
     }
 
@@ -595,6 +668,15 @@ impl RenderRoot {
         };
 
         run_on_access_event_pass(self, &event, WidgetId(id));
+        self.run_rewrite_passes();
+    }
+
+    /// Delivers pending timers due when this call begins.
+    ///
+    /// Timers set during delivery are considered on the next call. A callback
+    /// can cancel or replace another timer whose delivery has yet to begin.
+    pub fn handle_timers(&mut self) {
+        run_timers_pass(self);
         self.run_rewrite_passes();
     }
 
@@ -633,10 +715,10 @@ impl RenderRoot {
     }
 
     // --- MARK: ACCESS WIDGETS
-    /// Returns a [`WidgetRef`] to the root widget of the given [layer](crate::doc::masonry_concepts#layers).
-    pub fn get_layer_root(&self, layer_idx: usize) -> WidgetRef<'_, dyn Widget> {
-        self.get_widget(self.layer_root_id(layer_idx))
-            .expect("layer root not in widget tree")
+    /// Returns a [`WidgetRef`] to the root widget of the given [subwindow](crate::doc::masonry_concepts#subwindows).
+    pub fn get_subwindow_root(&self, subwindow_idx: usize) -> WidgetRef<'_, dyn Widget> {
+        self.get_widget(self.subwindow_root_id(subwindow_idx))
+            .expect("subwindow root not in widget tree")
     }
 
     /// Returns a [`WidgetRef`] to a specific widget.
@@ -686,32 +768,69 @@ impl RenderRoot {
         self.widget_arena.has(id)
     }
 
-    /// Returns a [`WidgetMut`] to the root widget of the [base layer](crate::doc::masonry_concepts#layers).
+    /// Creates a unique tag for the widget with the given id and returns it.
+    ///
+    /// This will return a unique tag even if called multiple times with the same id.
+    pub fn make_tag_for_widget<W: Widget>(&mut self, id: WidgetId) -> WidgetTag<W> {
+        let Some(node_ref) = self.widget_arena.nodes.find(id) else {
+            panic!("Could not find widget {id} in tree.");
+        };
+
+        let widget = &*node_ref.item.widget;
+        if widget.type_id() != TypeId::of::<W>() {
+            panic!(
+                "Widget {id} does not have type {}.",
+                std::any::type_name::<W>()
+            );
+        }
+
+        let new_tag = WidgetTag::unique();
+        self.global_state.widget_tags.insert(new_tag.inner, id);
+
+        new_tag
+    }
+
+    /// Creates a unique type-erased tag for the widget with the given id and returns it.
+    ///
+    /// This will return a unique tag even if called multiple times with the same id.
+    pub fn make_dyn_tag_for_widget(&mut self, id: WidgetId) -> WidgetTag<dyn Widget> {
+        let Some(_) = self.widget_arena.nodes.find(id) else {
+            panic!("Could not find widget {id} in tree.");
+        };
+
+        let new_tag = WidgetTag::unique();
+        self.global_state.widget_tags.insert(new_tag.inner, id);
+
+        new_tag
+    }
+
+    /// Returns a [`WidgetMut`] to the root widget of the [main subwindow](crate::doc::masonry_concepts#subwindows).
     ///
     /// Because of how `WidgetMut` works, it can only be passed to a user-provided callback.
-    pub fn edit_base_layer<R>(&mut self, f: impl FnOnce(WidgetMut<'_, dyn Widget>) -> R) -> R {
-        let layer_id = self.layer_root_id(0);
-        let res = mutate_widget(self, layer_id, f);
+    pub fn edit_main_subwindow<R>(&mut self, f: impl FnOnce(WidgetMut<'_, dyn Widget>) -> R) -> R {
+        let subwindow_id = self.subwindow_root_id(0);
+        let res = mutate_widget(self, subwindow_id, f);
 
         self.run_rewrite_passes();
 
         res
     }
 
-    /// Returns a [`WidgetMut`] to the root widget of the given [layer](crate::doc::masonry_concepts#layers).
+    // TODO - Use SubwindowId?
+    /// Returns a [`WidgetMut`] to the root widget of the given [subwindow](crate::doc::masonry_concepts#subwindows).
     ///
     /// Because of how `WidgetMut` works, it can only be passed to a user-provided callback.
     ///
     /// # Panics
     ///
     /// Panics if `idx` is out of bounds.
-    pub fn edit_layer<R>(
+    pub fn edit_subwindow<R>(
         &mut self,
-        layer_idx: usize,
+        subwindow_idx: usize,
         f: impl FnOnce(WidgetMut<'_, dyn Widget>) -> R,
     ) -> R {
-        let layer_id = self.layer_root_id(layer_idx);
-        let res = mutate_widget(self, layer_id, f);
+        let subwindow_id = self.subwindow_root_id(subwindow_idx);
+        let res = mutate_widget(self, subwindow_id, f);
 
         self.run_rewrite_passes();
 
@@ -762,50 +881,56 @@ impl RenderRoot {
         res
     }
 
-    /// Adds a new layer at the end of the stack, with the given widget as its root, at the given position.
+    /// Adds a new subwindow at the end of the stack, with the given widget as its root, at the given position.
     ///
     /// The given `pos` must be in the window's coordinate space.
-    pub fn add_layer(&mut self, root: NewWidget<impl Widget + ?Sized>, pos: Point) {
-        debug!("added layer to stack");
-        mutate_widget(self, self.root_id(), |mut layer_stack| {
-            let mut layer_stack = layer_stack.downcast::<LayerStack>();
-            LayerStack::add_layer(&mut layer_stack, root, pos);
+    pub fn add_subwindow(
+        &mut self,
+        id: SubwindowId,
+        root: NewWidget<impl Widget + ?Sized>,
+        pos: Point,
+    ) -> SubwindowId {
+        debug!("added subwindow to stack");
+        let id = mutate_widget(self, self.root_id(), |mut subwindow_stack| {
+            let mut subwindow_stack = subwindow_stack.downcast::<SubwindowStack>();
+            SubwindowStack::add_subwindow(&mut subwindow_stack, id, root, pos)
         });
 
         self.run_rewrite_passes();
+        id
     }
 
-    /// Removes the layer with the given widget as root.
+    /// Removes the subwindow with the given id.
     ///
-    /// The base layer cannot be removed.
+    /// The main subwindow cannot be removed.
     ///
     /// # Panics
     ///
-    /// Panics in debug mode if the intended layer is the base layer or
+    /// Panics in debug mode if the intended subwindow is the main subwindow or
     /// is not found.
-    pub fn remove_layer(&mut self, root_id: WidgetId) {
-        mutate_widget(self, self.root_id(), |mut layer_stack| {
-            let mut layer_stack = layer_stack.downcast::<LayerStack>();
-            LayerStack::remove_layer(&mut layer_stack, root_id);
+    pub fn remove_subwindow(&mut self, id: SubwindowId) {
+        mutate_widget(self, self.root_id(), |mut subwindow_stack| {
+            let mut subwindow_stack = subwindow_stack.downcast::<SubwindowStack>();
+            SubwindowStack::remove_subwindow(&mut subwindow_stack, id);
         });
 
         self.run_rewrite_passes();
     }
 
-    /// Repositions the layer with the given widget as root.
+    /// Repositions the subwindow with the given id.
     ///
     /// The given `new_origin` must be in the window's coordinate space.
     ///
-    /// The base layer cannot be repositioned.
+    /// The main subwindow cannot be repositioned.
     ///
     /// # Panics
     ///
-    /// Panics in debug mode if the intended layer is the base layer or
+    /// Panics in debug mode if the intended subwindow is the main subwindow or
     /// is not found.
-    pub fn reposition_layer(&mut self, root_id: WidgetId, new_origin: Point) {
-        mutate_widget(self, self.root_id(), |mut layer_stack| {
-            let mut layer_stack = layer_stack.downcast::<LayerStack>();
-            LayerStack::reposition_layer(&mut layer_stack, root_id, new_origin);
+    pub fn reposition_subwindow(&mut self, id: SubwindowId, new_origin: Point) {
+        mutate_widget(self, self.root_id(), |mut subwindow_stack| {
+            let mut subwindow_stack = subwindow_stack.downcast::<SubwindowStack>();
+            SubwindowStack::reposition_subwindow(&mut subwindow_stack, id, new_origin);
         });
 
         self.run_rewrite_passes();
@@ -1009,6 +1134,14 @@ impl RenderRoot {
         self.root_state().needs_anim
     }
 
+    /// Returns the next timer deadline on this root's monotonic clock.
+    pub fn next_timer_deadline(&self) -> Option<Instant> {
+        let deadline = self.global_state.timers.next_deadline()?;
+        self.global_state
+            .timer_origin
+            .checked_add(Duration::from_nanos(deadline))
+    }
+
     /// Returns true if the accessibility tree needs to be rebuilt.
     ///
     /// This will be inhibited if `access_tree_active` is false.
@@ -1116,7 +1249,7 @@ impl std::fmt::Debug for RenderRoot {
                 "widget_arena",
                 &format!("<{} widgets>", self.widget_arena.nodes.len()),
             )
-            .field("layer_stack", &self.layer_stack)
+            .field("subwindow_stack", &self.subwindow_stack)
             .field("global_state", &self.global_state)
             .finish_non_exhaustive()
     }
@@ -1133,6 +1266,68 @@ impl RenderRootState {
     /// Sends a signal to the runner of this app, which allows global actions to be triggered by a widget.
     pub(crate) fn emit_signal(&mut self, signal: RenderRootSignal) {
         (self.signal_sink)(signal);
+    }
+
+    /// Emit a `RemoveSubwindow` signal and perform related cleanups.
+    pub(crate) fn remove_subwindow(&mut self, id: SubwindowId) {
+        if let Some((type_id, widget_id)) = self.attached_subwindows_rev.remove(&id)
+            && let Some(map) = self.attached_subwindows.get_mut(&widget_id)
+        {
+            let _ = map.remove(&type_id);
+        }
+        self.emit_signal(RenderRootSignal::RemoveSubwindow(id));
+    }
+
+    pub(crate) fn set_timer(&mut self, target: WidgetId, key: TimerKey, delay: Duration) {
+        let now = self.timer_ticks();
+        self.cancel_timer(target, key);
+        let id = self.timers.schedule_once(
+            TimerData::WidgetTimer(target, key),
+            now,
+            duration_to_timer_ticks(delay),
+        );
+        self.timer_ids.entry(target).or_default().push((key, id));
+    }
+
+    pub(crate) fn cancel_timer(&mut self, target: WidgetId, key: TimerKey) {
+        if let Some(id) = self.take_timer_id(target, key) {
+            self.timers.cancel(id);
+        }
+    }
+
+    pub(crate) fn timer_id(&self, target: WidgetId, key: TimerKey) -> Option<TimerId> {
+        self.timer_ids
+            .get(&target)?
+            .iter()
+            .find_map(|&(candidate, id)| (candidate == key).then_some(id))
+    }
+
+    pub(crate) fn take_timer_id(&mut self, target: WidgetId, key: TimerKey) -> Option<TimerId> {
+        let keys = self.timer_ids.get_mut(&target)?;
+        let index = keys.iter().position(|&(candidate, _)| candidate == key)?;
+        let (_, id) = keys.swap_remove(index);
+        if keys.is_empty() {
+            self.timer_ids.remove(&target);
+        }
+        Some(id)
+    }
+
+    pub(crate) fn remove_widget_timers(&mut self, target: WidgetId) {
+        if self.timer_ids.remove(&target).is_some() {
+            self.timers.retain_pending(|timer| match timer.target() {
+                TimerData::WidgetTimer(widget_id, _) => *widget_id != target,
+                TimerData::TooltipHover(_) => true,
+            });
+        }
+    }
+
+    pub(crate) fn now(&self) -> Instant {
+        (self.timer_clock)()
+    }
+
+    pub(crate) fn timer_ticks(&self) -> TimerInstant {
+        let elapsed = self.now().saturating_duration_since(self.timer_origin);
+        duration_to_timer_ticks(elapsed)
     }
 
     /// Does something in this state indicate that the rewrite passes need to be reran.

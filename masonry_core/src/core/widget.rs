@@ -13,9 +13,9 @@ use tracing::field::DisplayValue;
 use tracing::{Span, trace_span};
 
 use crate::core::{
-    AccessCtx, AccessEvent, ActionCtx, ComposeCtx, CursorIcon, ErasedAction, EventCtx, Layer,
-    LayoutCtx, MeasureCtx, NewWidget, PaintCtx, PointerEvent, PropertiesMut, PropertiesRef,
-    QueryCtx, RegisterCtx, TextEvent, Update, UpdateCtx, WidgetMut, WidgetRef, pre_paint,
+    AccessCtx, AccessEvent, ActionCtx, ComposeCtx, CursorIcon, ErasedAction, EventCtx, LayoutCtx,
+    MeasureCtx, NewWidget, PaintCtx, PointerEvent, PropertiesMut, PropertiesRef, QueryCtx,
+    RegisterCtx, Subwindow, TextEvent, Update, UpdateCtx, WidgetMut, WidgetRef, pre_paint,
 };
 use crate::imaging::Painter;
 use crate::layout::{LenReq, Length};
@@ -203,6 +203,10 @@ pub trait Widget: AsDynWidget + Any {
     /// For that reason, you should try to avoid doing anything computationally
     /// intensive in response to an `AnimFrame` event: it might make the app miss
     /// the monitor's refresh, causing lag or jerky animations.
+    ///
+    /// Do not use animation frames for delayed one-shot UI behavior
+    /// such as cursor blinking, tooltip delays, debounce, or long press
+    /// recognition; you should use timers instead.
     fn on_anim_frame(
         &mut self,
         ctx: &mut UpdateCtx<'_>,
@@ -442,10 +446,10 @@ pub trait Widget: AsDynWidget + Any {
     /// responsible for visiting all their children during `layout` and `register_children`.
     fn children_ids(&self) -> ChildrenIds;
 
-    /// Return `Some(self)` if the widget also implements [`Layer`].
+    /// Return `Some(self)` if the widget also implements [`Subwindow`].
     ///
     /// Default implementation returns `None`.
-    fn as_layer(&mut self) -> Option<&mut dyn Layer> {
+    fn as_subwindow(&mut self) -> Option<&mut dyn Subwindow> {
         None
     }
 
@@ -459,6 +463,21 @@ pub trait Widget: AsDynWidget + Any {
     /// [hovered]: crate::doc::masonry_concepts#hovered
     fn accepts_pointer_interaction(&self) -> bool {
         true
+    }
+
+    /// Whether this widget should get a tooltip when hovered long enough. False by default.
+    ///
+    /// If this value is true, when the user stops a pointer on this widget, Masonry will set
+    /// a timer. When this timer fires, Masonry will send an [`Update::TooltipRequested`] event to this widget.
+    ///
+    /// Handling that event is left to this widget. Masonry will not automatically create a
+    /// tooltip when this happens. See [`UpdateCtx::create_subwindow`] for how to do that.
+    ///
+    /// **Note:** The value returned by this method is cached at widget creation and can't be changed.
+    ///
+    /// [hovered]: crate::doc::masonry_concepts#hovered
+    fn accepts_tooltips(&self) -> bool {
+        false
     }
 
     /// Whether this widget lets pointer events and [hovered] status reach its children. True by default.

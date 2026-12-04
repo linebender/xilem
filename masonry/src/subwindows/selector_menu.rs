@@ -5,10 +5,10 @@ use accesskit::{Node, Role};
 use tracing::{Span, trace_span};
 
 use crate::core::{
-    AccessCtx, AccessEvent, ChildrenIds, CollectionWidget, ComposeCtx, EventCtx, Layer, LayoutCtx,
+    AccessCtx, AccessEvent, ChildrenIds, CollectionWidget, ComposeCtx, EventCtx, LayoutCtx,
     MeasureCtx, NewWidget, NoAction, PaintCtx, PointerButton, PointerButtonEvent, PointerEvent,
-    PropertiesMut, PropertiesRef, RegisterCtx, TextEvent, Update, UpdateCtx, UsesProperty, Widget,
-    WidgetId, WidgetMut, WidgetPod,
+    PropertiesMut, PropertiesRef, RegisterCtx, Subwindow, TextEvent, Update, UpdateCtx,
+    UsesProperty, Widget, WidgetId, WidgetMut, WidgetPod,
 };
 use crate::imaging::Painter;
 use crate::kurbo::{Axis, Point, Size};
@@ -16,7 +16,7 @@ use crate::layout::{AsUnit, LayoutSize, LenDef, LenReq, Length, SizeDef};
 use crate::properties::Gap;
 use crate::widgets::{SelectionChanged, Selector};
 
-/// A [`Layer`] representing a list of options for a [`Selector`] widget.
+/// A [`Subwindow`] representing a list of options for a [`Selector`] widget.
 pub struct SelectorMenu {
     creator: WidgetId,
     children: Vec<WidgetPod<dyn Widget>>,
@@ -152,7 +152,7 @@ impl Widget for SelectorMenu {
                 button: None | Some(PointerButton::Primary),
                 ..
             }) => {
-                let self_id = ctx.widget_id();
+                let self_id = ctx.subwindow_id().unwrap();
 
                 // Note: this only works because all children are expected to be
                 // SelectorItem, whose only possible child is a Label.
@@ -164,20 +164,20 @@ impl Widget for SelectorMenu {
                     .position(|child| child.id() == clicked_id)
                     .unwrap();
 
-                // FIXME - This might be subject to TOCTOU.
-                // Fix this once associated layers are implemented.
                 ctx.mutate_later(self.creator, move |mut selector| {
                     let mut selector = selector.downcast::<Selector>();
                     let selected_content = selector.widget.options[index].clone();
 
-                    selector
-                        .ctx
-                        .submit_action::<SelectionChanged>(SelectionChanged {
-                            selected_content,
-                            index,
-                        });
-                    selector.ctx.remove_layer(self_id);
-                    selector.widget.menu_layer_id = None;
+                    if selector.ctx.get_attached_subwindow::<Self>().is_none() {
+                        return;
+                    }
+
+                    let action = SelectionChanged {
+                        selected_content,
+                        index,
+                    };
+                    selector.ctx.submit_action::<SelectionChanged>(action);
+                    selector.ctx.remove_subwindow(self_id);
                     Selector::select_option(&mut selector, index);
                 });
             }
@@ -195,7 +195,7 @@ impl Widget for SelectorMenu {
     ) {
         match event {
             TextEvent::WindowFocusChange(false) => {
-                ctx.remove_layer(ctx.widget_id());
+                ctx.remove_subwindow(ctx.subwindow_id().unwrap());
             }
             _ => (),
         }
@@ -218,16 +218,12 @@ impl Widget for SelectorMenu {
     ) {
     }
 
-    fn update(&mut self, ctx: &mut UpdateCtx<'_>, _props: &mut PropertiesMut<'_>, event: &Update) {
-        // FIXME - This might be subject to TOCTOU.
-        // Fix this once associated layers are implemented.
-        if let Update::WidgetAdded = event {
-            let id = ctx.widget_id();
-            ctx.mutate_later(self.creator, move |mut selector| {
-                let selector = selector.downcast::<Selector>();
-                selector.widget.menu_layer_id = Some(id);
-            });
-        }
+    fn update(
+        &mut self,
+        _ctx: &mut UpdateCtx<'_>,
+        _props: &mut PropertiesMut<'_>,
+        _event: &Update,
+    ) {
     }
 
     fn measure(
@@ -286,7 +282,8 @@ impl Widget for SelectorMenu {
 
         let mut y_offset = 0.0;
         for child in &mut self.children {
-            let child_size = ctx.compute_size(child, auto_size, context_size);
+            let mut child_size = ctx.compute_size(child, auto_size, context_size);
+            child_size.width = size.width;
             ctx.run_layout(child, child_size);
             ctx.place_child(child, Point::new(0.0, y_offset));
 
@@ -342,7 +339,7 @@ impl Widget for SelectorMenu {
         self.children.iter().map(|child| child.id()).collect()
     }
 
-    fn as_layer(&mut self) -> Option<&mut dyn Layer> {
+    fn as_subwindow(&mut self) -> Option<&mut dyn Subwindow> {
         Some(self)
     }
 
@@ -351,8 +348,8 @@ impl Widget for SelectorMenu {
     }
 }
 
-// --- MARK: IMPL LAYER
-impl Layer for SelectorMenu {
+// --- MARK: IMPL SUBWINDOW
+impl Subwindow for SelectorMenu {
     fn capture_pointer_event(
         &mut self,
         ctx: &mut EventCtx<'_>,
@@ -370,13 +367,7 @@ impl Layer for SelectorMenu {
         };
 
         if remove_this {
-            // FIXME - This might be subject to TOCTOU.
-            // Fix this once associated layers are implemented.
-            ctx.remove_layer(ctx.widget_id());
-            ctx.mutate_later(self.creator, move |mut selector| {
-                let selector = selector.downcast::<Selector>();
-                selector.widget.menu_layer_id = None;
-            });
+            ctx.remove_subwindow(ctx.subwindow_id().unwrap());
         }
     }
 }

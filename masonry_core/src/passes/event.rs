@@ -7,10 +7,11 @@ use crate::app::{RenderRoot, RenderRootSignal};
 use crate::core::keyboard::{Key, KeyState, NamedKey};
 use crate::core::{
     AccessEvent, EventCtx, Handled, Ime, PointerButtonEvent, PointerEvent, PointerGestureEvent,
-    PointerInfo, PointerScrollEvent, PointerType, PointerUpdate, PropertiesMut, TextEvent, Widget,
-    WidgetId,
+    PointerInfo, PointerScrollEvent, PointerType, PointerUpdate, PropertiesMut, TextEvent,
+    TimerData, Widget, WidgetId,
 };
 use crate::dpi::{LogicalPosition, PhysicalPosition};
+use crate::passes::timers::duration_to_timer_ticks;
 use crate::passes::update::find_next_focusable;
 use crate::passes::{enter_span, merge_state_up};
 
@@ -186,34 +187,35 @@ pub(crate) fn run_on_pointer_event_pass(root: &mut RenderRoot, event: &PointerEv
     }
 
     let root_node = root.widget_arena.get_node_mut(root.root_id());
-    let layer_ids = root_node.item.widget.children_ids();
-    for layer_id in layer_ids {
-        let mut layer_root = root.widget_arena.get_node_mut(layer_id);
-        let layer_type_id = layer_root.item.widget.type_id();
-        if let Some(layer) = layer_root.item.widget.as_layer() {
-            let stack = root
-                .property_arena
-                .get(layer_root.item.state.property_stack_id, layer_type_id);
+    let subwindow_ids = root_node.item.widget.children_ids();
+    for subwindow_id in subwindow_ids {
+        let mut subwindow_root = root.widget_arena.get_node_mut(subwindow_id);
+        let subwindow_type_id = subwindow_root.item.widget.type_id();
+        if let Some(subwindow) = subwindow_root.item.widget.as_subwindow() {
+            let stack = root.property_arena.get(
+                subwindow_root.item.state.property_stack_id,
+                subwindow_type_id,
+            );
             let mut ctx = EventCtx {
                 global_state: &mut root.global_state,
-                widget_state: &mut layer_root.item.state,
-                children: layer_root.children.reborrow_mut(),
+                widget_state: &mut subwindow_root.item.state,
+                children: subwindow_root.children.reborrow_mut(),
                 property_arena: &root.property_arena,
-                target: layer_id,
+                target: subwindow_id,
                 allow_pointer_capture: false,
                 is_handled: false,
             };
             let mut props = PropertiesMut {
-                local: &mut layer_root.item.properties,
+                local: &mut subwindow_root.item.properties,
                 default_map: root
                     .property_arena
                     .default_properties
-                    .for_widget(layer.type_id()),
+                    .for_widget(subwindow.type_id()),
                 stack,
-                class_set: &layer_root.item.class_set,
+                class_set: &subwindow_root.item.class_set,
             };
 
-            layer.capture_pointer_event(&mut ctx, &mut props, event);
+            subwindow.capture_pointer_event(&mut ctx, &mut props, event);
         }
     }
 
@@ -236,6 +238,27 @@ pub(crate) fn run_on_pointer_event_pass(root: &mut RenderRoot, event: &PointerEv
             {
                 root.global_state.next_focused_widget = None;
             }
+        }
+    }
+
+    if matches!(event, PointerEvent::Move { .. })
+        && let Some(id) = target_widget_id
+    {
+        let already_fired = root.global_state.tooltip_already_fired;
+        if let Some(id) = root.global_state.tooltip_timer_id {
+            root.global_state.tooltip_timer_id = None;
+            root.global_state.timers.cancel(id);
+        }
+        if root.widget_arena.get_state(id).accepts_tooltips && !already_fired {
+            let now = root.global_state.timer_ticks();
+            let delay = duration_to_timer_ticks(root.global_state.tooltip_delay);
+            let timer_data = TimerData::TooltipHover(id);
+            let timer_id = root
+                .global_state
+                .timers
+                .schedule_once(timer_data, now, delay);
+
+            root.global_state.tooltip_timer_id = Some(timer_id);
         }
     }
 

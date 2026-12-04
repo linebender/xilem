@@ -45,7 +45,7 @@ pub use masonry::widgets::{GridParams, GridTrackSize};
 /// # ;
 /// ```
 /// Also see Calculator example [here](https://github.com/linebender/xilem/blob/main/xilem/examples/calc.rs) to learn more about grid layout.
-pub fn grid<State: 'static, Action, Seq: GridSequence<State, Action>>(
+pub fn grid<State: 'static, Action: 'static, Seq: GridSequence<State, Action>>(
     sequence: Seq,
 ) -> Grid<Seq, (), (), State, Action> {
     Grid {
@@ -54,6 +54,7 @@ pub fn grid<State: 'static, Action, Seq: GridSequence<State, Action>>(
         rows: (),
         phantom: PhantomData,
     }
+    .check_impl_widget_view()
 }
 
 /// Helper function for quickly creating `n` tracks with the given `size`.
@@ -388,19 +389,19 @@ impl ElementSplice<GridElement> for GridSplice<'_, '_> {
 
 /// `GridSequence` is what allows an input to the grid that contains all the grid elements.
 pub trait GridSequence<State: 'static, Action = ()>:
-    ViewSequence<State, Action, ViewCtx, GridElement>
+    ViewSequence<State, Action, ViewCtx, GridElement> + Send + Sync
 {
 }
 
 impl<Seq, State, Action> GridSequence<State, Action> for Seq
 where
-    Seq: ViewSequence<State, Action, ViewCtx, GridElement>,
+    Seq: ViewSequence<State, Action, ViewCtx, GridElement> + Send + Sync,
     State: 'static,
 {
 }
 
 /// A trait which extends a [`WidgetView`] with methods to provide parameters for a grid item
-pub trait GridExt<State: 'static, Action>: WidgetView<State, Action> {
+pub trait GridExt<State: 'static, Action: 'static>: WidgetView<State, Action> {
     /// Applies [`GridParams`](`GridParams`) to this view. This allows the view
     /// to be placed as a child within a [`Grid`] [`View`].
     ///
@@ -466,7 +467,7 @@ pub trait GridExt<State: 'static, Action>: WidgetView<State, Action> {
     }
 }
 
-impl<State: 'static, Action, V: WidgetView<State, Action>> GridExt<State, Action> for V {}
+impl<State: 'static, Action: 'static, V: WidgetView<State, Action>> GridExt<State, Action> for V {}
 
 /// A child widget within a [`Grid`] view.
 pub struct GridElement {

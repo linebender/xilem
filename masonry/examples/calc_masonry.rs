@@ -177,7 +177,7 @@ impl CalcState {
             CalcAction::None => (),
         }
 
-        render_root.edit_base_layer(|mut root| {
+        render_root.edit_main_subwindow(|mut root| {
             let mut grid = root.downcast();
             let mut flex = Grid::get_mut(&mut grid, 0);
             let mut flex = flex.downcast();
@@ -331,11 +331,7 @@ fn main() {
 
     let calc_state = CalcState::new();
 
-    let event_loop = masonry_winit::app::EventLoop::with_user_event()
-        .build()
-        .unwrap();
-    masonry_winit::app::run_with(
-        event_loop,
+    masonry_winit::app::run(
         vec![NewWindow::new_with_id(
             calc_state.window_id,
             window_attributes,
@@ -368,7 +364,7 @@ mod tests {
         let mut click_and_assert = |harness: &mut TestHarness<_>, tag: WidgetTag<Button>| {
             let button = harness.get_widget(tag);
             let id = button.id();
-            harness.mouse_click_on(id, Some(PointerButton::Primary));
+            harness.mouse_click_on(tag, Some(PointerButton::Primary));
             state.ui_update(
                 harness.render_root(),
                 id,
@@ -395,5 +391,14 @@ mod tests {
 
         // shows 3
         assert_render_snapshot!(harness, "example_calc_masonry_after_1_plus_2_equals");
+    }
+
+    #[test]
+    fn screenshot_test_scaled() {
+        let mut params = TestHarnessParams::default();
+        params.scale_factor = 2.0;
+        params.max_screenshot_size = 16 * TestHarnessParams::KIBIBYTE;
+        let mut harness = TestHarness::create_with(custom_property_set(), build_calc(), params);
+        assert_render_snapshot!(harness, "example_calc_masonry_scaled");
     }
 }

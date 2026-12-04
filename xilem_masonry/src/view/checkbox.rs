@@ -8,6 +8,7 @@ use masonry::parley::style::FontWeight;
 use masonry::parley::{FontFamily, FontFamilyName, GenericFamily, StyleProperty};
 use masonry::widgets::{self, CheckboxToggled};
 
+use crate::WidgetView as _;
 use crate::core::{MessageCtx, MessageResult, Mut, View, ViewMarker};
 use crate::{Pod, ViewCtx};
 
@@ -29,13 +30,13 @@ use crate::{Pod, ViewCtx};
 /// })
 /// # }
 /// ```
-pub fn checkbox<F, State, Action>(
+pub fn checkbox<F, State, Action: 'static>(
     label: impl Into<ArcStr>,
     checked: bool,
     callback: F,
 ) -> Checkbox<State, Action, F>
 where
-    F: Fn(&mut State, bool) -> Action + Send + 'static,
+    F: Fn(&mut State, bool) -> Action + Send + Sync + 'static,
     State: 'static,
 {
     Checkbox {
@@ -48,6 +49,7 @@ where
         disabled: false,
         phantom: PhantomData,
     }
+    .check_impl_widget_view()
 }
 
 /// The [`View`] created by [`checkbox`] from a `label`, a bool value and a callback.

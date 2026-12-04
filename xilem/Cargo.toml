@@ -32,32 +32,19 @@ debuggable = true
 name = "android.permission.INTERNET"
 
 [features]
-default = ["masonry/default", "masonry_winit/default", "imaging_vello"]
-imaging_vello = [
-    "masonry/imaging_vello",
-    "masonry_winit/imaging_vello",
-    "xilem_masonry/imaging_vello",
-]
-imaging_vello_hybrid = [
-    "masonry/imaging_vello_hybrid",
-    "masonry_winit/imaging_vello_hybrid",
-    "xilem_masonry/imaging_vello_hybrid",
-]
-imaging_skia = ["masonry/imaging_skia", "masonry_winit/imaging_skia", "xilem_masonry/imaging_skia"]
+default = ["masonry/default", "masonry_winit/default"]
 
 [dependencies]
 xilem_core.workspace = true
 xilem_masonry.workspace = true
 masonry.workspace = true
 masonry_winit.workspace = true
+imaging_vello.workspace = true
 winit.workspace = true
 tracing.workspace = true
 tokio = { version = "1.50.0", features = ["rt", "rt-multi-thread", "time", "sync"] }
 
 [dev-dependencies]
-# Used for `variable_clock`
-time = { workspace = true, features = ["local-offset"] }
-
 # Used for http_cats
 reqwest = { workspace = true }
 image = { workspace = true, features = ["jpeg"] }
@@ -89,9 +76,6 @@ name = "stopwatch"
 
 [[example]]
 name = "to_do_mvc"
-
-[[example]]
-name = "variable_clock"
 
 [[example]]
 name = "emoji_picker"
@@ -129,12 +113,6 @@ crate-type = ["cdylib"]
 [[example]]
 name = "to_do_mvc_android"
 path = "examples/android/to_do_mvc_android.rs"
-# cdylib is required for cargo-apk
-crate-type = ["cdylib"]
-
-[[example]]
-name = "variable_clock_android"
-path = "examples/android/variable_clock_android.rs"
 # cdylib is required for cargo-apk
 crate-type = ["cdylib"]
 

@@ -6,7 +6,6 @@ members = [
     "xilem_masonry",
     "masonry",
     "masonry_core",
-    "masonry_imaging",
     "masonry_testing",
     "masonry_winit",
 
@@ -33,37 +32,35 @@ members = [
 #
 # NOTE: When bumping this, remember to also bump the aforementioned other packages'
 #       version in the dependencies section of this file.
-version = "0.4.0"
+version = "0.5.0"
 
 edition = "2024"
 # Keep in sync with RUST_MIN_VER in .github/workflows/ci.yml, with the relevant README.md files.
-rust-version = "1.96"
+rust-version = "1.100"
 license = "Apache-2.0"
 repository = "https://github.com/linebender/xilem"
 
 [workspace.dependencies]
 
-masonry = { version = "0.4.0", path = "masonry", default-features = false }
-masonry_core = { version = "0.4.0", path = "masonry_core", default-features = false }
-masonry_imaging = { version = "0.4.0", path = "masonry_imaging", default-features = false }
-masonry_testing = { version = "0.4.0", path = "masonry_testing", default-features = false }
-masonry_winit = { version = "0.4.0", path = "masonry_winit", default-features = false }
-xilem_core = { version = "0.4.0", path = "xilem_core" }
-xilem_masonry = { version = "0.4.0", path = "xilem_masonry" }
-xilem = { version = "0.4.0", path = "xilem", default-features = false }
+masonry = { version = "0.5.0", path = "masonry", default-features = false }
+masonry_core = { version = "0.5.0", path = "masonry_core", default-features = false }
+masonry_testing = { version = "0.5.0", path = "masonry_testing", default-features = false }
+masonry_winit = { version = "0.5.0", path = "masonry_winit", default-features = false }
+xilem_core = { version = "0.5.0", path = "xilem_core" }
+xilem_masonry = { version = "0.5.0", path = "xilem_masonry" }
+xilem = { version = "0.5.0", path = "xilem", default-features = false }
 tree_arena = { version = "0.2.0", path = "tree_arena" }
 include_doc_path = { version = "0.1.0", path = "include_doc_path", package = "linebender_include_doc_path" }
 
 anymore = "1.0.0"
-imaging = "0.0.1"
-imaging_wgpu = { version = "0.0.1", features = ["wgpu-28"] }
-imaging_skia = { version = "0.0.1", features = ["gpu"] }
-imaging_vello = "0.0.1"
-imaging_vello_hybrid = "0.0.1"
-imaging_vello_cpu = "0.0.1"
-wgpu = "28.0.0"
+imaging = { version = "0.0.2" }
+imaging_wgpu = { version = "0.0.3" }
+imaging_vello = { version = "0.0.3" }
+imaging_vello_cpu = { version = "0.0.3" }
+wgpu = "30.0.1"
 kurbo = "0.13.1"
-parley = { version = "0.8.0", features = ["accesskit"] }
+parley = "0.12.0"
+skrifa = { version = "0.44.0", default-features = false, features = ["std"] }
 # TODO: Use no_std correctly in Xilem Web.
 peniko = "0.6.1"
 winit = "0.30.13"
@@ -72,6 +69,7 @@ tracing-wasm = "0.2.1"
 console_error_panic_hook = "0.1.7"
 # Remove "std" when that's fixed upstream
 ui-events = { version = "0.3.0", default-features = false, features = ["kurbo"] }
+understory_timing = "0.1.2"
 ui-events-winit = { version = "0.3.0", default-features = false }
 smallvec = "1.15.1"
 hashbrown = { version = "0.17.0", default-features = false, features = ["default-hasher"] }
@@ -80,14 +78,13 @@ image = { version = "0.25.10", default-features = false }
 resvg = "0.47.0"
 usvg = "0.47.0"
 web-time = "1.1.0"
-bitflags = "2.11.0"
-accesskit = "0.24.0"
-accesskit_winit = { version = "0.32.2", default-features = false, features = [
+accesskit = "0.25.2"
+accesskit_winit = { version = "0.34.2", default-features = false, features = [
     "accesskit_unix",
     "tokio",
     "rwh_06",
 ] }
-accesskit_consumer = "0.35.0"
+accesskit_consumer = "0.39.2"
 time = "0.3.47"
 reqwest = { version = "0.12.28", default-features = false, features = [
     # We use rustls as Android doesn't ship with openssl
@@ -105,7 +102,7 @@ rust.unsafe_code = "deny"
 
 rust.unexpected_cfgs = { level = "warn", check-cfg = ['cfg(compile_stress_test)'] }
 
-# LINEBENDER LINT SET - Cargo.toml - v8
+# LINEBENDER LINT SET - Cargo.toml - v9
 # See https://linebender.org/wiki/canonical-lints/
 rust.keyword_idents_2024 = "forbid"
 rust.non_ascii_idents = "forbid"
@@ -123,10 +120,14 @@ rust.unused_lifetimes = "warn"
 rust.unused_macro_rules = "warn"
 rust.unused_qualifications = "warn"
 
+cargo.non_snake_case_features = "warn"
+cargo.non_snake_case_packages = "warn"
+cargo.manual_readme = "warn"
+
 clippy.too_many_arguments = "allow"
+clippy.cast_possible_truncation = "allow"
 
 clippy.allow_attributes_without_reason = "warn"
-clippy.cast_possible_truncation = "warn"
 clippy.cast_possible_wrap = "warn"
 clippy.collection_is_never_read = "warn"
 clippy.default_trait_access = "warn"

@@ -29,7 +29,7 @@ From the repository root, build any of the examples in this folder with `cargo a
 cargo apk build -p xilem --example calc_android
 ```
 
-The supported examples are `calc_android`, `emoji_picker_android`, `http_cats_android`, `mason_android`, `stopwatch_android`, `to_do_mvc_android`, and `variable_clock_android`.
+The supported examples are `calc_android`, `emoji_picker_android`, `http_cats_android`, `mason_android`, `stopwatch_android`, and `to_do_mvc_android`.
 
 To install and run the example on a connected device or running emulator, use `cargo apk run` instead:
 

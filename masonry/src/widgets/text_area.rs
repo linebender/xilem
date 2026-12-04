@@ -10,9 +10,10 @@ use tracing::{Span, trace_span};
 use crate::core::keyboard::{Key, KeyState, NamedKey};
 use crate::core::{
     AccessCtx, AccessEvent, ArcStr, BrushIndex, ChildrenIds, CursorIcon, EventCtx, Ime, LayoutCtx,
-    MeasureCtx, PaintCtx, PointerButton, PointerButtonEvent, PointerEvent, PointerUpdate,
-    PropertiesMut, PropertiesRef, QueryCtx, RegisterCtx, StyleProperty, TextEvent, Update,
-    UpdateCtx, Widget, WidgetId, WidgetMut, render_text, set_accesskit_brush_properties,
+    MeasureCtx, PaintCtx, PlainEditorAccessibility, PointerButton, PointerButtonEvent,
+    PointerEvent, PointerUpdate, PropertiesMut, PropertiesRef, QueryCtx, RegisterCtx,
+    StyleProperty, TextEvent, TimerKey, Update, UpdateCtx, Widget, WidgetId, WidgetMut,
+    render_text, set_accesskit_brush_properties,
 };
 use crate::imaging::Painter;
 use crate::kurbo::{Affine, Axis, Point, Rect, Size};
@@ -21,9 +22,16 @@ use crate::parley::PlainEditor;
 use crate::parley::editing::{Generation, SplitString};
 use crate::properties::{CaretColor, ContentColor, SelectionColor};
 use crate::theme::default_text_styles;
-use crate::util::bounding_box_to_rect;
-use crate::util::debug_panic;
+use crate::util::{Duration, Instant, bounding_box_to_rect, debug_panic};
 use crate::{TextAlign, theme};
+
+/// The time for half of a cursor blink cycle.
+const CURSOR_BLINK_INTERVAL: Duration = Duration::from_millis(500);
+const CURSOR_BLINK_TIMER: TimerKey = TimerKey::new(0);
+/// The timeout after which the cursor will stop blinking and stay solid.
+const CURSOR_BLINK_TIMEOUT: Duration = Duration::from_secs(10);
+// TODO: These should be read from system settings, but we currently
+// aren't aware of a robust way to read that cross-platform.
 
 /// `TextArea` implements the core of interactive text.
 ///
@@ -47,6 +55,8 @@ use crate::{TextAlign, theme};
 pub struct TextArea<const USER_EDITABLE: bool> {
     /// The underlying `PlainEditor`, which provides a high-level interface for us to dispatch into.
     editor: PlainEditor<BrushIndex>,
+    /// Maps the editor's layout onto AccessKit nodes.
+    accessibility: PlainEditorAccessibility,
     /// Placeholder text exposed to accessibility APIs by an editable text area.
     placeholder: ArcStr,
     /// The generation of `editor` which we have rendered.
@@ -75,14 +85,11 @@ pub struct TextArea<const USER_EDITABLE: bool> {
     /// If this is set to `InsertNewline::OnEnter` then `Enter` will insert a newline and _not_ trigger a [`TextAction::Entered`] event.
     insert_newline: InsertNewline,
 
-    /// Whether to show the cursor, used for the blink animation.
-    anim_cursor_visible: bool,
+    /// Whether to show the cursor when focused.
+    cursor_visible: bool,
 
-    /// Previous interval (ms), used for the cursor's blink animation.
-    anim_prev_interval: u64,
-
-    /// Time elapsed (ms) to calculate the timeout of the cursor's blink animation.
-    anim_elapsed: u64,
+    /// When an active blink should stop.
+    cursor_blink_deadline: Option<Instant>,
 }
 
 // --- MARK: BUILDERS
@@ -119,15 +126,15 @@ impl<const EDITABLE: bool> TextArea<EDITABLE> {
         editor.set_text(text);
         Self {
             editor,
+            accessibility: PlainEditorAccessibility::default(),
             placeholder: "".into(),
             rendered_generation: Generation::default(),
             word_wrap: true,
             last_max_advance: None,
             hint: true,
             insert_newline: InsertNewline::default(),
-            anim_cursor_visible: true,
-            anim_prev_interval: 0,
-            anim_elapsed: 0,
+            cursor_visible: true,
+            cursor_blink_deadline: None,
         }
     }
 
@@ -434,55 +441,6 @@ pub enum TextAction {
 impl<const EDITABLE: bool> Widget for TextArea<EDITABLE> {
     type Action = TextAction;
 
-    fn on_anim_frame(
-        &mut self,
-        ctx: &mut UpdateCtx<'_>,
-        _props: &mut PropertiesMut<'_>,
-        interval: u64,
-    ) {
-        /// The time for a complete blink cycle, in milliseconds.
-        /// For the first half (i.e. currently 0.5s) the cursor is shown, and for the second half,
-        /// it is hidden.
-        const CURSOR_BLINK_TIME: u64 = 1000;
-
-        /// The timeout, in milliseconds, after which the cursor will stop blinking (i.e. stay
-        /// solid).
-        const CURSOR_BLINK_TIMEOUT: u64 = 10_000; // 10 seconds
-
-        // TODO: These should be reading from the system settings, but we currently
-        // aren't aware of a robust way to read that cross-platform.
-
-        if ctx.is_window_focused() && ctx.is_focus_target() {
-            if self.anim_elapsed < CURSOR_BLINK_TIMEOUT {
-                let interval_ms = interval / 1_000_000; // ns to ms
-                self.anim_prev_interval += interval_ms;
-                self.anim_elapsed += interval_ms;
-
-                if self.anim_prev_interval >= CURSOR_BLINK_TIME {
-                    self.anim_prev_interval = self.anim_prev_interval.rem_euclid(CURSOR_BLINK_TIME);
-                }
-
-                // TODO: request timer here
-                ctx.request_anim_frame();
-
-                // Request paint only if changed.
-                if self.anim_prev_interval < CURSOR_BLINK_TIME / 2 && !self.anim_cursor_visible {
-                    self.anim_cursor_visible = true;
-                    ctx.request_paint_only();
-                } else if self.anim_prev_interval >= CURSOR_BLINK_TIME / 2
-                    && self.anim_cursor_visible
-                {
-                    self.anim_cursor_visible = false;
-                    ctx.request_paint_only();
-                }
-            } else if !self.anim_cursor_visible {
-                // Request paint only if changed.
-                self.anim_cursor_visible = true;
-                ctx.request_paint_only();
-            }
-        }
-    }
-
     fn on_pointer_event(
         &mut self,
         ctx: &mut EventCtx<'_>,
@@ -547,10 +505,20 @@ impl<const EDITABLE: bool> Widget for TextArea<EDITABLE> {
         _props: &mut PropertiesMut<'_>,
         event: &TextEvent,
     ) {
-        // Reset the blink animation.
-        self.anim_prev_interval = 0;
-        self.anim_elapsed = 0;
-        ctx.request_anim_frame();
+        if ctx.is_window_focused()
+            && ctx.is_focus_target()
+            && !matches!(event, TextEvent::WindowFocusChange(false))
+        {
+            if !self.cursor_visible {
+                self.cursor_visible = true;
+                ctx.request_paint_only();
+            }
+            self.cursor_blink_deadline = Some(ctx.now() + CURSOR_BLINK_TIMEOUT);
+            ctx.set_timer(CURSOR_BLINK_TIMER, CURSOR_BLINK_INTERVAL);
+        } else {
+            self.cursor_blink_deadline = None;
+            ctx.cancel_timer(CURSOR_BLINK_TIMER);
+        }
 
         match event {
             TextEvent::Keyboard(key_event) => {
@@ -841,9 +809,8 @@ impl<const EDITABLE: bool> Widget for TextArea<EDITABLE> {
 
             if let Some(accesskit::ActionData::SetTextSelection(selection)) = &event.data {
                 let (fctx, lctx) = ctx.text_contexts();
-                self.editor
-                    .driver(fctx, lctx)
-                    .select_from_accesskit(selection);
+                self.accessibility
+                    .select_from_access_selection(&mut self.editor.driver(fctx, lctx), selection);
                 let new_generation = self.editor.generation();
                 if new_generation != self.rendered_generation {
                     ctx.request_render();
@@ -871,12 +838,39 @@ impl<const EDITABLE: bool> Widget for TextArea<EDITABLE> {
                 let _ = self.editor.edit_styles();
                 ctx.request_layout();
             }
-            Update::FocusChanged(_) => {
+            Update::FocusChanged(true) => {
+                self.cursor_visible = true;
+                if ctx.is_window_focused() {
+                    self.cursor_blink_deadline = Some(ctx.now() + CURSOR_BLINK_TIMEOUT);
+                    ctx.set_timer(CURSOR_BLINK_TIMER, CURSOR_BLINK_INTERVAL);
+                }
                 ctx.request_render();
             }
-            Update::DisabledChanged(_) => {
+            Update::FocusChanged(false) | Update::DisabledChanged(_) => {
+                self.cursor_blink_deadline = None;
+                ctx.cancel_timer(CURSOR_BLINK_TIMER);
                 // We might need to use the disabled brush, and stop displaying the selection.
                 ctx.request_render();
+            }
+            Update::TimerFired(CURSOR_BLINK_TIMER) => {
+                let Some(deadline) = self.cursor_blink_deadline.take() else {
+                    return;
+                };
+                if !ctx.is_window_focused() || !ctx.is_focus_target() {
+                    return;
+                }
+
+                // TODO - Remove this once repeating timers are implemented in Masonry.
+                let remaining = deadline.saturating_duration_since(ctx.now());
+                let visible = remaining.is_zero() || !self.cursor_visible;
+                if self.cursor_visible != visible {
+                    self.cursor_visible = visible;
+                    ctx.request_paint_only();
+                }
+                if !remaining.is_zero() {
+                    ctx.set_timer(CURSOR_BLINK_TIMER, CURSOR_BLINK_INTERVAL.min(remaining));
+                    self.cursor_blink_deadline = Some(deadline);
+                }
             }
             _ => {}
         }
@@ -1026,7 +1020,7 @@ impl<const EDITABLE: bool> Widget for TextArea<EDITABLE> {
                 painter.fill(rect, selection_color).draw();
             }
             if let Some(cursor) = self.editor.cursor_geometry(1.5)
-                && self.anim_cursor_visible
+                && self.cursor_visible
                 && ctx.is_window_focused()
             {
                 let rect = bounding_box_to_rect(cursor);
@@ -1078,7 +1072,8 @@ impl<const EDITABLE: bool> Widget for TextArea<EDITABLE> {
         let text_color = props.get::<ContentColor>(cache);
         let text_origin_in_border_box_space = Point::ORIGIN + ctx.border_box_translation();
 
-        let updated = self.editor.try_accessibility(
+        let updated = self.accessibility.build_nodes(
+            &self.editor,
             ctx.tree_update(),
             node,
             AccessCtx::next_node_id,
@@ -1136,6 +1131,20 @@ mod tests {
     use crate::testing::TestHarness;
     use crate::theme::test_property_set;
     // Tests of alignment happen in Prose.
+
+    #[test]
+    fn cursor_blink_stops_after_elapsed_timeout() {
+        let area = TextArea::new_editable("Text").prepare();
+        let mut harness = TestHarness::create(test_property_set(), area);
+        harness.focus_on(harness.root_tag());
+        harness.advance_time(CURSOR_BLINK_INTERVAL);
+        assert!(!harness.root_widget().cursor_visible);
+
+        // Only one timer callback is delivered after a long pause.
+        harness.advance_time(CURSOR_BLINK_TIMEOUT);
+        assert!(harness.root_widget().cursor_visible);
+        assert_eq!(harness.render_root().next_timer_deadline(), None);
+    }
 
     #[test]
     fn edit_wordwrap() {
@@ -1279,9 +1288,10 @@ mod tests {
             );
 
             let mut harness = TestHarness::create(test_property_set(), area);
+            let text_tag = harness.root_tag();
             let text_id = harness.root_id();
 
-            harness.focus_on(Some(text_id));
+            harness.focus_on(text_tag);
             harness.process_text_event(TextEvent::Keyboard(KeyboardEvent {
                 key: scenario.key,
                 modifiers: scenario.modifiers,
@@ -1312,9 +1322,10 @@ mod tests {
         let area = NewWidget::new(TextArea::new_editable("hello world"));
 
         let mut harness = TestHarness::create(test_property_set(), area);
+        let text_tag = harness.root_tag();
         let text_id = harness.root_id();
 
-        harness.focus_on(Some(text_id));
+        harness.focus_on(text_tag);
         harness.process_text_event(TextEvent::Keyboard(KeyboardEvent {
             key: Key::Named(NamedKey::Escape),
             modifiers: Modifiers::default(),
@@ -1335,13 +1346,13 @@ mod tests {
         let area = NewWidget::new(TextArea::new_editable("hello world"));
 
         let mut harness = TestHarness::create(test_property_set(), area);
-        let area_id = harness.root_id();
+        let area_tag = harness.root_tag();
 
         assert_render_snapshot!(harness, "text_area_no_selection");
 
         let (start, end) = {
             let node = harness
-                .access_node(area_id)
+                .access_node(area_tag)
                 .expect("node for text_area should exist");
 
             let point_at = |index| {
@@ -1363,5 +1374,43 @@ mod tests {
         harness.mouse_button_release(Some(PointerButton::Primary));
 
         assert_render_snapshot!(harness, "text_area_selection");
+    }
+
+    #[test]
+    fn text_paste() {
+        let area = NewWidget::new(TextArea::new_editable("[Initial]"));
+        let mut harness = TestHarness::create(test_property_set(), area);
+        let area_id = harness.root_id();
+        let area_tag = harness.root_tag();
+
+        let modifiers = if cfg!(target_os = "macos") {
+            Modifiers::META
+        } else {
+            Modifiers::CONTROL
+        };
+
+        harness.focus_on(area_tag);
+        harness.edit_root_widget(|mut area| {
+            TextArea::select_text(&mut area, "Initial");
+        });
+
+        harness.process_text_event(TextEvent::Keyboard(KeyboardEvent {
+            state: KeyState::Down,
+            key: Key::Character("c".into()),
+            modifiers,
+            ..Default::default()
+        }));
+        assert_eq!(harness.clipboard_contents(), "Initial");
+        assert_eq!(harness.root_widget().text().to_string(), "[Initial]");
+        assert!(harness.pop_action_erased().is_none());
+
+        harness.process_text_event(TextEvent::ClipboardPaste("<PASTED>".into()));
+
+        // shows [<PASTED>] replacing "Initial"
+        assert_eq!(harness.root_widget().text().to_string(), "[<PASTED>]");
+        assert_eq!(
+            harness.pop_action::<TextAction>(),
+            Some((TextAction::Changed("[<PASTED>]".into()), area_id)),
+        );
     }
 }

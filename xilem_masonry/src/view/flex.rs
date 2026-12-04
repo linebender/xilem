@@ -80,7 +80,7 @@ use crate::{AnyWidgetView, Pod, ViewCtx, WidgetView};
 ///
 /// [`FlexBasis::Auto`]: masonry::widgets::FlexBasis::Auto
 /// [`FlexBasis::Zero`]: masonry::widgets::FlexBasis::Zero
-pub fn flex<State: 'static, Action, Seq: FlexSequence<State, Action>>(
+pub fn flex<State: 'static, Action: 'static, Seq: FlexSequence<State, Action>>(
     axis: Axis,
     sequence: Seq,
 ) -> Flex<Seq, State, Action> {
@@ -91,6 +91,7 @@ pub fn flex<State: 'static, Action, Seq: FlexSequence<State, Action>>(
         main_axis_alignment: MainAxisAlignment::Start,
         phantom: PhantomData,
     }
+    .check_impl_widget_view()
 }
 
 /// A layout where the children are laid out in a row.
@@ -99,7 +100,7 @@ pub fn flex<State: 'static, Action, Seq: FlexSequence<State, Action>>(
 /// [`direction`](Flex::direction).
 /// We recommend reading that type's documentation for a detailed
 /// explanation of this component's layout model.
-pub fn flex_row<State: 'static, Action, Seq: FlexSequence<State, Action>>(
+pub fn flex_row<State: 'static, Action: 'static, Seq: FlexSequence<State, Action>>(
     sequence: Seq,
 ) -> Flex<Seq, State, Action> {
     flex(Axis::Horizontal, sequence)
@@ -111,7 +112,7 @@ pub fn flex_row<State: 'static, Action, Seq: FlexSequence<State, Action>>(
 /// [`direction`](Flex::direction).
 /// We recommend reading that type's documentation for a detailed
 /// explanation of this component's layout model.
-pub fn flex_col<State: 'static, Action, Seq: FlexSequence<State, Action>>(
+pub fn flex_col<State: 'static, Action: 'static, Seq: FlexSequence<State, Action>>(
     sequence: Seq,
 ) -> Flex<Seq, State, Action> {
     flex(Axis::Vertical, sequence)
@@ -434,17 +435,17 @@ impl ElementSplice<FlexElement> for FlexSplice<'_, '_> {
 /// }
 /// ```
 pub trait FlexSequence<State: 'static, Action = ()>:
-    ViewSequence<State, Action, ViewCtx, FlexElement>
+    ViewSequence<State, Action, ViewCtx, FlexElement> + Send + Sync
 {
 }
 
 impl<Seq, State: 'static, Action> FlexSequence<State, Action> for Seq where
-    Seq: ViewSequence<State, Action, ViewCtx, FlexElement>
+    Seq: ViewSequence<State, Action, ViewCtx, FlexElement> + Send + Sync
 {
 }
 
 /// A trait which extends a [`WidgetView`] with methods to provide parameters for a flex item, or being able to use it interchangeably with a spacer.
-pub trait FlexExt<State: 'static, Action>: WidgetView<State, Action> {
+pub trait FlexExt<State: 'static, Action: 'static>: WidgetView<State, Action> {
     /// Applies [`impl Into<FlexParams>`](`FlexParams`) to this view, can be used as child of a [`Flex`] [`View`]
     ///
     /// # Examples
@@ -498,7 +499,7 @@ pub trait FlexExt<State: 'static, Action>: WidgetView<State, Action> {
     }
 }
 
-impl<State: 'static, Action, V: WidgetView<State, Action>> FlexExt<State, Action> for V {}
+impl<State: 'static, Action: 'static, V: WidgetView<State, Action>> FlexExt<State, Action> for V {}
 
 /// A `WidgetView` that can be used within a [`Flex`] [`View`].
 pub struct FlexItem<V, State, Action> {

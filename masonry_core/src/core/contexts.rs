@@ -20,16 +20,16 @@ use tree_arena::{ArenaMut, ArenaMutList, ArenaRefList};
 
 use crate::app::{MutateCallback, RenderRootSignal, RenderRootState};
 use crate::core::{
-    AllowRawMut, BrushIndex, ClassSet, ErasedAction, FromDynWidget, LayerType, NewWidget,
-    PaintLayerMode, PropertiesMut, PropertiesRef, PropertyArena, PropertyCache, PropertyStackId,
-    ResizeDirection, Widget, WidgetArenaNode, WidgetId, WidgetMut, WidgetPod, WidgetRef,
+    AllowRawMut, BrushIndex, ClassSet, ErasedAction, FromDynWidget, NewWidget, PropertiesMut,
+    PropertiesRef, PropertyArena, PropertyCache, PropertyStackId, ResizeDirection, SubwindowId,
+    SubwindowType, TimerKey, Widget, WidgetArenaNode, WidgetId, WidgetMut, WidgetPod, WidgetRef,
     WidgetState,
 };
 use crate::kurbo::{Affine, Axis, Insets, Point, Rect, Size, Vec2};
 use crate::layout::{LayoutSize, LenDef, Length, SizeDef};
 use crate::passes::layout::{place_widget, resolve_length, resolve_size, run_layout_on};
 use crate::peniko::Color;
-use crate::util::{ParentLinkedList, get_debug_color};
+use crate::util::{Duration, Instant, ParentLinkedList, get_debug_color};
 
 // Note - Most methods defined in this file revolve around `WidgetState` fields.
 // Consider reading `WidgetState` documentation (especially the documented naming scheme)
@@ -182,6 +182,13 @@ impl_context_method!(
         /// The `WidgetId` of the current widget.
         pub fn widget_id(&self) -> WidgetId {
             self.widget_state.id
+        }
+
+        /// The `SubwindowId` of the current subwindow.
+        ///
+        /// Returns `None` if this widget isn't the root of a subwindow.
+        pub fn subwindow_id(&self) -> Option<SubwindowId> {
+            self.widget_state.subwindow_id
         }
 
         #[allow(dead_code, reason = "Copy-pasted for some types that don't need it")]
@@ -416,6 +423,43 @@ impl_context_method!(
                 &mut self.global_state.font_context,
                 &mut self.global_state.text_layout_context,
             )
+        }
+    }
+);
+
+impl_context_method!(
+    MutateCtx<'_>,
+    ActionCtx<'_>,
+    EventCtx<'_>,
+    UpdateCtx<'_>,
+    RawCtx<'_>,
+    {
+        /// Returns the current monotonic time from the clock used for widget timers.
+        pub fn now(&self) -> Instant {
+            self.global_state.now()
+        }
+
+        /// Sets a one-shot timer for this widget, replacing any pending timer with the same key.
+        ///
+        /// On expiry the widget receives [`Update::TimerFired`] with the key.
+        /// Removing the widget cancels its timers.
+        ///
+        /// [`Update::TimerFired`]: crate::core::Update::TimerFired
+        pub fn set_timer(&mut self, key: TimerKey, delay: Duration) {
+            self.global_state.set_timer(self.widget_id(), key, delay);
+        }
+
+        /// Cancels the timer with this key for the current widget.
+        ///
+        /// Cancellation is effective until delivery begins. If the widget has
+        /// no pending timer with this key, this has no effect.
+        pub fn cancel_timer(&mut self, key: TimerKey) {
+            self.global_state.cancel_timer(self.widget_id(), key);
+        }
+
+        /// Returns whether the current widget has a pending timer with this key.
+        pub fn has_timer(&self, key: TimerKey) -> bool {
+            self.global_state.timer_id(self.widget_id(), key).is_some()
         }
     }
 );
@@ -1451,6 +1495,13 @@ impl_context_method!(
             self.widget_state.accepts_pointer_interaction
         }
 
+        /// Whether this widget should get a tooltip when hovered long enough.
+        ///
+        /// See [`Widget::accepts_tooltips()`] for details.
+        pub fn accepts_tooltips(&self) -> bool {
+            self.widget_state.accepts_tooltips
+        }
+
         /// Whether children of this widget get pointer events and hovered status.
         ///
         /// See [`Widget::propagates_pointer_interaction()`] for details.
@@ -1592,6 +1643,11 @@ impl_context_method!(
         }
 
         /// Requests an animation frame.
+        ///
+        /// Use this for visual state that should advance with frame cadence,
+        /// such as continuous motion or interpolation. For delayed one-shot UI
+        /// behavior like cursor blinking, tooltip delays, debounce, or long
+        /// press recognition, prefer [`set_timer`](Self::set_timer).
         pub fn request_anim_frame(&mut self) {
             trace!("request_anim_frame");
             self.widget_state.request_anim = true;
@@ -1655,10 +1711,11 @@ impl_context_method!(
                 }
 
                 global_state.scene_cache.remove(&state.id);
+                global_state.remove_widget_timers(state.id);
 
-                if let Some(layers) = global_state.attached_layers.remove(&state.id) {
-                    for (_, layer_id) in layers {
-                        global_state.emit_signal(RenderRootSignal::RemoveLayer(layer_id));
+                if let Some(subwindows) = global_state.attached_subwindows.remove(&state.id) {
+                    for (_, subwindow_id) in subwindows {
+                        global_state.remove_subwindow(subwindow_id);
                     }
                 }
             }
@@ -1974,123 +2031,121 @@ impl_context_method!(
                 .emit_signal(RenderRootSignal::ShowWindowMenu(position));
         }
 
-        /// Creates a new [layer] at a specified `position`.
+        /// Creates a new [subwindow] at a specified `position`.
         ///
         /// The given `position` must be in the window's coordinate space.
         ///
         /// # Panics
         ///
-        /// If [`W::as_layer()`](Widget::as_layer) returns `None`.
+        /// If [`W::as_subwindow()`](Widget::as_subwindow) returns `None`.
         ///
-        /// [layer]: crate::doc::masonry_concepts#layers
-        pub fn create_layer<W: Widget + ?Sized>(
+        /// [subwindow]: crate::doc::masonry_concepts#subwindows
+        pub fn create_subwindow<W: Widget + ?Sized>(
             &mut self,
-            layer_type: LayerType,
+            subwindow_type: SubwindowType,
             mut fallback_widget: NewWidget<W>,
             position: Point,
-        ) {
-            trace!("create_layer");
+        ) -> SubwindowId {
+            trace!("create_subwindow");
 
-            if fallback_widget.widget.as_layer().is_none() {
+            if fallback_widget.widget.as_subwindow().is_none() {
                 debug_panic!(
-                    "cannot create layer of type {} - `Widget::as_layer()` returned None",
+                    "cannot create subwindow of type {} - `Widget::as_subwindow()` returned None",
                     fallback_widget.widget.short_type_name()
                 );
-                return;
+                return SubwindowId::next();
             }
 
-            self.global_state.emit_signal(RenderRootSignal::NewLayer(
-                layer_type,
-                fallback_widget.erased(),
-                position,
-            ));
-        }
-
-        /// Creates a new [layer] at a specified `position`, and ties it to the current widget.
-        ///
-        /// The layer will be removed when the current widget is removed from the tree.
-        /// A widget can only have one layer of any given type `W` at a time:
-        /// if a widget creates two layers of the same type, the old layer will be removed.
-        ///
-        /// The given `position` must be in the window's coordinate space.
-        ///
-        /// # Panics
-        ///
-        /// If [`W::as_layer()`](Widget::as_layer) returns `None`.
-        ///
-        /// [layer]: crate::doc::masonry_concepts#layers
-        pub fn create_attached_layer<W: Widget + ?Sized>(
-            &mut self,
-            layer_type: LayerType,
-            mut fallback_widget: NewWidget<W>,
-            position: Point,
-        ) {
-            trace!("create_attached_layer");
-
-            if fallback_widget.widget.as_layer().is_none() {
-                debug_panic!(
-                    "cannot create layer of type {} - `Widget::as_layer()` returned None",
-                    fallback_widget.widget.short_type_name()
-                );
-                return;
-            }
-
-            // FIXME - Add LayerId type and use that instead.
-            let layer_id = fallback_widget.id;
-
-            let layers = self
-                .global_state
-                .attached_layers
-                .entry(self.widget_id())
-                .or_default();
-            if let Some(prev) = layers.insert(TypeId::of::<W>(), layer_id) {
-                self.global_state
-                    .emit_signal(RenderRootSignal::RemoveLayer(prev));
-            }
-            self.global_state.emit_signal(RenderRootSignal::NewLayer(
-                layer_type,
-                fallback_widget.erased(),
-                position,
-            ));
-        }
-
-        /// Returns the attached layer created by this widget with the given type `W`.
-        ///
-        /// See [`Self::create_attached_layer`] for more details.
-        pub fn get_attached_layer<W: Widget + ?Sized>(&self) -> Option<WidgetId> {
+            let subwindow_id = SubwindowId::next();
             self.global_state
-                .attached_layers
+                .emit_signal(RenderRootSignal::NewSubwindow(
+                    subwindow_id,
+                    subwindow_type,
+                    fallback_widget.erased(),
+                    position,
+                ));
+            subwindow_id
+        }
+
+        /// Creates a new [subwindow] at a specified `position`, and ties it to the current widget.
+        ///
+        /// The subwindow will be removed when the current widget is removed from the tree.
+        /// A widget can only have one subwindow of any given type `W` at a time:
+        /// if a widget creates two subwindows of the same type, the old subwindow will be removed.
+        ///
+        /// The given `position` must be in the window's coordinate space.
+        ///
+        /// # Panics
+        ///
+        /// If [`W::as_subwindow()`](Widget::as_subwindow) returns `None`.
+        ///
+        /// [subwindow]: crate::doc::masonry_concepts#subwindows
+        pub fn create_attached_subwindow<W: Widget + ?Sized>(
+            &mut self,
+            subwindow_type: SubwindowType,
+            mut fallback_widget: NewWidget<W>,
+            position: Point,
+        ) -> SubwindowId {
+            trace!("create_attached_subwindow");
+
+            if fallback_widget.widget.as_subwindow().is_none() {
+                debug_panic!(
+                    "cannot create subwindow of type {} - `Widget::as_subwindow()` returned None",
+                    fallback_widget.widget.short_type_name()
+                );
+                return SubwindowId::next();
+            }
+
+            let self_id = self.widget_id();
+            let type_id = TypeId::of::<W>();
+            let subwindow_id = SubwindowId::next();
+
+            let subwindows = self
+                .global_state
+                .attached_subwindows
+                .entry(self_id)
+                .or_default();
+            if let Some(prev) = subwindows.insert(type_id, subwindow_id) {
+                self.global_state.remove_subwindow(prev);
+            }
+            self.global_state
+                .emit_signal(RenderRootSignal::NewSubwindow(
+                    subwindow_id,
+                    subwindow_type,
+                    fallback_widget.erased(),
+                    position,
+                ));
+            self.global_state
+                .attached_subwindows_rev
+                .insert(subwindow_id, (type_id, self_id));
+
+            subwindow_id
+        }
+
+        /// Returns the attached subwindow created by this widget with the given type `W`.
+        ///
+        /// See [`Self::create_attached_subwindow`] for more details.
+        pub fn get_attached_subwindow<W: Widget + ?Sized>(&self) -> Option<SubwindowId> {
+            self.global_state
+                .attached_subwindows
                 .get(&self.widget_id())?
                 .get(&TypeId::of::<W>())
                 .copied()
         }
 
-        /// Removes the layer with the specified widget as root.
-        pub fn remove_layer(&mut self, root_widget_id: WidgetId) {
-            trace!("remove_layer");
-            self.global_state
-                .emit_signal(RenderRootSignal::RemoveLayer(root_widget_id));
-
-            let Some(layers) = self.global_state.attached_layers.get_mut(&self.widget_id()) else {
-                return;
-            };
-
-            let layer_type_id = layers
-                .iter()
-                .find(|(_, id)| **id == root_widget_id)
-                .map(|(type_id, _)| *type_id);
-            if let Some(type_id) = layer_type_id {
-                layers.remove(&type_id);
-            }
+        /// Removes the subwindow with the specified widget as root.
+        pub fn remove_subwindow(&mut self, id: SubwindowId) {
+            trace!("remove_subwindow");
+            self.global_state.remove_subwindow(id);
         }
 
-        /// Repositions the layer with the specified widget as root.
+        /// Repositions the subwindow with the specified widget as root.
         ///
         /// The given `position` must be in the window's coordinate space.
-        pub fn reposition_layer(&mut self, root_widget_id: WidgetId, position: Point) {
-            trace!("reposition_layer");
+        pub fn reposition_subwindow(&mut self, id: SubwindowId, position: Point) {
+            trace!("reposition_subwindow");
             self.global_state
-                .emit_signal(RenderRootSignal::RepositionLayer(root_widget_id, position));
+                .emit_signal(RenderRootSignal::RepositionSubwindow(id, position));
         }
     }
 );
@@ -2121,6 +2176,7 @@ impl RegisterCtx<'_> {
     pub fn register_child(&mut self, child: &mut WidgetPod<impl Widget + ?Sized>) {
         let Some(NewWidget {
             widget,
+            subwindow_id,
             id,
             options,
             properties,
@@ -2142,6 +2198,7 @@ impl RegisterCtx<'_> {
 
         let state = WidgetState::new(
             id,
+            subwindow_id,
             widget.short_type_name(),
             options,
             action_type,
@@ -2182,15 +2239,6 @@ impl Drop for RawCtx<'_> {
 
 // --- MARK: DEBUG PAINT
 impl PaintCtx<'_> {
-    /// Controls how this widget subtree is recorded in the current paint pass.
-    ///
-    /// This is reset to [`PaintLayerMode::Inline`] at the start of each paint
-    /// pass for the widget. Widgets that want isolated scene layers should set
-    /// this during `pre_paint`, `paint`, or `post_paint` each time they paint.
-    pub fn set_paint_layer_mode(&mut self, mode: PaintLayerMode) {
-        self.widget_state.paint_layer_mode = mode;
-    }
-
     /// Whether debug paint is enabled.
     ///
     /// If this property is set, your widget may draw additional debug information

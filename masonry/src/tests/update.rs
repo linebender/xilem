@@ -1,21 +1,25 @@
 // Copyright 2025 the Xilem Authors
 // SPDX-License-Identifier: Apache-2.0
 
-use std::sync::mpsc;
+use std::cell::Cell;
+use std::rc::Rc;
+use std::sync::{Arc, mpsc};
 
 use std::assert_matches;
 
+use crate::app::{RenderRoot, RenderRootOptions, WindowSizePolicy};
 use crate::core::pointer::PointerEvent;
 use crate::core::{
-    CursorIcon, Ime, NewWidget, PropertySet, TextEvent, Update, Widget, WidgetId, WidgetPod,
-    WidgetTag,
+    CollectionWidget, CursorIcon, Ime, NewWidget, PropertySet, TextEvent, TimerKey, Update, Widget,
+    WidgetId, WidgetPod, WidgetTag,
 };
 use crate::layout::{AsUnit, Length};
 use crate::testing::{
-    DebugName, ModularWidget, PRIMARY_MOUSE, Record, TestHarness, TestWidgetExt, assert_any,
-    assert_debug_panics,
+    DebugName, ModularWidget, PRIMARY_MOUSE, Record, TestHarness, TestWidgetExt, assert_all,
+    assert_any, assert_debug_panics,
 };
 use crate::theme::test_property_set;
+use crate::util::{Duration, Instant};
 use crate::widgets::{Button, Flex, Label, SizedBox, TextArea};
 
 // TREE
@@ -66,6 +70,163 @@ fn new_widget() {
 }
 
 #[test]
+fn timer_keys_are_local_to_widgets() {
+    const TIMER: TimerKey = TimerKey::new(0);
+    let target_tag = WidgetTag::named("target");
+    let parent_tag = WidgetTag::named("parent");
+    let child = NewWidget::new(SizedBox::empty().record()).with_tag(target_tag);
+    let parent = NewWidget::new(ModularWidget::new_parent(child).record()).with_tag(parent_tag);
+
+    let mut harness = TestHarness::create(test_property_set(), parent);
+    harness.edit_widget(target_tag, |mut widget| {
+        widget.ctx.set_timer(TIMER, Duration::from_millis(10));
+    });
+    harness.edit_widget(parent_tag, |mut widget| {
+        widget.ctx.set_timer(TIMER, Duration::from_millis(20));
+    });
+
+    harness.flush_records_of(target_tag);
+    harness.flush_records_of(parent_tag);
+
+    harness.advance_time(Duration::from_millis(10));
+
+    let records = harness.take_records_of(target_tag);
+    assert_any(records, |record| {
+        matches!(record, Record::Update(Update::TimerFired(TIMER)))
+    });
+
+    let records = harness.take_records_of(parent_tag);
+    assert_all(records, |record| {
+        !matches!(record, Record::Update(Update::TimerFired(_)))
+    });
+
+    harness.advance_time(Duration::from_millis(10));
+    assert_any(harness.take_records_of(parent_tag), |record| {
+        matches!(record, Record::Update(Update::TimerFired(TIMER)))
+    });
+}
+
+#[test]
+fn timer_uses_the_clock_at_the_point_of_request() {
+    let start = Instant::now();
+    let clock = Rc::new(Cell::new(start));
+    let root_clock = Rc::clone(&clock);
+    let mut root = RenderRoot::new_with_clock(
+        SizedBox::empty().prepare(),
+        |_| {},
+        RenderRootOptions {
+            default_properties: Arc::new(test_property_set()),
+            use_system_fonts: false,
+            size_policy: WindowSizePolicy::User,
+            size: (100, 100).into(),
+            scale_factor: 1.0,
+            test_font: None,
+        },
+        move || root_clock.get(),
+    );
+
+    let delay = Duration::from_millis(10);
+    let request_time = start + Duration::from_secs(1);
+    root.edit_main_subwindow(|mut widget| {
+        // Time passes during this callback, before the widget requests its timer.
+        clock.set(request_time);
+        widget.ctx.set_timer(TimerKey::new(0), delay);
+    });
+
+    let deadline = request_time + delay;
+    root.handle_timers();
+    assert_eq!(root.next_timer_deadline(), Some(deadline));
+    clock.set(deadline);
+    root.handle_timers();
+    assert_eq!(root.next_timer_deadline(), None);
+}
+
+#[test]
+fn cancelled_timer_does_not_fire() {
+    const TIMER: TimerKey = TimerKey::new(0);
+    let target_tag = WidgetTag::named("target");
+    let widget = NewWidget::new(SizedBox::empty().record()).with_tag(target_tag);
+
+    let mut harness = TestHarness::create(test_property_set(), widget);
+    harness.edit_widget(target_tag, |mut widget| {
+        widget.ctx.set_timer(TIMER, Duration::from_millis(10));
+    });
+    harness.edit_widget(target_tag, |mut widget| {
+        widget.ctx.cancel_timer(TIMER);
+    });
+    harness.flush_records_of(target_tag);
+
+    harness.advance_time(Duration::from_millis(10));
+
+    let records = harness.take_records_of(target_tag);
+    assert_all(records, |record| {
+        !matches!(record, Record::Update(Update::TimerFired(_)))
+    });
+}
+
+#[test]
+fn due_timer_can_be_cancelled_or_replaced_before_delivery() {
+    const FIRST: TimerKey = TimerKey::new(0);
+    const SECOND: TimerKey = TimerKey::new(1);
+    let delay = Duration::from_millis(10);
+
+    for replace in [false, true] {
+        let tag = WidgetTag::named("target");
+        let widget = ModularWidget::new(()).update_fn(move |_, ctx, _, event| {
+            if let Update::TimerFired(FIRST) = event {
+                assert!(!ctx.has_timer(FIRST));
+                assert!(ctx.has_timer(SECOND));
+                if replace {
+                    ctx.set_timer(SECOND, Duration::ZERO);
+                } else {
+                    ctx.cancel_timer(SECOND);
+                }
+            }
+        });
+        let mut harness = TestHarness::create(
+            test_property_set(),
+            NewWidget::new(widget.record()).with_tag(tag),
+        );
+        harness.edit_widget(tag, |mut widget| {
+            widget.ctx.set_timer(FIRST, delay);
+            widget.ctx.set_timer(SECOND, delay);
+        });
+
+        harness.advance_time(delay);
+        assert_all(harness.take_records_of(tag), |record| {
+            !matches!(record, Record::Update(Update::TimerFired(SECOND)))
+        });
+
+        harness.advance_time(Duration::ZERO);
+        let records = harness.take_records_of(tag);
+        let second_deliveries = records
+            .iter()
+            .filter(|record| matches!(record, Record::Update(Update::TimerFired(SECOND))))
+            .count();
+        assert_eq!(second_deliveries, usize::from(replace));
+    }
+}
+
+#[test]
+fn removing_a_widget_cancels_its_timers() {
+    let tag = WidgetTag::named("target");
+    let child = SizedBox::empty().prepare().with_tag(tag);
+    let mut harness = TestHarness::create(
+        test_property_set(),
+        Flex::column().with_fixed(child).prepare(),
+    );
+    harness.edit_widget(tag, |mut widget| {
+        widget
+            .ctx
+            .set_timer(TimerKey::new(0), Duration::from_secs(10));
+    });
+    assert!(harness.render_root().next_timer_deadline().is_some());
+
+    harness.edit_root_widget(|mut root| Flex::remove(&mut root, 0));
+    assert_eq!(harness.render_root().next_timer_deadline(), None);
+}
+
+#[test]
 fn forget_register_child() {
     let widget = ModularWidget::new_parent(Flex::row().prepare())
         .register_children_fn(|_child, _ctx| {
@@ -104,8 +265,7 @@ fn disabled_widget_gets_no_event() {
     let parent = NewWidget::new(ModularWidget::new_parent(child)).with_tag(parent_tag);
 
     let mut harness = TestHarness::create(test_property_set(), parent);
-    let button_id = harness.get_widget(button_tag).id();
-    harness.focus_on(Some(button_id));
+    harness.focus_on(button_tag);
     harness.flush_records_of(button_tag);
 
     harness.set_disabled(button_tag, true);
@@ -118,7 +278,7 @@ fn disabled_widget_gets_no_event() {
         ]
     );
 
-    harness.mouse_click_on(button_id, None);
+    harness.mouse_click_on(button_tag, None);
     assert_matches!(harness.take_records_of(button_tag)[..], []);
 
     assert_matches!(harness.focused_widget_id(), None);
@@ -179,8 +339,7 @@ fn stashed_widget_loses_focus() {
     let parent = NewWidget::new(ModularWidget::new_parent(child)).with_tag(parent_tag);
 
     let mut harness = TestHarness::create(test_property_set(), parent);
-    let button_id = harness.get_widget(button_tag).id();
-    harness.focus_on(Some(button_id));
+    harness.focus_on(button_tag);
     harness.flush_records_of(button_tag);
 
     harness.edit_widget(parent_tag, |mut widget| {
@@ -334,7 +493,8 @@ fn focus_order() {
     next_focusable_widgets.push(*focusable_widgets.first().unwrap());
 
     for (&id, &next_id) in std::iter::zip(&focusable_widgets, &next_focusable_widgets) {
-        harness.focus_on(Some(id));
+        let tag = harness.make_dyn_tag_for_widget(id);
+        harness.focus_on(tag);
         harness.press_tab_key(false);
         let focused = harness.focused_widget_id();
         assert_eq!(
@@ -356,7 +516,7 @@ fn focus_order() {
         assert_eq!(focused, Some(id));
     }
 
-    harness.focus_on(None);
+    harness.clear_focus();
     harness.press_tab_key(false);
     let focused = harness.focused_widget_id();
     assert_eq!(
@@ -365,7 +525,7 @@ fn focus_order() {
     );
     assert_eq!(focused, focusable_widgets.first().copied());
 
-    harness.focus_on(None);
+    harness.clear_focus();
     harness.press_tab_key(true);
     let focused = harness.focused_widget_id();
     assert_eq!(
@@ -392,14 +552,13 @@ fn disable_focusable() {
     let mut harness = TestHarness::create(test_property_set(), parent);
 
     let button1_id = harness.get_widget(button1_tag).id();
-    let button2_id = harness.get_widget(button2_tag).id();
     let button3_id = harness.get_widget(button3_tag).id();
 
-    harness.focus_on(Some(button2_id));
+    harness.focus_on(button2_tag);
     harness.set_disabled(button2_tag, true);
 
     // We skip button2 and jump from button1 to button3.
-    harness.focus_on(Some(button1_id));
+    harness.focus_on(button1_tag);
     harness.press_tab_key(false);
     assert_eq!(harness.focused_widget_id(), Some(button3_id));
 
@@ -425,17 +584,16 @@ fn stash_focusable() {
     let mut harness = TestHarness::create(test_property_set(), parent);
 
     let button1_id = harness.get_widget(button1_tag).id();
-    let button2_id = harness.get_widget(button2_tag).id();
     let button3_id = harness.get_widget(button3_tag).id();
 
-    harness.focus_on(Some(button2_id));
+    harness.focus_on(button2_tag);
 
     harness.edit_root_widget(|mut parent| {
         parent.ctx.set_stashed(&mut parent.widget.state[1], true);
     });
 
     // We skip button2 and jump from button1 to button3.
-    harness.focus_on(Some(button1_id));
+    harness.focus_on(button1_tag);
     harness.press_tab_key(false);
     assert_eq!(harness.focused_widget_id(), Some(button3_id));
 
@@ -461,17 +619,16 @@ fn remove_focusable() {
     let mut harness = TestHarness::create(test_property_set(), parent);
 
     let button1_id = harness.get_widget(button1_tag).id();
-    let button2_id = harness.get_widget(button2_tag).id();
     let button3_id = harness.get_widget(button3_tag).id();
 
-    harness.focus_on(Some(button2_id));
+    harness.focus_on(button2_tag);
     harness.edit_root_widget(|mut parent| {
         let child = parent.widget.state.remove(1);
         parent.ctx.remove_child(child);
     });
 
     // We go from button1 to button3.
-    harness.focus_on(Some(button1_id));
+    harness.focus_on(button1_tag);
     harness.press_tab_key(false);
     assert_eq!(harness.focused_widget_id(), Some(button3_id));
 
@@ -617,9 +774,8 @@ fn ime_commit() {
     let textbox = NewWidget::new(TextArea::new_editable("")).with_tag(textbox_tag);
 
     let mut harness = TestHarness::create(test_property_set(), textbox);
-    let textbox_id = harness.get_widget(textbox_tag).id();
 
-    harness.focus_on(Some(textbox_id));
+    harness.focus_on(textbox_tag);
 
     harness.process_text_event(TextEvent::Ime(Ime::Commit("New Text".to_string())));
     assert_eq!(harness.get_widget(textbox_tag).text(), "New Text");
@@ -638,9 +794,8 @@ fn ime_removed() {
     let parent = NewWidget::new(SizedBox::new(textbox));
 
     let mut harness = TestHarness::create(test_property_set(), parent);
-    let textbox_id = harness.get_widget(textbox_tag).id();
 
-    harness.focus_on(Some(textbox_id));
+    harness.focus_on(textbox_tag);
 
     harness.edit_root_widget(|mut sized_box| {
         SizedBox::remove_child(&mut sized_box);
@@ -657,9 +812,8 @@ fn ime_start_stop() {
     let parent = NewWidget::new(ModularWidget::new_parent(textbox));
 
     let mut harness = TestHarness::create(test_property_set(), parent);
-    let textbox_id = harness.get_widget(textbox_tag).id();
 
-    harness.focus_on(Some(textbox_id));
+    harness.focus_on(textbox_tag);
 
     assert!(harness.has_ime_session());
 
@@ -697,11 +851,10 @@ fn cursor_icon() {
     let parent = NewWidget::new(Flex::row().with_fixed(label).with_fixed(icon_widget));
 
     let mut harness = TestHarness::create(test_property_set(), parent);
-    let icon_id = harness.get_widget(icon_tag).id();
 
     assert_eq!(harness.cursor_icon(), CursorIcon::Default);
 
-    harness.mouse_move_to(icon_id);
+    harness.mouse_move_to(icon_tag);
     assert_eq!(harness.cursor_icon(), CursorIcon::Crosshair);
 }
 
@@ -714,15 +867,13 @@ fn pointer_capture_affects_pointer_icon() {
     let parent = NewWidget::new(Flex::row().with_fixed(label).with_fixed(icon_widget));
 
     let mut harness = TestHarness::create(test_property_set(), parent);
-    let icon_id = harness.get_widget(icon_tag).id();
-    let label_id = harness.get_widget(label_tag).id();
 
-    harness.mouse_move_to(icon_id);
+    harness.mouse_move_to(icon_tag);
     harness.mouse_button_press(None);
     assert_eq!(harness.cursor_icon(), CursorIcon::Crosshair);
 
     // We keep the Crosshair icon as long as the pointer stays captured.
-    harness.mouse_move_to(label_id);
+    harness.mouse_move_to(label_tag);
     assert_eq!(harness.cursor_icon(), CursorIcon::Crosshair);
 
     harness.mouse_button_release(None);
@@ -736,10 +887,9 @@ fn lose_hovered_on_pointer_leave_or_cancel() {
     let button = NewWidget::new(Button::with_text("button").record()).with_tag(button_tag);
 
     let mut harness = TestHarness::create(test_property_set(), button);
-    let button_id = harness.get_widget(button_tag).id();
 
     // Hover button
-    harness.mouse_move_to(button_id);
+    harness.mouse_move_to(button_tag);
     assert!(harness.get_widget(button_tag).ctx().is_hovered());
 
     // POINTER LEAVE
@@ -754,7 +904,7 @@ fn lose_hovered_on_pointer_leave_or_cancel() {
     });
 
     // Hover button again
-    harness.mouse_move_to(button_id);
+    harness.mouse_move_to(button_tag);
     assert!(harness.get_widget(button_tag).ctx().is_hovered());
 
     // POINTER CANCEL
@@ -784,9 +934,8 @@ fn change_hovered_when_widget_changes() {
             .with_tag(parent_tag);
 
     let mut harness = TestHarness::create(test_property_set(), parent);
-    let child_id = harness.get_widget(child_tag).id();
 
-    harness.mouse_move_to(child_id);
+    harness.mouse_move_to(child_tag);
     assert!(harness.get_widget(child_tag).ctx().is_hovered());
     assert!(!harness.get_widget(parent_tag).ctx().is_hovered());
 
@@ -846,11 +995,10 @@ fn status_flag_update_order() {
     let parent3 = NewWidget::new(make_reporter_parent(parent2, sender3, 3));
 
     let mut harness = TestHarness::create(test_property_set(), parent3);
-    let parent1_id = harness.get_widget(parent1_tag).id();
     // Flush initial events
     let _ = receiver.try_iter().count();
 
-    harness.mouse_move_to(parent1_id);
+    harness.mouse_move_to(parent1_tag);
     let events: Vec<_> = receiver.try_iter().collect();
     assert_eq!(
         events,
@@ -906,7 +1054,7 @@ fn status_flag_update_order() {
     assert!(!harness.get_widget(parent1_tag).ctx().is_hovered());
     assert!(!harness.get_widget(parent1_tag).ctx().has_hovered());
 
-    harness.focus_on(Some(parent1_id));
+    harness.focus_on(parent1_tag);
     let events: Vec<_> = receiver.try_iter().collect();
     assert_eq!(
         events,
@@ -920,7 +1068,7 @@ fn status_flag_update_order() {
     assert!(harness.get_widget(parent1_tag).ctx().is_focus_target());
     assert!(harness.get_widget(parent1_tag).ctx().has_focus_target());
 
-    harness.focus_on(None);
+    harness.clear_focus();
     let events: Vec<_> = receiver.try_iter().collect();
     assert_eq!(
         events,

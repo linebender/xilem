@@ -385,38 +385,38 @@ mod tests {
     use masonry_testing::TestHarnessParams;
 
     use super::*;
-    use crate::core::{StyleProperty, TextEvent};
-    use crate::dpi::PhysicalSize;
+    use crate::core::{StyleProperty, TextEvent, WidgetTag};
+    use crate::dpi::LogicalSize;
     use crate::testing::{TestHarness, assert_render_snapshot};
     use crate::theme::test_property_set;
+    use crate::util::Duration;
     use crate::widgets::TextArea;
 
     const HARNESS_PARAMS: TestHarnessParams = {
         let mut params = TestHarnessParams::DEFAULT;
-        params.window_size = PhysicalSize::new(150, 40);
+        params.window_size = LogicalSize::new(150, 40);
         params.root_padding = 15;
         params
     };
 
     #[test]
     fn text_input_outline() {
+        let text_area_tag = WidgetTag::named("text_area");
         let text_input = NewWidget::new(TextInput::from_text_area(
             TextArea::new_editable("TextInput contents")
                 .with_style(StyleProperty::FontSize(14.0))
-                .prepare(),
+                .prepare()
+                .with_tag(text_area_tag),
         ));
         let mut harness = TestHarness::create_with(test_property_set(), text_input, HARNESS_PARAMS);
 
         assert_render_snapshot!(harness, "text_input_outline");
 
-        let mut text_area_id = None;
         harness.edit_root_widget(|mut text_input| {
-            let mut text_input = TextInput::text_mut(&mut text_input);
-            text_area_id = Some(text_input.ctx.widget_id());
-
-            TextArea::select_text(&mut text_input, "contents");
+            let mut text_area = TextInput::text_mut(&mut text_input);
+            TextArea::select_text(&mut text_area, "contents");
         });
-        harness.focus_on(text_area_id);
+        harness.focus_on(text_area_tag);
 
         assert_render_snapshot!(harness, "text_input_selection");
 
@@ -425,7 +425,7 @@ mod tests {
         assert_render_snapshot!(harness, "text_input_selection_unfocused");
 
         harness.process_text_event(TextEvent::WindowFocusChange(true));
-        harness.animate_ms(500 + 1);
+        harness.advance_time(Duration::from_millis(500));
 
         assert_render_snapshot!(harness, "text_input_cursor_blink");
     }
@@ -449,18 +449,23 @@ mod tests {
     #[test]
     fn placeholder_is_exposed_on_text_area_accessibility_node() {
         let text_input = NewWidget::new(TextInput::new("").with_placeholder("Search"));
+
         let text_area_id = text_input.widget.area_pod().id();
         let placeholder_id = text_input.widget.placeholder.id();
+
         let mut harness = TestHarness::create_with(test_property_set(), text_input, HARNESS_PARAMS);
 
-        let text_input_node = harness.access_node(harness.root_id()).unwrap();
+        let text_area_tag = harness.make_dyn_tag_for_widget(text_area_id);
+        let placeholder_tag = harness.make_dyn_tag_for_widget(placeholder_id);
+
+        let text_input_node = harness.access_node(harness.root_tag()).unwrap();
         assert_eq!(text_input_node.data().placeholder(), None);
         assert_eq!(text_input_node.child_ids().count(), 2);
 
-        let placeholder_node = harness.access_node(placeholder_id).unwrap();
+        let placeholder_node = harness.access_node(placeholder_tag).unwrap();
         assert!(placeholder_node.is_hidden());
 
-        let text_area_node = harness.access_node(text_area_id).unwrap();
+        let text_area_node = harness.access_node(text_area_tag).unwrap();
         assert_eq!(text_area_node.data().placeholder(), Some("Search"));
 
         harness.edit_root_widget(|mut text_input| {
@@ -468,7 +473,7 @@ mod tests {
         });
         let _ = harness.redraw();
 
-        let text_area_node = harness.access_node(text_area_id).unwrap();
+        let text_area_node = harness.access_node(text_area_tag).unwrap();
         assert_eq!(text_area_node.data().placeholder(), Some("Filter"));
     }
 

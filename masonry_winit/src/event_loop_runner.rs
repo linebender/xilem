@@ -9,194 +9,32 @@ use std::sync::{Arc, mpsc};
 use accesskit_winit::Adapter;
 use copypasta::nop_clipboard::NopClipboardContext;
 use copypasta::{ClipboardContext, ClipboardProvider};
-use masonry_core::app::{
-    RenderRoot, RenderRootOptions, RenderRootSignal, VisualLayerKind, WindowSizePolicy,
-};
+use imaging_wgpu::{TextureRenderer, TextureViewTarget};
+use masonry_core::app::{RenderRoot, RenderRootSignal, VisualLayerKind};
 use masonry_core::core::keyboard::{Key, KeyState};
-use masonry_core::core::{
-    DefaultProperties, ErasedAction, NewWidget, TextEvent, Widget, WindowEvent,
-};
-use masonry_core::peniko::Color;
+use masonry_core::core::{DefaultProperties, ErasedAction, TextEvent, WindowEvent};
+use masonry_core::imaging::record::{Scene, replay_transformed};
+use masonry_core::kurbo::{Affine, Rect};
 use masonry_core::util::Instant;
-use masonry_imaging::texture_render::{
-    RenderTarget as ImagingRenderTarget, Renderer as ImagingRenderer,
-};
-use masonry_imaging::{Layer as ImagingLayer, PreparedFrame};
 use tracing::{info, info_span, trace};
-use ui_events_winit::{WindowEventReducer, WindowEventTranslation};
+use ui_events_winit::WindowEventTranslation;
 use winit::application::ApplicationHandler;
 use winit::dpi::PhysicalSize;
 use winit::error::EventLoopError;
-use winit::event::{DeviceEvent as WinitDeviceEvent, DeviceId, WindowEvent as WinitWindowEvent};
-use winit::event_loop::ActiveEventLoop;
-use winit::window::{Window as WindowHandle, WindowAttributes, WindowId as HandleId};
+use winit::event::{
+    DeviceEvent as WinitDeviceEvent, DeviceId, StartCause, WindowEvent as WinitWindowEvent,
+};
+use winit::event_loop::{ActiveEventLoop, ControlFlow, OwnedDisplayHandle};
+use winit::window::{Window as WindowHandle, WindowId as HandleId};
 
 use crate::app::{
     AppDriver, DriverCtx, WgpuContext, WgpuLimits, masonry_resize_direction_to_winit,
     winit_ime_to_masonry,
 };
-use crate::app_driver::WindowId;
-use crate::vello_util::{RenderContext, RenderSurface};
+use crate::vello_util::{DeviceHandle, RenderContext, RenderSurface};
+use crate::window::{NewWindow, Window, WindowId};
 
-/// The custom event type that we inject into winit's [`EventLoop`](winit::event_loop::EventLoop).
-///
-/// This represents the types that can be emitted during the event loop, but aren't emitted
-/// by winit.
-#[derive(Debug)]
-pub enum MasonryUserEvent {
-    /// An accessibility API emitted an event.
-    ///
-    /// This is how [`accesskit_winit`] routes its events to us.
-    AccessKit(HandleId, accesskit_winit::WindowEvent),
-    /// An action was emitted by something other than the widget tree.
-    ///
-    /// Higher-level GUI frameworks may send these to winit from background threads to wake up the event loop.
-    AsyncAction(WindowId, ErasedAction),
-}
-
-impl From<accesskit_winit::Event> for MasonryUserEvent {
-    fn from(event: accesskit_winit::Event) -> Self {
-        Self::AccessKit(event.window_id, event.window_event)
-    }
-}
-
-/// A container for a window yet to be created.
-///
-/// This is stored inside [`MasonryState`] and will be created during the `resumed` event.
-#[derive(Debug)]
-pub struct NewWindow {
-    /// The id is set by the App, and can be created using the [`WindowId::next()`] method.
-    ///
-    /// Once the window is created, it can be accessed using this `id` through the
-    /// [`DriverCtx::window()`] method.
-    pub id: WindowId,
-    /// Window attributes for the winit's [`Window`].
-    ///
-    /// A default attribute can be created using [`Window::default_attributes()`].
-    ///
-    /// [`Window`]: crate::winit::window::Window
-    /// [`Window::default_attributes()`]: crate::winit::window::Window::default_attributes()
-    pub attributes: WindowAttributes,
-    /// The widget which will take up the entire contents of the new window.
-    pub root_widget: NewWidget<dyn Widget>,
-    /// The base color of the window.
-    pub base_color: Color,
-}
-
-impl NewWindow {
-    /// Creates a new window with an automatically assigned [`WindowId`].
-    ///
-    /// See the documentation on the fields of this type for details of the parameters.
-    pub fn new(attributes: WindowAttributes, root_widget: NewWidget<dyn Widget + 'static>) -> Self {
-        Self::new_with_id(WindowId::next(), attributes, root_widget)
-    }
-
-    /// Creates a new window with a custom assigned [`WindowId`].
-    ///
-    /// Use this when you need to specify a unique ID for the window, for example,
-    /// for external tracking or state management.
-    ///
-    /// Every window you create should have a unique id.
-    /// You should never recycle ids from previous windows, even after deleting them.
-    pub fn new_with_id(
-        id: WindowId,
-        attributes: WindowAttributes,
-        root_widget: NewWidget<dyn Widget + 'static>,
-    ) -> Self {
-        Self {
-            id,
-            attributes,
-            root_widget,
-            base_color: Color::BLACK,
-        }
-    }
-
-    /// Sets the base color of the new window.
-    ///
-    /// The base color is the color of the background which all widgets in the window draw on top of.
-    /// Masonry's current default theme assumes that this will be a very dark color for sufficient contrast.
-    /// This is most useful for apps which want to for example support light mode.
-    ///
-    /// Please note that it is not currently supported to modify this once the app is running.
-    /// This is not a fundamental limitation, and is only due to missing api design.
-    pub fn with_base_color(mut self, base_color: Color) -> Self {
-        self.base_color = base_color;
-        self
-    }
-}
-
-/// Per-Window state
-pub struct Window {
-    id: WindowId,
-    pub(crate) handle: Arc<WindowHandle>,
-    pub(crate) accesskit_adapter: Adapter,
-    event_reducer: WindowEventReducer,
-    pub(crate) render_root: RenderRoot,
-    pub(crate) base_color: Color,
-}
-
-impl Window {
-    pub(crate) fn new(
-        window_id: WindowId,
-        handle: Arc<WindowHandle>,
-        accesskit_adapter: Adapter,
-        root_widget: NewWidget<dyn Widget>,
-        signal_sender: Sender<(WindowId, RenderRootSignal)>,
-        default_properties: Arc<DefaultProperties>,
-        base_color: Color,
-        size: PhysicalSize<u32>,
-        scale_factor: f64,
-    ) -> Self {
-        Self {
-            id: window_id,
-            handle,
-            accesskit_adapter,
-            event_reducer: WindowEventReducer::default(),
-            render_root: RenderRoot::new(
-                root_widget,
-                move |signal| {
-                    signal_sender.clone().send((window_id, signal)).unwrap();
-                },
-                RenderRootOptions {
-                    default_properties,
-                    use_system_fonts: true,
-                    size_policy: WindowSizePolicy::User,
-                    size,
-                    scale_factor,
-                    test_font: None,
-                },
-            ),
-            base_color,
-        }
-    }
-
-    /// Access the underlying [Winit window](WindowHandle) of this window.
-    pub fn handle(&self) -> &winit::window::Window {
-        &self.handle
-    }
-
-    /// Access the [`RenderRoot`] of this window.
-    pub fn render_root(&mut self) -> &mut RenderRoot {
-        &mut self.render_root
-    }
-
-    /// Access base color of this window.
-    pub fn base_color(&mut self) -> &mut Color {
-        &mut self.base_color
-    }
-}
-
-impl Debug for Window {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("Window")
-            .field("id", &self.id)
-            .field("handle", &self.handle)
-            .field("event_reducer", &self.event_reducer)
-            .field("render_root", &self.render_root)
-            .field("base_color", &self.base_color)
-            .finish_non_exhaustive()
-    }
-}
+type DynRenderer = Box<dyn TextureRenderer<TextureTarget = TextureViewTarget>>;
 
 /// The state of the Masonry application.
 ///
@@ -209,7 +47,10 @@ pub struct MasonryState {
     /// See [`ApplicationHandler::suspended()`] for details.
     is_suspended: bool,
     render_cx: RenderContext,
-    renderer: ImagingRenderer,
+    device: Option<DeviceHandle>,
+    // TODO - Merge with DeviceHandle?
+    renderer: Option<DynRenderer>,
+    renderer_factory: Box<dyn Fn(DeviceHandle) -> DynRenderer>,
     // TODO: Winit doesn't seem to let us create these proxies from within the loop
     // The reasons for this are unclear
     event_loop_proxy: EventLoopProxy,
@@ -218,7 +59,7 @@ pub struct MasonryState {
 
     window_id_to_handle_id: HashMap<WindowId, HandleId>,
 
-    surfaces: HashMap<HandleId, RenderSurface<'static>>,
+    surfaces: HashMap<HandleId, RenderSurface>,
     windows: HashMap<HandleId, Window>,
     /// On Metal, we need to track the state of resize requests to avoid jitter.
     #[cfg(target_os = "macos")]
@@ -256,11 +97,34 @@ pub type EventLoopBuilder = winit::event_loop::EventLoopBuilder<MasonryUserEvent
 /// A proxy used to send events to the event loop
 pub type EventLoopProxy = winit::event_loop::EventLoopProxy<MasonryUserEvent>;
 
+/// The custom event type that we inject into winit's [`EventLoop`](winit::event_loop::EventLoop).
+///
+/// This represents the types that can be emitted during the event loop, but aren't emitted
+/// by winit.
+#[derive(Debug)]
+pub enum MasonryUserEvent {
+    /// An accessibility API emitted an event.
+    ///
+    /// This is how [`accesskit_winit`] routes its events to us.
+    AccessKit(HandleId, accesskit_winit::WindowEvent),
+    /// An action was emitted by something other than the widget tree.
+    ///
+    /// Higher-level GUI frameworks may send these to winit from background threads to wake up the event loop.
+    AsyncAction(WindowId, ErasedAction),
+}
+
+impl From<accesskit_winit::Event> for MasonryUserEvent {
+    fn from(event: accesskit_winit::Event) -> Self {
+        Self::AccessKit(event.window_id, event.window_event)
+    }
+}
+
 // --- MARK: RUN
 
 /// Runs the app to completion.
 ///
 /// This is usually one of the last functions called in your main function.
+#[cfg(feature = "imaging_vello")]
 pub fn run(
     new_windows: Vec<NewWindow>,
     app_driver: impl AppDriver + 'static,
@@ -268,15 +132,23 @@ pub fn run(
 ) -> Result<(), EventLoopError> {
     let event_loop = EventLoop::with_user_event().build()?;
 
-    run_with(event_loop, new_windows, app_driver, default_properties)
+    run_with::<imaging_vello::VelloRenderer, _>(
+        event_loop,
+        new_windows,
+        app_driver,
+        default_properties,
+    )
 }
 
 /// Runs the app with the provided event loop to completion.
-pub fn run_with(
+pub fn run_with<
+    Renderer: TextureRenderer<TextureTarget = TextureViewTarget> + 'static,
+    Driver: AppDriver + 'static,
+>(
     // This is passed in mostly to allow configuring the Android app
     event_loop: EventLoop,
     new_windows: Vec<NewWindow>,
-    app_driver: impl AppDriver + 'static,
+    app_driver: Driver,
     default_properties: DefaultProperties,
 ) -> Result<(), EventLoopError> {
     // If no tracing subscriber has been set before, we set our own. If one has
@@ -286,8 +158,9 @@ pub fn run_with(
     let _ = masonry_core::app::try_init_tracing();
 
     let mut main_state = MainState {
-        masonry_state: MasonryState::new(
+        masonry_state: MasonryState::new::<Renderer>(
             event_loop.create_proxy(),
+            event_loop.owned_display_handle(),
             new_windows,
             default_properties,
         ),
@@ -340,16 +213,15 @@ impl ApplicationHandler<MasonryUserEvent> for MainState {
             .handle_user_event(event_loop, event, self.app_driver.as_mut());
     }
 
-    // The following have empty handlers, but adding this here for future proofing. E.g., memory
-    // warning is very likely to be handled for mobile and we in particular want to make sure
-    // external event loops can let masonry handle these callbacks.
-
     fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
         self.masonry_state.handle_about_to_wait(event_loop);
+        let wakeup = self.masonry_state.next_timer_wakeup();
+        event_loop.set_control_flow(wakeup.map_or(ControlFlow::Wait, ControlFlow::WaitUntil));
     }
 
-    fn new_events(&mut self, event_loop: &ActiveEventLoop, cause: winit::event::StartCause) {
-        self.masonry_state.handle_new_events(event_loop, cause);
+    fn new_events(&mut self, event_loop: &ActiveEventLoop, cause: StartCause) {
+        self.masonry_state
+            .handle_new_events(event_loop, cause, self.app_driver.as_mut());
     }
 
     fn exiting(&mut self, event_loop: &ActiveEventLoop) {
@@ -365,7 +237,6 @@ impl Debug for MasonryState {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("MasonryState")
             .field("is_suspended", &self.is_suspended)
-            .field("renderer", &self.renderer)
             .field("event_loop_proxy", &self.event_loop_proxy)
             .field("window_id_to_handle_id", &self.window_id_to_handle_id)
             .field("surfaces", &self.surfaces)
@@ -381,23 +252,28 @@ impl Debug for MasonryState {
     }
 }
 
+// --- MARK: MASONRY_STATE
+
+// Note: All ApplicationHandler::foobar() trait methods should have an
+// equivalent MasonryState::handle_foobar() method.
+
 impl MasonryState {
     /// Creates the Masonry application's composition root.
     ///
     /// - `event_loop_proxy`: a queue provided by [`EventLoop::create_proxy`](winit::event_loop::EventLoop::create_proxy) to send custom events (mostly accessibility) to your event loop.
+    /// - `display`: the display of your event loop, provided by [`EventLoop::owned_display_handle`](winit::event_loop::EventLoop::owned_display_handle).
     /// - `new_windows`: the initial list of windows.
     /// - `default_properties`: the default properties for all the widgets of the app.
-    pub fn new(
+    pub fn new<Renderer: TextureRenderer<TextureTarget = TextureViewTarget> + 'static>(
         event_loop_proxy: EventLoopProxy,
+        display: OwnedDisplayHandle,
         new_windows: Vec<NewWindow>,
         default_properties: DefaultProperties,
     ) -> Self {
-        tracing::debug!(
-            backend = ImagingRenderer::BACKEND_NAME,
-            "selected Masonry Winit render backend"
-        );
+        // TODO - Include TextureRender typename in trace.
+        tracing::debug!("Selected Masonry Winit render backend");
 
-        let render_cx = RenderContext::new();
+        let render_cx = RenderContext::new(display);
 
         let (signal_sender, signal_receiver) = mpsc::channel::<(WindowId, RenderRootSignal)>();
 
@@ -411,10 +287,17 @@ impl MasonryState {
             clipboard_cx.unwrap()
         };
 
+        let renderer_factory = |handle: DeviceHandle| -> DynRenderer {
+            Box::new(Renderer::create(handle.adapter, handle.device, handle.queue).unwrap())
+        };
+        let renderer_factory = Box::new(renderer_factory);
+
         Self {
             is_suspended: true,
             render_cx,
-            renderer: ImagingRenderer::new(),
+            device: None,
+            renderer: None,
+            renderer_factory,
             event_loop_proxy,
             #[cfg(feature = "tracy")]
             frame: None,
@@ -452,7 +335,11 @@ impl MasonryState {
         features: wgpu::Features,
         limits: WgpuLimits,
     ) -> bool {
-        self.render_cx.set_wgpu_device_options(features, limits)
+        if self.device.is_some() {
+            return false;
+        }
+        self.render_cx.set_wgpu_device_options(features, limits);
+        true
     }
 
     /// Add extra WGPU features to request when creating the device.
@@ -463,7 +350,11 @@ impl MasonryState {
     /// This method will return `false` if it was called too late and a device had already been
     /// created.
     pub fn add_wgpu_features(&mut self, features: wgpu::Features) -> bool {
-        self.render_cx.add_wgpu_features(features)
+        if self.device.is_some() {
+            return false;
+        }
+        self.render_cx.add_wgpu_features(features);
+        true
     }
 
     /// Configure the WGPU limits strategy used when requesting the device.
@@ -474,7 +365,11 @@ impl MasonryState {
     /// This method will return `false` if it was called too late and a device had already been
     /// created.
     pub fn set_wgpu_limits(&mut self, limits: WgpuLimits) -> bool {
-        self.render_cx.set_wgpu_limits(limits)
+        if self.device.is_some() {
+            return false;
+        }
+        self.render_cx.set_wgpu_limits(limits);
+        true
     }
 
     // --- MARK: RESUMED
@@ -495,12 +390,22 @@ impl MasonryState {
             for new_window in std::mem::take(&mut self.new_windows) {
                 self.create_window(event_loop, new_window);
             }
+
             // TODO: This is wrong in the case where the driver tries to create a window whilst suspended
             // The on_start would be called twice.
             app_driver.on_start(self);
+
+            // If we have at least one window and we haven't initialized
+            // our GPU handles, we initialize them now.
+            if let Some((_, window)) = self.windows.iter().next()
+                && self.device.is_none()
+            {
+                let handle = window.handle.clone();
+                self.init_device(handle, app_driver);
+            }
         }
 
-        self.handle_signals(event_loop, app_driver);
+        self.process_signals(event_loop, app_driver);
     }
 
     // --- MARK: SUSPENDED
@@ -517,6 +422,23 @@ impl MasonryState {
         // All surfaces needs to be cleared when suspended.
         // They will be recreated when resumed.
         self.surfaces.clear();
+    }
+
+    fn init_device(&mut self, window_handle: Arc<WindowHandle>, app_driver: &mut dyn AppDriver) {
+        assert!(self.device.is_none(), "device already initialized");
+
+        let device_handle = init_device(&mut self.render_cx, window_handle);
+
+        let wgpu = WgpuContext {
+            instance: &self.render_cx.instance,
+            adapter: &device_handle.adapter,
+            device: &device_handle.device,
+            queue: &device_handle.queue,
+        };
+        app_driver.on_wgpu_ready(&wgpu);
+
+        self.renderer = Some((self.renderer_factory)(device_handle.clone()));
+        self.device = Some(device_handle);
     }
 
     pub(crate) fn create_window(&mut self, event_loop: &ActiveEventLoop, new_window: NewWindow) {
@@ -600,8 +522,36 @@ impl MasonryState {
         window.handle.set_ime_allowed(false);
     }
 
+    /// Returns the earliest wakeup needed by a pending widget timer.
+    ///
+    /// Hosts with their own event loop can combine this with their other wakeup
+    /// deadlines when choosing control flow in `about_to_wait`.
+    pub fn next_timer_wakeup(&self) -> Option<Instant> {
+        self.windows
+            .values()
+            .filter_map(|window| window.render_root.next_timer_deadline())
+            .min()
+    }
+
+    fn drain_due_timers(&mut self, event_loop: &ActiveEventLoop, app_driver: &mut dyn AppDriver) {
+        for window in self.windows.values_mut() {
+            window.render_root.handle_timers();
+        }
+
+        self.process_signals(event_loop, app_driver);
+    }
+
     // --- MARK: REDRAW
-    fn redraw(&mut self, handle_id: HandleId, app_driver: &mut dyn AppDriver) {
+    fn redraw_window(&mut self, handle_id: HandleId) {
+        let Some(device) = self.device.as_ref() else {
+            tracing::error!("Called MasonryState::redraw before initializing device");
+            return;
+        };
+        let Some(renderer) = self.renderer.as_mut() else {
+            tracing::error!("Called MasonryState::redraw before initializing renderer");
+            return;
+        };
+
         let _span = info_span!("redraw");
 
         let window = self.windows.get_mut(&handle_id).unwrap();
@@ -616,34 +566,20 @@ impl MasonryState {
         let surface = if let Some(surface) = self.surfaces.get_mut(&handle_id) {
             #[cfg(target_os = "macos")]
             if self.resized_window == Some(handle_id) {
-                self.render_cx.on_window_resize_state_change(surface, true);
+                self.render_cx
+                    .on_window_resize_state_change(device, surface, true);
             }
 
             // The window might have been resized, make sure the surface dimensions match.
             if surface.config.width != size.width || surface.config.height != size.height {
                 self.render_cx
-                    .resize_surface(surface, size.width, size.height);
+                    .resize_surface(device, surface, size.width, size.height);
             }
             surface
         } else {
-            let devices_before = self.render_cx.devices.len();
-            let surface = create_surface(&mut self.render_cx, window.handle.clone(), size);
-            let dev_id = surface.dev_id;
+            let surface = create_surface(&mut self.render_cx, device, window.handle.clone(), size);
             self.surfaces.insert(handle_id, surface);
-            let surface = self.surfaces.get_mut(&handle_id).unwrap();
-
-            if self.render_cx.devices.len() != devices_before {
-                let device_handle = &self.render_cx.devices[dev_id];
-                let wgpu = WgpuContext {
-                    instance: &self.render_cx.instance,
-                    adapter: &device_handle.adapter,
-                    device: &device_handle.device,
-                    queue: &device_handle.queue,
-                };
-                app_driver.on_wgpu_ready(&wgpu);
-            }
-
-            surface
+            self.surfaces.get_mut(&handle_id).unwrap()
         };
 
         let now = Instant::now();
@@ -665,7 +601,8 @@ impl MasonryState {
 
         #[cfg(target_os = "macos")]
         if self.resized_window == Some(handle_id) {
-            self.render_cx.on_window_resize_state_change(surface, true);
+            self.render_cx
+                .on_window_resize_state_change(device, surface, true);
         }
 
         let (visual_layers, tree_update) = window.render_root.redraw();
@@ -675,10 +612,7 @@ impl MasonryState {
                 let VisualLayerKind::Scene(scene) = &layer.kind else {
                     unreachable!("overlay_layers only returns scene layers");
                 };
-                ImagingLayer {
-                    scene,
-                    transform: layer.transform,
-                }
+                (scene, layer.transform)
             })
             .collect();
         let size = window.render_root.size();
@@ -688,15 +622,32 @@ impl MasonryState {
         let VisualLayerKind::Scene(root_scene) = &root_layer.kind else {
             unreachable!("root_layer always returns a scene layer");
         };
-        let frame = PreparedFrame::new(
+
+        let mut composed = Scene::new();
+        {
+            let mut painter = imaging::Painter::new(&mut composed);
+            painter.fill_rect(
+                Rect::new(0.0, 0.0, f64::from(size.width), f64::from(size.height)),
+                window.base_color,
+            );
+
+            let scale = Affine::scale(window.handle.scale_factor());
+            replay_transformed(root_scene, &mut composed, scale);
+            for (scene, transform) in &overlays {
+                replay_transformed(scene, &mut composed, scale * *transform);
+            }
+        }
+
+        Self::render(
+            device,
+            surface,
+            window,
+            composed,
+            &self.render_cx,
+            renderer,
             size.width,
             size.height,
-            window.handle.scale_factor(),
-            window.base_color,
-            root_scene,
-            &overlays,
         );
-        Self::render(surface, window, frame, &self.render_cx, &mut self.renderer);
         #[cfg(feature = "tracy")]
         drop(self.frame.take());
         if let Some(tree_update) = tree_update {
@@ -706,76 +657,81 @@ impl MasonryState {
 
     // --- MARK: RENDER
     fn render(
-        surface: &mut RenderSurface<'_>,
+        device_handle: &DeviceHandle,
+        surface: &mut RenderSurface,
         window: &mut Window,
-        frame: PreparedFrame<'_>,
+        scene: Scene,
         render_cx: &RenderContext,
-        renderer: &mut ImagingRenderer,
+        renderer: &mut DynRenderer,
+        width: u32,
+        height: u32,
     ) {
-        let dev_id = surface.dev_id;
-        let device = &render_cx.devices[dev_id].device;
-        let queue = &render_cx.devices[dev_id].queue;
-        let Some(surface_texture) = Self::acquire_surface_texture(surface, window, render_cx)
+        let device = &device_handle.device;
+        let queue = &device_handle.queue;
+        let Some(surface_texture) =
+            Self::acquire_surface_texture(surface, window, render_cx, device_handle)
         else {
             return;
         };
+        let target = TextureViewTarget::new(&surface.target_view, width, height);
 
-        let _render_span = tracing::info_span!(
-            "Rendering Masonry window",
-            backend = ImagingRenderer::BACKEND_NAME
-        )
-        .entered();
-        if let Err(err) = renderer.render_to_texture(
-            ImagingRenderTarget {
-                adapter: &render_cx.devices[dev_id].adapter,
-                device,
-                queue,
-                texture: &surface.target_texture,
-                view: &surface.target_view,
-            },
-            frame,
-        ) {
-            tracing::error!(
-                backend = ImagingRenderer::BACKEND_NAME,
-                "Couldn't render Masonry content into target texture: {err}"
-            );
+        let _render_span = tracing::info_span!("Rendering Masonry window").entered();
+        let mut scene = scene;
+        if let Err(err) = renderer.render_source_into_texture(&mut scene, target) {
+            tracing::error!("Couldn't render Masonry content into target texture: {err}");
             return;
         }
         Self::present_surface(surface, surface_texture, &window.handle, device, queue);
     }
 
     fn acquire_surface_texture(
-        surface: &mut RenderSurface<'_>,
+        surface: &mut RenderSurface,
         window: &Window,
         render_cx: &RenderContext,
+        device_handle: &DeviceHandle,
     ) -> Option<wgpu::SurfaceTexture> {
-        match surface.surface.get_current_texture() {
-            Ok(texture) => Some(texture),
-            Err(wgpu::SurfaceError::Outdated) => {
-                let size = window.handle.inner_size();
-                render_cx.resize_surface(surface, size.width, size.height);
+        use wgpu::CurrentSurfaceTexture;
 
-                match surface.surface.get_current_texture() {
-                    Ok(texture) => Some(texture),
-                    Err(err) => {
-                        // This is a common occurrence on X11 and Xwayland with NVIDIA drivers
-                        // when opening and resizing the window.
-                        tracing::error!(
-                            "Couldn't get swap chain texture after configuring. Cause: '{err}'"
-                        );
-                        None
-                    }
+        let mut reconfigured = false;
+        loop {
+            match surface.surface.get_current_texture() {
+                // TODO: in case of `Suboptimal`, wgpu recommends reconfiguring the surface. We
+                // could consider adding a `RenderSurface::needs_reconfigure` flag, set it in
+                // case of `Suboptimal`, and reconfigure before the next acquire.
+                CurrentSurfaceTexture::Success(texture)
+                | CurrentSurfaceTexture::Suboptimal(texture) => return Some(texture),
+                CurrentSurfaceTexture::Outdated if !reconfigured => {
+                    let size = window.handle.inner_size();
+                    render_cx.resize_surface(device_handle, surface, size.width, size.height);
+                    reconfigured = true;
                 }
-            }
-            Err(err) => {
-                tracing::error!("Couldn't get swap chain texture, operation unrecoverable: {err}");
-                None
+                // wgpu recommends skipping the frame in these cases.
+                reason @ (CurrentSurfaceTexture::Timeout | CurrentSurfaceTexture::Occluded) => {
+                    tracing::debug!(
+                        "Skipping frame, swap chain texture not available: '{reason:?}'"
+                    );
+                    return None;
+                }
+                other if reconfigured => {
+                    // This is a common occurrence on X11 and Xwayland with NVIDIA drivers
+                    // when opening and resizing the window.
+                    tracing::error!(
+                        "Couldn't get swap chain texture after configuring. Cause: '{other:?}'"
+                    );
+                    return None;
+                }
+                other => {
+                    tracing::error!(
+                        "Couldn't get swap chain texture, operation unrecoverable: {other:?}"
+                    );
+                    return None;
+                }
             }
         }
     }
 
     fn present_surface(
-        surface: &RenderSurface<'_>,
+        surface: &RenderSurface,
         surface_texture: wgpu::SurfaceTexture,
         window: &WindowHandle,
         device: &wgpu::Device,
@@ -795,7 +751,7 @@ impl MasonryState {
         );
         queue.submit([encoder.finish()]);
         window.pre_present_notify();
-        surface_texture.present();
+        queue.present(surface_texture);
         {
             let _render_poll_span =
                 tracing::info_span!("Waiting for GPU to finish rendering").entered();
@@ -826,6 +782,12 @@ impl MasonryState {
                 "Got window event for unknown window {:?}",
                 handle_id
             );
+            return;
+        };
+
+        #[allow(unused_variables, reason = "Used in MacOS only")]
+        let Some(device) = self.device.as_ref() else {
+            tracing::error!("Called MasonryState::handle_window_event before initializing device");
             return;
         };
 
@@ -894,7 +856,8 @@ impl MasonryState {
                     .take()
                     .and_then(|id| self.surfaces.get_mut(&id))
                 {
-                    self.render_cx.on_window_resize_state_change(surface, false);
+                    self.render_cx
+                        .on_window_resize_state_change(device, surface, false);
                 }
             }
         }
@@ -906,7 +869,7 @@ impl MasonryState {
                     .handle_window_event(WindowEvent::Rescale(scale_factor));
             }
             WinitWindowEvent::RedrawRequested => {
-                self.redraw(handle_id, app_driver);
+                self.redraw_window(handle_id);
             }
             WinitWindowEvent::CloseRequested => {
                 app_driver.on_close_requested(window.id, &mut DriverCtx::new(self, event_loop));
@@ -916,7 +879,8 @@ impl MasonryState {
                 {
                     self.resized_window = Some(handle_id);
                     if let Some(surface) = self.surfaces.get_mut(&handle_id) {
-                        self.render_cx.on_window_resize_state_change(surface, true);
+                        self.render_cx
+                            .on_window_resize_state_change(device, surface, true);
                     }
                 }
 
@@ -936,7 +900,7 @@ impl MasonryState {
             _ => (),
         }
 
-        self.handle_signals(event_loop, app_driver);
+        self.process_signals(event_loop, app_driver);
         if self.exit {
             event_loop.exit();
         }
@@ -1006,15 +970,25 @@ impl MasonryState {
             }
         }
 
-        self.handle_signals(event_loop, app_driver);
+        self.process_signals(event_loop, app_driver);
     }
 
-    // --- MARK: EMPTY WINIT HANDLERS
+    // --- MARK: OTHER WINIT HANDLERS
     /// Delegate method for [`ApplicationHandler::about_to_wait()`].
+    ///
+    /// Hosts can use [`Self::next_timer_wakeup`] to include widget timers in their
+    /// event loop's wakeup policy.
     pub fn handle_about_to_wait(&mut self, _: &ActiveEventLoop) {}
 
     /// Delegate method for [`ApplicationHandler::new_events()`].
-    pub fn handle_new_events(&mut self, _: &ActiveEventLoop, _: winit::event::StartCause) {}
+    pub fn handle_new_events(
+        &mut self,
+        event_loop: &ActiveEventLoop,
+        _: StartCause,
+        app_driver: &mut dyn AppDriver,
+    ) {
+        self.drain_due_timers(event_loop, app_driver);
+    }
 
     /// Delegate method for [`ApplicationHandler::exiting()`].
     pub fn handle_exiting(&mut self, _: &ActiveEventLoop) {}
@@ -1023,7 +997,7 @@ impl MasonryState {
     pub fn handle_memory_warning(&mut self, _: &ActiveEventLoop) {}
 
     // --- MARK: SIGNALS
-    fn handle_signals(&mut self, event_loop: &ActiveEventLoop, app_driver: &mut dyn AppDriver) {
+    fn process_signals(&mut self, event_loop: &ActiveEventLoop, app_driver: &mut dyn AppDriver) {
         if self.is_suspended {
             tracing::warn!("Tried to handle a signal whilst suspended");
             return;
@@ -1070,6 +1044,13 @@ impl MasonryState {
                 }
                 RenderRootSignal::ClipboardStore(text) => {
                     self.clipboard_cx.set_contents(text).unwrap();
+                }
+                RenderRootSignal::UnhandledTextEvent(text_event) => {
+                    app_driver.on_root_text_event(
+                        window_id,
+                        &mut DriverCtx::new(self, event_loop),
+                        text_event,
+                    );
                 }
                 RenderRootSignal::RequestRedraw => {
                     need_redraw.insert(*handle_id);
@@ -1124,12 +1105,14 @@ impl MasonryState {
                     };
                     info!("Widget selected in inspector: {widget_id} - {display_name}");
                 }
-                RenderRootSignal::NewLayer(_type, root, pos) => {
-                    window.render_root.add_layer(root, pos);
+                RenderRootSignal::NewSubwindow(id, _type, root, pos) => {
+                    window.render_root.add_subwindow(id, root, pos);
                 }
-                RenderRootSignal::RemoveLayer(root_id) => window.render_root.remove_layer(root_id),
-                RenderRootSignal::RepositionLayer(root_id, new_pos) => {
-                    window.render_root.reposition_layer(root_id, new_pos);
+                RenderRootSignal::RemoveSubwindow(id) => {
+                    window.render_root.remove_subwindow(id);
+                }
+                RenderRootSignal::RepositionSubwindow(id, new_pos) => {
+                    window.render_root.reposition_subwindow(id, new_pos);
                 }
             }
         }
@@ -1137,7 +1120,7 @@ impl MasonryState {
         // If an app creates a visible window, we firstly create it as invisible
         // and then render the first frame before making it visible to avoid flashing.
         for handle_id in std::mem::take(&mut self.need_first_frame) {
-            self.redraw(handle_id, app_driver);
+            self.redraw_window(handle_id);
             let window = self.windows.get_mut(&handle_id).unwrap();
             window.handle.set_visible(true);
         }
@@ -1150,7 +1133,7 @@ impl MasonryState {
         }
     }
 
-    fn handle_id(&self, window_id: WindowId) -> HandleId {
+    fn get_handle_id(&self, window_id: WindowId) -> HandleId {
         *self
             .window_id_to_handle_id
             .get(&window_id)
@@ -1158,7 +1141,7 @@ impl MasonryState {
     }
 
     pub(crate) fn window_mut(&mut self, window_id: WindowId) -> &mut Window {
-        let handle_id = self.handle_id(window_id);
+        let handle_id = self.get_handle_id(window_id);
         self.windows.get_mut(&handle_id).unwrap()
     }
 
@@ -1185,23 +1168,43 @@ impl MasonryState {
     /// Sets how frames are presented to the user.
     ///
     /// This affects what users commonly know as "VSync".
+    ///
+    /// # Panics
+    ///
+    /// If the WGPU device hasn't been initialized yet.
     pub fn set_present_mode(&mut self, window_id: WindowId, present_mode: wgpu::PresentMode) {
-        let handle_id = self.handle_id(window_id);
+        let Some(device) = self.device.as_ref() else {
+            tracing::error!("Called MasonryState::set_present_mode before initializing device");
+            return;
+        };
+
+        let handle_id = self.get_handle_id(window_id);
         let surface = self.surfaces.get_mut(&handle_id).unwrap();
-        self.render_cx.set_present_mode(surface, present_mode);
+        self.render_cx
+            .set_present_mode(device, surface, present_mode);
     }
+}
+
+fn init_device(render_cx: &mut RenderContext, handle: Arc<WindowHandle>) -> DeviceHandle {
+    pollster::block_on(
+        // Create device using the window's backing surface
+        render_cx.create_device(handle),
+    )
+    .unwrap()
 }
 
 fn create_surface(
     render_cx: &mut RenderContext,
+    device_handle: &DeviceHandle,
     handle: Arc<WindowHandle>,
     size: PhysicalSize<u32>,
-) -> RenderSurface<'static> {
+) -> RenderSurface {
     assert!(
         size.width != 0 && size.height != 0,
         "cannot create a surface with a width or height of zero"
     );
     pollster::block_on(render_cx.create_surface(
+        device_handle,
         handle,
         size.width,
         size.height,

@@ -97,7 +97,7 @@ fn run_targeted_update_pass(
     }
 }
 
-fn run_single_update_pass(
+pub(crate) fn run_single_update_pass(
     root: &mut RenderRoot,
     target: Option<WidgetId>,
     mut pass_fn: impl FnMut(&mut dyn Widget, &mut UpdateCtx<'_>, &mut PropertiesMut<'_>),
@@ -189,6 +189,7 @@ fn update_widget_tree(
             trace!("{} received Update::WidgetAdded", widget.short_type_name());
         }
         state.accepts_pointer_interaction = widget.accepts_pointer_interaction();
+        state.accepts_tooltips = widget.accepts_tooltips();
         state.propagates_pointer_interaction = widget.propagates_pointer_interaction();
         state.accepts_focus = widget.accepts_focus();
         state.accepts_text_input = widget.accepts_text_input();
@@ -274,14 +275,14 @@ pub(crate) fn run_update_widget_tree_pass(root: &mut RenderRoot) {
     let _span = info_span!("update_new_widgets").entered();
 
     // INIT TREE
-    if root.layer_stack.incomplete() {
+    if root.subwindow_stack.incomplete() {
         let mut ctx = RegisterCtx {
             global_state: &mut root.global_state,
             children: root.widget_arena.nodes.roots_mut(),
             #[cfg(debug_assertions)]
             registered_ids: Vec::new(),
         };
-        ctx.register_child(&mut root.layer_stack);
+        ctx.register_child(&mut root.subwindow_stack);
     }
 
     let root_node = root.widget_arena.get_node_mut(root.root_id());
@@ -1077,6 +1078,14 @@ pub(crate) fn run_update_pointer_pass(root: &mut RenderRoot) {
             ctx.widget_state.needs_update_props = true;
             widget.update(ctx, props, &Update::HoveredChanged(true));
         });
+
+        // If the previously hovered widget is no longer under our pointer,
+        // we cancel its tooltip.
+        if let Some(id) = root.global_state.tooltip_timer_id {
+            root.global_state.tooltip_timer_id = None;
+            root.global_state.timers.cancel(id);
+        }
+        root.global_state.tooltip_already_fired = false;
     }
 
     // -- UPDATE CURSOR ICON --

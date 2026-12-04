@@ -32,13 +32,14 @@ use crate::{Pod, ViewCtx, WidgetView};
 ///     ))
 /// }
 /// ```
-pub fn zstack<State: 'static, Action, Seq: ZStackSequence<State, Action>>(
+pub fn zstack<State: 'static, Action: 'static, Seq: ZStackSequence<State, Action>>(
     sequence: Seq,
 ) -> ZStack<Seq> {
     ZStack {
         sequence,
         alignment: UnitPoint::CENTER,
     }
+    .check_impl_widget_view()
 }
 
 /// A view container that lays the child widgets on top of each other.
@@ -151,7 +152,7 @@ where
 // --- MARK: ZStackExt
 
 /// A trait that extends a [`WidgetView`] with methods to provide parameters for a parent [`ZStack`].
-pub trait ZStackExt<State: 'static, Action>: WidgetView<State, Action> {
+pub trait ZStackExt<State: 'static, Action: 'static>: WidgetView<State, Action> {
     /// Applies [`ChildAlignment`] to this view.
     /// This allows the view to override the default alignment of the parent [`ZStack`].
     /// This can only be used on views that are direct children of a [`ZStack`].
@@ -165,7 +166,7 @@ pub trait ZStackExt<State: 'static, Action>: WidgetView<State, Action> {
     }
 }
 
-impl<State: 'static, Action, V: WidgetView<State, Action>> ZStackExt<State, Action> for V {}
+impl<State: 'static, Action: 'static, V: WidgetView<State, Action>> ZStackExt<State, Action> for V {}
 
 /// A wrapper around a [`WidgetView`], with a specified [`ChildAlignment`].
 /// This struct is most often constructed indirectly using [`ZStackExt::alignment`].
@@ -319,13 +320,13 @@ impl<W: Widget + FromDynWidget + ?Sized> SuperElement<Pod<W>, ViewCtx> for ZStac
 
 /// A trait implementing `ViewSequence` for `ZStackElement`.
 pub trait ZStackSequence<State: 'static, Action = ()>:
-    ViewSequence<State, Action, ViewCtx, ZStackElement>
+    ViewSequence<State, Action, ViewCtx, ZStackElement> + Send + Sync
 {
 }
 
 impl<Seq, State, Action> ZStackSequence<State, Action> for Seq
 where
-    Seq: ViewSequence<State, Action, ViewCtx, ZStackElement>,
+    Seq: ViewSequence<State, Action, ViewCtx, ZStackElement> + Send + Sync,
     State: 'static,
 {
 }
@@ -356,8 +357,9 @@ impl ElementSplice<ZStackElement> for ZStackSplice<'_, '_> {
     fn with_scratch<R>(&mut self, f: impl FnOnce(&mut AppendVec<ZStackElement>) -> R) -> R {
         let ret = f(self.scratch);
         for element in self.scratch.drain() {
-            widgets::ZStack::add(
+            widgets::ZStack::insert(
                 &mut self.element,
+                self.idx,
                 element.widget.new_widget,
                 element.alignment,
             );
@@ -367,8 +369,9 @@ impl ElementSplice<ZStackElement> for ZStackSplice<'_, '_> {
     }
 
     fn insert(&mut self, element: ZStackElement) {
-        widgets::ZStack::add(
+        widgets::ZStack::insert(
             &mut self.element,
+            self.idx,
             element.widget.new_widget,
             element.alignment,
         );

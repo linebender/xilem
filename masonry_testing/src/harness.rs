@@ -18,11 +18,13 @@
 //!
 //! When adding features to `TestHarness`, we should always strive to give them such a high-level API.
 
+use std::cell::Cell;
 use std::collections::VecDeque;
 use std::fs::File;
 use std::io::{BufReader, Cursor};
 use std::marker::PhantomData;
 use std::path::PathBuf;
+use std::rc::Rc;
 use std::sync::{Arc, mpsc};
 use std::time::UNIX_EPOCH;
 
@@ -33,7 +35,9 @@ use masonry_core::imaging::{ImageRenderer as _, Painter};
 use oxipng::{Options, optimize_from_memory};
 use tracing::debug;
 
-use masonry_core::accesskit::{Action, ActionRequest, Node, Role, Tree, TreeId, TreeUpdate};
+use masonry_core::accesskit::{
+    Action, ActionRequest, Node, NodeId, Role, TreeId, TreeInfo, TreeUpdate,
+};
 use masonry_core::anymore::AnyDebug;
 use masonry_core::app::{
     RenderRoot, RenderRootOptions, RenderRootSignal, VisualLayerKind, VisualLayerPlan,
@@ -49,7 +53,7 @@ use masonry_core::core::{
 use masonry_core::dpi::{LogicalPosition, LogicalSize, PhysicalSize};
 use masonry_core::kurbo::{Affine, Point, Rect, Vec2};
 use masonry_core::peniko::{Blob, Color};
-use masonry_core::util::Duration;
+use masonry_core::util::{Duration, Instant};
 
 use crate::screenshots::get_image_diff;
 use crate::{Record, Recorder};
@@ -86,7 +90,7 @@ pub const PRIMARY_MOUSE: PointerInfo = PointerInfo {
 /// - Check that the state of the widget graph matches what you expect.
 ///
 /// You can do that last part in a few different ways.
-/// You can get a [`WidgetRef`] to a specific widget through methods like [`try_get_widget`](Self::try_get_widget).
+/// You can get a [`WidgetRef`] to a specific widget through methods like [`get_widget`](Self::get_widget).
 /// [`WidgetRef`] implements `Debug`, so you can check the state of an entire tree with something like the [`insta`] crate.
 ///
 /// You can also render the widget tree directly with the [`render`](Self::render) method.
@@ -97,7 +101,7 @@ pub const PRIMARY_MOUSE: PointerInfo = PointerInfo {
 ///
 /// `TestHarness` tries to act like the normal masonry environment. It will run the same passes as the normal app after every user event and animation.
 ///
-/// Animations can be simulated with the [`animate_ms`](Self::animate_ms) method.
+/// Timers and animation frames can be simulated with [`advance_time`](Self::advance_time).
 ///
 /// One minor difference is that paint only happens when the user explicitly calls rendering
 /// methods, whereas in a normal applications you could reasonably expect multiple paint calls
@@ -146,6 +150,8 @@ pub const PRIMARY_MOUSE: PointerInfo = PointerInfo {
 pub struct TestHarness<W: Widget> {
     signal_receiver: mpsc::Receiver<RenderRootSignal>,
     render_root: RenderRoot,
+    root_tag: WidgetTag<W>,
+    clock: Rc<Cell<Instant>>,
     access_tree: accesskit_consumer::Tree,
     renderer: Option<VelloCpuRenderer>,
     mouse_state: PointerState,
@@ -155,6 +161,7 @@ pub struct TestHarness<W: Widget> {
     panic_on_rewrite_saturation: bool,
     max_screenshot_size: u32,
     action_queue: VecDeque<(ErasedAction, WidgetId)>,
+    root_text_event_queue: VecDeque<TextEvent>,
     has_ime_session: bool,
     ime_rect: (LogicalPosition<f64>, LogicalSize<f64>),
     clipboard: String,
@@ -168,7 +175,7 @@ pub struct TestHarness<W: Widget> {
 pub struct TestHarnessParams {
     /// The size of the virtual window the harness renders into for snapshot testing.
     /// Defaults to [`TestHarnessParams::DEFAULT_SIZE`].
-    pub window_size: PhysicalSize<u32>,
+    pub window_size: LogicalSize<u32>,
     /// The background color of the virtual window.
     /// Defaults to [`TestHarnessParams::DEFAULT_BACKGROUND_COLOR`].
     pub background_color: Color,
@@ -256,7 +263,7 @@ impl TestHarnessParams {
     };
 
     /// Default canvas size for tests.
-    pub const DEFAULT_SIZE: PhysicalSize<u32> = PhysicalSize::new(400, 400);
+    pub const DEFAULT_SIZE: LogicalSize<u32> = LogicalSize::new(400, 400);
 
     /// Default background color for tests.
     pub const DEFAULT_BACKGROUND_COLOR: Color = Color::from_rgb8(0x29, 0x29, 0x29);
@@ -278,7 +285,7 @@ impl Default for TestHarnessParams {
 
 impl TestHarnessParams {
     /// Returns parameters for a test harness with custom dimensions.
-    pub fn size_and_padding(window_size: impl Into<PhysicalSize<u32>>, root_padding: u32) -> Self {
+    pub fn size_and_padding(window_size: impl Into<LogicalSize<u32>>, root_padding: u32) -> Self {
         Self {
             window_size: window_size.into(),
             root_padding,
@@ -287,7 +294,7 @@ impl TestHarnessParams {
     }
 
     /// Builder method to set `window_size`.
-    pub fn with_size(self, window_size: impl Into<PhysicalSize<u32>>) -> Self {
+    pub fn with_size(self, window_size: impl Into<LogicalSize<u32>>) -> Self {
         Self {
             window_size: window_size.into(),
             ..self
@@ -347,7 +354,7 @@ impl<W: Widget> TestHarness<W> {
     pub fn create_with_size(
         default_props: DefaultProperties,
         root_widget: NewWidget<W>,
-        window_size: impl Into<PhysicalSize<u32>>,
+        window_size: impl Into<LogicalSize<u32>>,
     ) -> Self {
         Self::create_with(
             default_props,
@@ -363,7 +370,7 @@ impl<W: Widget> TestHarness<W> {
         params: TestHarnessParams,
     ) -> Self {
         let mouse_state = PointerState::default();
-        let window_size = params.window_size;
+        let window_size = params.window_size.to_physical(params.scale_factor);
 
         // If no tracing subscriber has been set before, we set our own. If one has
         // already been set, we get an error which we swallow.
@@ -379,27 +386,37 @@ impl<W: Widget> TestHarness<W> {
         let dummy_tree_update = TreeUpdate {
             tree_id: TreeId::ROOT,
             nodes: vec![(0.into(), Node::new(Role::Window))],
-            tree: Some(Tree {
+            tree: Some(TreeInfo {
                 root: 0.into(),
                 toolkit_name: None,
                 toolkit_version: None,
             }),
             focus: 0.into(),
         };
+
+        let clock = Rc::new(Cell::new(Instant::now()));
+        let root_clock = Rc::clone(&clock);
+        let mut render_root = RenderRoot::new_with_clock(
+            root_widget,
+            move |signal| signal_sender.send(signal).unwrap(),
+            RenderRootOptions {
+                default_properties: Arc::new(default_props),
+                use_system_fonts: false,
+                size_policy: WindowSizePolicy::User,
+                size: window_size,
+                scale_factor: params.scale_factor,
+                test_font: Some(data),
+            },
+            move || root_clock.get(),
+        );
+        let root_id = render_root.get_subwindow_root(0).id();
+        let root_tag = render_root.make_tag_for_widget(root_id);
+
         let mut harness = Self {
             signal_receiver,
-            render_root: RenderRoot::new(
-                root_widget,
-                move |signal| signal_sender.send(signal).unwrap(),
-                RenderRootOptions {
-                    default_properties: Arc::new(default_props),
-                    use_system_fonts: false,
-                    size_policy: WindowSizePolicy::User,
-                    size: window_size,
-                    scale_factor: params.scale_factor,
-                    test_font: Some(data),
-                },
-            ),
+            render_root,
+            root_tag,
+            clock,
             access_tree: accesskit_consumer::Tree::new(dummy_tree_update, false),
             renderer: None,
             mouse_state,
@@ -409,6 +426,7 @@ impl<W: Widget> TestHarness<W> {
             panic_on_rewrite_saturation: params.panic_on_rewrite_saturation,
             max_screenshot_size: params.max_screenshot_size,
             action_queue: VecDeque::new(),
+            root_text_event_queue: VecDeque::new(),
             has_ime_session: false,
             ime_rect: Default::default(),
             clipboard: String::new(),
@@ -491,6 +509,9 @@ impl<W: Widget> TestHarness<W> {
                 RenderRootSignal::ClipboardStore(text) => {
                     self.clipboard = text;
                 }
+                RenderRootSignal::UnhandledTextEvent(event) => {
+                    self.root_text_event_queue.push_back(event);
+                }
                 RenderRootSignal::RequestRedraw => (),
                 RenderRootSignal::RequestAnimFrame => (),
                 RenderRootSignal::TakeFocus => (),
@@ -509,12 +530,14 @@ impl<W: Widget> TestHarness<W> {
                 RenderRootSignal::Exit => (),
                 RenderRootSignal::ShowWindowMenu(_) => (),
                 RenderRootSignal::WidgetSelectedInInspector(_) => (),
-                RenderRootSignal::NewLayer(_type, root, pos) => {
-                    self.render_root.add_layer(root, pos);
+                RenderRootSignal::NewSubwindow(id, _type, root, pos) => {
+                    self.render_root.add_subwindow(id, root, pos);
                 }
-                RenderRootSignal::RemoveLayer(root_id) => self.render_root.remove_layer(root_id),
-                RenderRootSignal::RepositionLayer(root_id, new_pos) => {
-                    self.render_root.reposition_layer(root_id, new_pos);
+                RenderRootSignal::RemoveSubwindow(root_id) => {
+                    self.render_root.remove_subwindow(root_id);
+                }
+                RenderRootSignal::RepositionSubwindow(root_id, new_pos) => {
+                    self.render_root.reposition_subwindow(root_id, new_pos);
                 }
             }
         }
@@ -594,20 +617,14 @@ impl<W: Widget> TestHarness<W> {
     }
 
     /// Returns a reference to the current value of a node of the accessibility tree.
-    pub fn access_node(&self, id: WidgetId) -> Option<accesskit_consumer::Node<'_>> {
-        let mut node_id = self.access_tree.state().root_id();
-        #[expect(
-            unsafe_code,
-            reason = "No public API exists for modifying/creating a accesskit_consumer::NodeId"
-        )]
-        // SAFETY: This hack isn't safe as there is no memory layout guarantee.
-        //         Remove when a public API becomes available.
-        //         https://github.com/AccessKit/accesskit/issues/701
-        unsafe {
-            let p = &mut node_id as *mut accesskit_consumer::NodeId as *mut u64;
-            core::ptr::write_unaligned(p, id.to_raw());
-        }
-        self.access_tree.state().node_by_id(node_id)
+    pub fn access_node<W2: Widget + FromDynWidget + ?Sized>(
+        &self,
+        tag: WidgetTag<W2>,
+    ) -> Option<accesskit_consumer::NodeRef<'_>> {
+        let id = self.get_widget(tag).id();
+        self.access_tree
+            .state()
+            .node_by_tree_local_id(NodeId::from(id), TreeId::ROOT)
     }
 
     // --- MARK: EVENT HELPERS
@@ -678,8 +695,12 @@ impl<W: Widget> TestHarness<W> {
     /// - If the widget doesn't accept pointer events.
     /// - If the widget is scrolled out of view.
     #[track_caller]
-    pub fn mouse_click_on(&mut self, id: WidgetId, button: Option<PointerButton>) {
-        self.mouse_move_to(id);
+    pub fn mouse_click_on<W2: Widget + FromDynWidget + ?Sized>(
+        &mut self,
+        tag: WidgetTag<W2>,
+        button: Option<PointerButton>,
+    ) {
+        self.mouse_move_to(tag);
         self.mouse_button_press(button);
         self.mouse_button_release(button);
     }
@@ -693,8 +714,9 @@ impl<W: Widget> TestHarness<W> {
     /// - If the widget doesn't accept pointer events.
     /// - If the widget is scrolled out of view.
     #[track_caller]
-    pub fn mouse_move_to(&mut self, id: WidgetId) {
-        let widget = self.get_widget_with_id(id);
+    pub fn mouse_move_to<W2: Widget + FromDynWidget + ?Sized>(&mut self, tag: WidgetTag<W2>) {
+        let widget = self.get_widget(tag);
+        let id = widget.id();
         let local_widget_center = widget.ctx().border_box().center();
         let widget_center = widget.ctx().window_transform() * local_widget_center;
 
@@ -707,7 +729,7 @@ impl<W: Widget> TestHarness<W> {
         }
         if self
             .render_root
-            .get_layer_root(0)
+            .get_subwindow_root(0)
             .find_widget_under_pointer(widget_center)
             .map(|w| w.id())
             != Some(id)
@@ -731,8 +753,12 @@ impl<W: Widget> TestHarness<W> {
     /// - If the widget is not found in the tree.
     /// - If the widget is stashed.
     #[track_caller]
-    pub fn mouse_move_to_unchecked(&mut self, id: WidgetId) {
-        let widget = self.get_widget_with_id(id);
+    pub fn mouse_move_to_unchecked<W2: Widget + FromDynWidget + ?Sized>(
+        &mut self,
+        tag: WidgetTag<W2>,
+    ) {
+        let widget = self.get_widget(tag);
+        let id = widget.id();
         let local_widget_center = widget.ctx().border_box().center();
         let widget_center = widget.ctx().window_transform() * local_widget_center;
 
@@ -752,7 +778,8 @@ impl<W: Widget> TestHarness<W> {
     /// [`RequestPanToChild`]: masonry_core::core::Update::RequestPanToChild
     /// [`ScrollIntoView`]: masonry_core::accesskit::Action::ScrollIntoView
     #[track_caller]
-    pub fn scroll_into_view(&mut self, id: WidgetId) {
+    pub fn scroll_into_view<W2: Widget + FromDynWidget + ?Sized>(&mut self, tag: WidgetTag<W2>) {
+        let id = self.get_widget(tag).id();
         self.render_root.handle_access_event(ActionRequest {
             action: Action::ScrollIntoView,
             target_tree: TreeId::ROOT,
@@ -775,7 +802,11 @@ impl<W: Widget> TestHarness<W> {
     ///
     /// [`Click`]: masonry_core::accesskit::Action::Click
     #[track_caller]
-    pub fn accessibility_click_on(&mut self, id: WidgetId) {
+    pub fn accessibility_click_on<W2: Widget + FromDynWidget + ?Sized>(
+        &mut self,
+        tag: WidgetTag<W2>,
+    ) {
+        let id = self.get_widget(tag).id();
         self.render_root.handle_access_event(ActionRequest {
             action: Action::Click,
             target_tree: TreeId::ROOT,
@@ -821,19 +852,18 @@ impl<W: Widget> TestHarness<W> {
     ///
     /// If the widget is not found in the tree or can't be focused.
     #[track_caller]
-    pub fn focus_on(&mut self, id: Option<WidgetId>) {
-        if let Some(id) = id {
-            let Some(widget) = self.render_root.get_widget(id) else {
-                panic!("Cannot focus widget {id}: widget not found in tree");
-            };
-            if widget.ctx().is_stashed() {
-                panic!("Cannot focus widget {id}: widget is stashed");
-            }
-            if widget.ctx().is_disabled() {
-                panic!("Cannot focus widget {id}: widget is disabled");
-            }
+    pub fn focus_on<W2: Widget + FromDynWidget + ?Sized>(&mut self, tag: WidgetTag<W2>) {
+        let widget = self.get_widget(tag);
+        let id = widget.id();
+
+        if widget.ctx().is_stashed() {
+            panic!("Cannot focus widget {id}: widget is stashed");
         }
-        let succeeded = self.render_root.focus_on(id);
+        if widget.ctx().is_disabled() {
+            panic!("Cannot focus widget {id}: widget is disabled");
+        }
+
+        let succeeded = self.render_root.focus_on(Some(id));
         assert!(
             succeeded,
             "RenderRoot::focus_on refused a widget which TestHarness::focus_on accepted."
@@ -841,20 +871,35 @@ impl<W: Widget> TestHarness<W> {
         self.process_signals();
     }
 
-    /// Sets the [focus fallback](masonry_core::doc::masonry_concepts#focus-fallback).
-    pub fn set_focus_fallback(&mut self, id: Option<WidgetId>) {
-        if let Some(id) = id {
-            let Some(_) = self.render_root.get_widget(id) else {
-                panic!("Cannot set widget {id} as focus fallback: widget not found in tree");
-            };
-        }
-        let _ = self.render_root.set_focus_fallback(id);
+    /// Sets the [focused widget](masonry_core::doc::masonry_concepts#text-focus) to `None`.
+    pub fn clear_focus(&mut self) {
+        let _ = self.render_root.focus_on(None);
+        self.process_signals();
     }
 
-    /// Runs an animation pass on the widget tree.
+    /// Sets the [focus fallback](masonry_core::doc::masonry_concepts#focus-fallback).
+    pub fn set_focus_fallback<W2: Widget + FromDynWidget + ?Sized>(&mut self, tag: WidgetTag<W2>) {
+        let id = self.get_widget(tag).id();
+        let _ = self.render_root.set_focus_fallback(Some(id));
+    }
+
+    /// Sets the [focus fallback](masonry_core::doc::masonry_concepts#focus-fallback) to `None`.
+    pub fn clear_focus_fallback(&mut self) {
+        let _ = self.render_root.set_focus_fallback(None);
+    }
+
+    /// Advances simulated time by the given number of milliseconds.
     pub fn animate_ms(&mut self, ms: u64) {
+        self.advance_time(Duration::from_millis(ms));
+    }
+
+    /// Advances the simulated clock by `elapsed`, runs an animation frame,
+    /// and delivers timers due at the new time.
+    pub fn advance_time(&mut self, elapsed: Duration) {
+        self.clock.set(self.clock.get() + elapsed);
         self.render_root
-            .handle_window_event(WindowEvent::AnimFrame(Duration::from_millis(ms)));
+            .handle_window_event(WindowEvent::AnimFrame(elapsed));
+        self.render_root.handle_timers();
         self.process_signals();
     }
 
@@ -869,12 +914,12 @@ impl<W: Widget> TestHarness<W> {
 
     /// Returns a [`WidgetRef`] to the root widget.
     pub fn root_widget(&self) -> WidgetRef<'_, W> {
-        self.render_root.get_layer_root(0).downcast().unwrap()
+        self.render_root.get_subwindow_root(0).downcast().unwrap()
     }
 
     /// Returns the [`WidgetId`] of the root widget.
     pub fn root_id(&self) -> WidgetId {
-        self.render_root.get_layer_root(0).id()
+        self.render_root.get_subwindow_root(0).id()
     }
 
     /// Replace the tree-wide default properties at runtime.
@@ -884,16 +929,9 @@ impl<W: Widget> TestHarness<W> {
         self.render_root.set_default_properties(default_properties);
     }
 
-    /// Returns a [`WidgetRef`] to the widget with the given id.
-    ///
-    /// # Panics
-    ///
-    /// Panics if no widget with this id can be found.
-    #[track_caller]
-    pub fn get_widget_with_id(&self, id: WidgetId) -> WidgetRef<'_, dyn Widget> {
-        self.render_root
-            .get_widget(id)
-            .unwrap_or_else(|| panic!("could not find widget {id}"))
+    /// Returns a [`WidgetTag`] associated with the root widget.
+    pub fn root_tag(&self) -> WidgetTag<W> {
+        self.root_tag
     }
 
     /// Returns a [`WidgetRef`] to the widget with the given tag.
@@ -909,6 +947,37 @@ impl<W: Widget> TestHarness<W> {
         self.render_root
             .get_widget_with_tag(tag)
             .unwrap_or_else(|| panic!("could not find widget '{tag}'"))
+    }
+
+    /// Returns a [`WidgetRef`] to the widget with the given id.
+    ///
+    /// # Panics
+    ///
+    /// Panics if no widget with this id can be found.
+    #[track_caller]
+    pub fn get_widget_with_id(&self, id: WidgetId) -> WidgetRef<'_, dyn Widget> {
+        self.render_root
+            .get_widget(id)
+            .unwrap_or_else(|| panic!("could not find widget {id}"))
+    }
+
+    /// Tries to return a [`WidgetRef`] to the widget with the given id.
+    pub fn try_get_widget_with_id(&self, id: WidgetId) -> Option<WidgetRef<'_, dyn Widget>> {
+        self.render_root.get_widget(id)
+    }
+
+    /// Creates a unique tag for the widget with the given id and returns it.
+    #[track_caller]
+    pub fn make_tag_for_widget<W2: Widget>(&mut self, id: WidgetId) -> WidgetTag<W2> {
+        self.render_root.make_tag_for_widget(id)
+    }
+
+    /// Creates a unique type-erased tag for the widget with the given id and returns it.
+    // NOTE: Using this method may be a code smell. We should track down
+    // its users and think of other ways to cover their use-cases.
+    #[track_caller]
+    pub fn make_dyn_tag_for_widget(&mut self, id: WidgetId) -> WidgetTag<dyn Widget> {
+        self.render_root.make_dyn_tag_for_widget(id)
     }
 
     /// Drains the events recorded by the [`Recorder`] widget with the given tag.
@@ -931,15 +1000,10 @@ impl<W: Widget> TestHarness<W> {
         self.get_widget(tag).inner().recording().clear();
     }
 
-    /// Tries to return a [`WidgetRef`] to the widget with the given id.
-    pub fn try_get_widget(&self, id: WidgetId) -> Option<WidgetRef<'_, dyn Widget>> {
-        self.render_root.get_widget(id)
-    }
-
     /// Returns a [`WidgetRef`] to the [focused widget](masonry_core::doc::masonry_concepts#text-focus).
     pub fn focused_widget(&self) -> Option<WidgetRef<'_, dyn Widget>> {
         self.render_root
-            .get_layer_root(0)
+            .get_subwindow_root(0)
             .find_widget_by_id(self.render_root.focused_widget()?)
     }
 
@@ -972,14 +1036,14 @@ impl<W: Widget> TestHarness<W> {
             }
         }
 
-        inspect(self.render_root.get_layer_root(0), &mut f);
+        inspect(self.render_root.get_subwindow_root(0), &mut f);
     }
 
     /// Returns a [`WidgetMut`] to the root widget.
     ///
     /// Because of how `WidgetMut` works, it can only be passed to a user-provided callback.
     pub fn edit_root_widget<R>(&mut self, f: impl FnOnce(WidgetMut<'_, W>) -> R) -> R {
-        let ret = self.render_root.edit_base_layer(|mut root| {
+        let ret = self.render_root.edit_main_subwindow(|mut root| {
             let root = root.downcast::<W>();
             f(root)
         });
@@ -1035,6 +1099,12 @@ impl<W: Widget> TestHarness<W> {
     /// Pops the oldest [`ErasedAction`] emitted by the widget tree.
     pub fn pop_action_erased(&mut self) -> Option<(ErasedAction, WidgetId)> {
         self.action_queue.pop_front()
+    }
+
+    // TODO - Use in at least one test
+    /// Pops the oldest unhandled [`TextEvent`] emitted by the widget tree.
+    pub fn pop_root_text_event(&mut self) -> Option<TextEvent> {
+        self.root_text_event_queue.pop_front()
     }
 
     /// Returns the app's current cursor icon.
@@ -1140,7 +1210,7 @@ impl<W: Widget> TestHarness<W> {
                 && saved_len > max_size
             {
                 panic!(
-                    "New screenshot file ({saved_len} bytes) was larger than the supported file size ({max_size} bytes).\
+                    "New screenshot file ({saved_len} bytes) was larger than the supported file size ({max_size} bytes). \
                         Consider increasing `TestHarnessParams::max_screenshot_size` when creating the test harness.",
                 );
             }
@@ -1204,7 +1274,7 @@ impl<W: Widget> TestHarness<W> {
             let _ = std::fs::remove_file(&diff_path);
             if reference_size > u64::from(self.max_screenshot_size) {
                 panic!(
-                    "Existing file ({reference_size}) was larger than the supported file size ({}).\
+                    "Existing file ({reference_size}) was larger than the supported file size ({}). \
                     Consider increasing `TestHarnessParams::max_screenshot_size` when creating the test harness.",
                     self.max_screenshot_size
                 );
@@ -1216,21 +1286,21 @@ impl<W: Widget> TestHarness<W> {
 struct NoOpTreeChangeHandler;
 
 impl accesskit_consumer::TreeChangeHandler for NoOpTreeChangeHandler {
-    fn node_added(&mut self, _node: &accesskit_consumer::Node<'_>) {}
+    fn node_added(&mut self, _node: &accesskit_consumer::NodeRef<'_>) {}
 
     fn node_updated(
         &mut self,
-        _old_node: &accesskit_consumer::Node<'_>,
-        _new_node: &accesskit_consumer::Node<'_>,
+        _old_node: &accesskit_consumer::NodeRef<'_>,
+        _new_node: &accesskit_consumer::NodeRef<'_>,
     ) {
     }
 
     fn focus_moved(
         &mut self,
-        _old_node: Option<&accesskit_consumer::Node<'_>>,
-        _new_node: Option<&accesskit_consumer::Node<'_>>,
+        _old_node: Option<&accesskit_consumer::NodeRef<'_>>,
+        _new_node: Option<&accesskit_consumer::NodeRef<'_>>,
     ) {
     }
 
-    fn node_removed(&mut self, _node: &accesskit_consumer::Node<'_>) {}
+    fn node_removed(&mut self, _node: &accesskit_consumer::NodeRef<'_>) {}
 }

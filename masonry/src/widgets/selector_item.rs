@@ -16,7 +16,7 @@ use crate::kurbo::{Axis, Size};
 use crate::layout::{LayoutSize, LenReq, Length, SizeDef};
 use crate::widgets::Label;
 
-/// An option in a [`SelectorMenu`](crate::layers::SelectorMenu).
+/// An option in a [`SelectorMenu`](crate::subwindows::SelectorMenu).
 pub struct SelectorItem {
     child: WidgetPod<Label>,
 }
@@ -45,10 +45,18 @@ impl Widget for SelectorItem {
 
     fn on_pointer_event(
         &mut self,
-        _ctx: &mut EventCtx<'_>,
+        ctx: &mut EventCtx<'_>,
         _props: &mut PropertiesMut<'_>,
-        _event: &PointerEvent,
+        event: &PointerEvent,
     ) {
+        match event {
+            PointerEvent::Down(..) => {
+                ctx.request_focus();
+                ctx.capture_pointer();
+                ctx.request_paint_only();
+            }
+            _ => (),
+        }
     }
 
     fn on_text_event(

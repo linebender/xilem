@@ -16,7 +16,7 @@ use crate::{Pod, ViewCtx, WidgetView};
 /// Creates a new [`Divider`] parallel with the given `axis`.
 ///
 /// Optionally the divider can also display `content`.
-pub fn divider<State: 'static, Action, V: WidgetView<State, Action>>(
+pub fn divider<State: 'static, Action: 'static, V: WidgetView<State, Action>>(
     axis: Axis,
     content: impl Into<Option<V>>,
 ) -> Divider<State, Action, V> {
@@ -33,15 +33,16 @@ pub fn divider<State: 'static, Action, V: WidgetView<State, Action>>(
 
         phantom: PhantomData,
     }
+    .check_impl_widget_view()
 }
 
 /// Creates a new horizontal [`Divider`] with no content.
-pub fn divider_h<State: 'static, Action>() -> Divider<State, Action> {
+pub fn divider_h<State: 'static, Action: 'static>() -> Divider<State, Action> {
     divider(Axis::Horizontal, None)
 }
 
 /// Creates a new vertical [`Divider`] with no content.
-pub fn divider_v<State: 'static, Action>() -> Divider<State, Action> {
+pub fn divider_v<State: 'static, Action: 'static>() -> Divider<State, Action> {
     divider(Axis::Vertical, None)
 }
 
@@ -66,7 +67,7 @@ pub struct Divider<State, Action, V = Spinner> {
     phantom: PhantomData<fn(State) -> Action>,
 }
 
-impl<State: 'static, Action, V: WidgetView<State, Action>> Divider<State, Action, V> {
+impl<State: 'static, Action: 'static, V: WidgetView<State, Action>> Divider<State, Action, V> {
     /// Returns `self` with the given line `thickness`.
     pub fn thickness(mut self, thickness: Length) -> Self {
         self.thickness = Some(thickness);
