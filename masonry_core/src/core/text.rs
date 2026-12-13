@@ -34,10 +34,10 @@ pub type StyleSet = parley::StyleSet<BrushIndex>;
 use accesskit::{TextDecoration, TextDecorationStyle};
 use kurbo::{Affine, Line, Stroke};
 use parley::{Layout, PositionedLayoutItem, Style};
-use peniko::{Brush, Fill};
+use peniko::Brush;
 use smallvec::SmallVec;
 
-use crate::imaging::{PaintSink, Painter, record::Glyph};
+use crate::imaging::{GlyphPixelSnap, PaintSink, Painter, record::Glyph};
 
 /// A function that renders laid out glyphs through imaging's [`Painter`].
 ///
@@ -50,6 +50,11 @@ pub fn render_text(
     // TODO: Should this be part of `BrushIndex` (i.e. `brushes`)?
     hint: bool,
 ) {
+    let pixel_snap = if hint {
+        GlyphPixelSnap::Hinted
+    } else {
+        GlyphPixelSnap::None
+    };
     for line in layout.lines() {
         for item in line.items() {
             let PositionedLayoutItem::GlyphRun(glyph_run) = item else {
@@ -85,8 +90,6 @@ pub fn render_text(
                     .transform(transform)
                     .draw();
             }
-            let mut x = glyph_run.offset();
-            let y = glyph_run.baseline();
             let run = glyph_run.run();
             let font = run.font();
             let font_size = run.font_size();
@@ -100,27 +103,18 @@ pub fn render_text(
                 .map(|coord| coord.to_bits())
                 .collect();
             let brush = &brushes[style.brush.0];
-            let glyphs: SmallVec<[Glyph; 16]> = glyph_run
-                .glyphs()
-                .map(|glyph| {
-                    let gx = x + glyph.x;
-                    let gy = y + glyph.y;
-                    x += glyph.advance;
-                    Glyph {
-                        id: glyph.id,
-                        x: gx,
-                        y: gy,
-                    }
-                })
-                .collect();
             painter
                 .glyphs(font, brush)
-                .hint(hint)
+                .pixel_snap(pixel_snap)
                 .transform(transform)
                 .glyph_transform(glyph_xform)
                 .font_size(font_size)
                 .normalized_coords(&coords)
-                .draw(&peniko::Style::Fill(Fill::NonZero), &glyphs);
+                .fill_glyphs(glyph_run.positioned_glyphs().map(|g| Glyph {
+                    id: g.id,
+                    x: g.x,
+                    y: g.y,
+                }));
 
             if let Some(strikethrough) = &style.strikethrough {
                 let strikethrough_brush = &brushes[strikethrough.brush.0];

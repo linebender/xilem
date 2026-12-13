@@ -30,8 +30,8 @@ use std::time::UNIX_EPOCH;
 
 use image::{DynamicImage, ImageFormat, ImageReader, Rgba, RgbaImage};
 use imaging_vello_cpu::VelloCpuRenderer;
+use masonry_core::imaging::Painter;
 use masonry_core::imaging::record::{Scene, replay_transformed};
-use masonry_core::imaging::{ImageRenderer as _, Painter};
 use oxipng::{Options, optimize_from_memory};
 use tracing::debug;
 
@@ -583,14 +583,8 @@ impl<W: Widget> TestHarness<W> {
             }
         }
 
-        if self.renderer.is_none() {
-            self.renderer = Some(VelloCpuRenderer::new(1, 1));
-        }
-        let renderer = self.renderer.as_mut().unwrap();
-
-        let image = renderer
-            .render_source(&mut full_scene, width, height)
-            .unwrap();
+        let renderer = self.renderer.get_or_insert_with(VelloCpuRenderer::default);
+        let image = renderer.render_scene(&full_scene, width, height).unwrap();
         RgbaImage::from_vec(image.width, image.height, image.data).expect("failed to create image")
     }
 
