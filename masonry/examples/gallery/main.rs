@@ -30,6 +30,7 @@ mod switch;
 mod text_input;
 mod tooltip;
 mod transforms;
+mod widget_autofocus;
 
 use masonry::core::{ErasedAction, NewWidget, StyleProperty, Widget as _, WidgetId, WidgetTag};
 use masonry::dpi::LogicalSize;
@@ -195,6 +196,7 @@ fn build_demos() -> Vec<Box<dyn DemoPage>> {
         Box::new(text_input::TextInputDemo::new(new_demo_shell_tags())),
         Box::new(tooltip::TooltipDemo::new(new_demo_shell_tags())),
         Box::new(transforms::TransformsDemo::new(new_demo_shell_tags())),
+        Box::new(widget_autofocus::AutofocusDemo::new(new_demo_shell_tags())),
     ];
     demos.sort_by_key(|d| d.name());
     demos

@@ -9,13 +9,30 @@ use masonry_winit::app::{EventLoop, EventLoopBuilder};
 use winit::error::EventLoopError;
 use xilem::style::Style as _;
 use xilem::view::{
-    FlexSpacer, MainAxisAlignment, checkbox, collapse_panel, flex_col, flex_row, indexed_stack,
-    label, progress_bar, sized_box, text_button,
+    CrossAxisAlignment, FlexSpacer, MainAxisAlignment, checkbox, collapse_panel, divider_h,
+    flex_col, flex_row, indexed_stack, label, progress_bar, sized_box, text_button, text_input,
 };
 use xilem::{Color, WidgetView, WindowOptions, Xilem};
 use xilem_core::lens;
 
 const SPACER_WIDTH: Length = Length::const_px(10.);
+
+struct WidgetFocusState {
+    /// Active `indexed_stack` page.
+    page: usize,
+    /// Whether the page-0 field uses `focus_on_appear`.
+    autofocus: bool,
+    /// Contents of the page-0 (auto-focused) field.
+    name: String,
+    /// Contents of the imperatively focused field.
+    note: String,
+    /// Contents of the second text field. It should never get focused.
+    note2: String,
+    /// Drives `.focus(bool)` on the note field (edge-triggered).
+    focus_note: bool,
+    /// Drives `.focus(bool)` on the button (edge-triggered).
+    focus_button: bool,
+}
 
 /// The state of the entire application.
 ///
@@ -25,6 +42,7 @@ struct WidgetGallery {
     progress: Option<f64>,
     checked: bool,
     collapsed: bool,
+    widgetfocus: WidgetFocusState,
 }
 
 #[repr(usize)]
@@ -33,6 +51,7 @@ enum GalleryTab {
     Progress = 0,
     Checkbox,
     CollapsePanel,
+    WidgetAutofocus,
 }
 
 fn progress_bar_view(data: Option<f64>) -> impl WidgetView<Option<f64>> {
@@ -70,6 +89,59 @@ fn collapse_panel_view(_data: bool) -> impl WidgetView<bool> {
     )
 }
 
+fn widget_focus_view(data: &mut WidgetFocusState) -> impl WidgetView<WidgetFocusState> + use<> {
+    flex_col((
+        label(".focus_on_appear: switch to Tab 0 and its field gets focused when shown"),
+        flex_row((
+            text_button("Tab 0", |data: &mut WidgetFocusState| data.page = 0),
+            text_button("Tab 1", |data: &mut WidgetFocusState| data.page = 1)
+                .focus(data.focus_button),
+            checkbox(
+                "autofocus on appear of page 0",
+                data.autofocus,
+                |data: &mut WidgetFocusState, checked| data.autofocus = checked,
+            ),
+        )),
+        divider_h(),
+        indexed_stack((
+            flex_col((
+                label("This is page 0."),
+                text_input(data.name.clone(), |data: &mut WidgetFocusState, v| {
+                    data.name = v;
+                })
+                .focus_on_appear(data.autofocus),
+            ))
+            .cross_axis_alignment(CrossAxisAlignment::Start),
+            flex_col((label("This is page 1."), label("Cycling is fun.")))
+                .cross_axis_alignment(CrossAxisAlignment::Start),
+        ))
+        .active(data.page),
+        divider_h(),
+        label("focus(bool): edge-triggered. Rising edge focuses."),
+        text_input(data.note.clone(), |data: &mut WidgetFocusState, v| {
+            data.note = v;
+        })
+        .focus(data.focus_note),
+        text_input(data.note2.clone(), |data: &mut WidgetFocusState, v| {
+            data.note2 = v;
+        })
+        .focus(data.focus_note), // <- Should be ignored!
+        checkbox(
+            "focus first text_input on rising edge.",
+            data.focus_note,
+            |data: &mut WidgetFocusState, checked| data.focus_note = checked,
+        ),
+        checkbox(
+            "focus \"Tab 1\" button on rising edge.",
+            data.focus_button,
+            |data: &mut WidgetFocusState, checked| data.focus_button = checked,
+        ),
+    ))
+    .cross_axis_alignment(CrossAxisAlignment::Start)
+    .padding(16.0.px())
+    .border(Color::WHITE, 2.px())
+}
+
 /// Wrap `inner` in a box with a border
 fn border_box<State: 'static, Action: 'static>(
     inner: impl WidgetView<State, Action>,
@@ -101,6 +173,10 @@ fn app_logic(data: &mut WidgetGallery) -> impl WidgetView<WidgetGallery> + use<>
                     data.tab = GalleryTab::CollapsePanel;
                 })
                 .disabled(data.tab == GalleryTab::CollapsePanel),
+                text_button("WidgetAutofocus", |data: &mut WidgetGallery| {
+                    data.tab = GalleryTab::WidgetAutofocus;
+                })
+                .disabled(data.tab == GalleryTab::WidgetAutofocus),
             ))
             .main_axis_alignment(MainAxisAlignment::Center),
             indexed_stack((
@@ -115,6 +191,10 @@ fn app_logic(data: &mut WidgetGallery) -> impl WidgetView<WidgetGallery> + use<>
                 lens(
                     |collapsed: &mut bool| border_box(collapse_panel_view(*collapsed)),
                     |data: &mut WidgetGallery| &mut data.collapsed,
+                ),
+                lens(
+                    |focus: &mut WidgetFocusState| widget_focus_view(focus),
+                    |data: &mut WidgetGallery| &mut data.widgetfocus,
                 ),
             ))
             .active(data.tab as usize),
@@ -131,6 +211,15 @@ fn run(event_loop: EventLoopBuilder) -> Result<(), EventLoopError> {
         progress: Some(0.5),
         checked: false,
         collapsed: true,
+        widgetfocus: WidgetFocusState {
+            page: 0,
+            autofocus: true,
+            name: "Xilem is powerful.".into(),
+            note: String::new(),
+            note2: "Should be ignored.".into(),
+            focus_note: false,
+            focus_button: false,
+        },
     };
 
     // Instantiate and run the UI using the passed event loop.

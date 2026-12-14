@@ -58,7 +58,8 @@ fn app_logic(task_list: &mut TaskList) -> impl WidgetView<TaskList> + use<> {
     .insert_newline(InsertNewline::OnShiftEnter)
     .on_enter(|task_list: &mut TaskList, _| {
         task_list.add_task();
-    });
+    })
+    .focus_on_appear(true);
 
     let input_line = flex_row((
         input_box.flex(1.0),

@@ -13,9 +13,10 @@ pub use masonry::properties::{
 use masonry::properties::{ContentColor, Dimensions, Gap, LineBreaking};
 
 use crate::WidgetView;
-use crate::view::Prop;
+use crate::view::{FocusOnAppear, Focused, Prop};
 
-/// Trait implemented by most widget views that lets you style their properties.
+/// Trait implemented by most widget views that lets you style their properties
+/// and control their [text focus](masonry::doc::internals_02_masonry_concepts#text-focus).
 ///
 /// Which methods you can use will depend whether the underlying widget implements [`UsesProperty`].
 pub trait Style<State: 'static, Action: 'static>: WidgetView<State, Action> + Sized {
@@ -155,6 +156,37 @@ pub trait Style<State: 'static, Action: 'static>: WidgetView<State, Action> + Si
         Self::Widget: UsesProperty<LineBreaking>,
     {
         self.prop(line_break_mode)
+    }
+
+    /// Requests [text focus] for this control each time it appears, i.e. when it is added to
+    /// the tree or un-stashed (e.g. shown again by an `indexed_stack`).
+    ///
+    /// This is a setting read at appear-time; passing `false` turns it off. If several
+    /// controls request focus-on-appear in the same frame, the first one in tree (tab) order
+    /// that contains a focusable widget gets chosen. Controls without a focusable
+    /// widget are skipped.
+    /// The focus target is resolved to the first focusable widget in this view's
+    /// subtree (the view's own widget if it is focusable), so it works for wrappers like
+    /// `text_input` whose focusable widget is nested.
+    ///
+    /// [text focus]: masonry::doc::internals_02_masonry_concepts#text-focus
+    fn focus_on_appear(self, on_appear: bool) -> FocusOnAppear<Self, State, Action> {
+        crate::view::focus_on_appear(self, on_appear)
+    }
+
+    /// Imperatively moves [text focus] on the *edge* of `focused`:
+    ///
+    /// - on the rising edge (`false` -> `true`) this control's subtree takes focus;
+    /// - on the falling edge this controls ignores the signal.
+    ///
+    /// This is **edge-triggered, not level-triggered**: the initial value never fires (use
+    /// [`focus_on_appear`](Self::focus_on_appear) for focus-on-load), and a steady `true`
+    /// does not re-grab focus after the user tabs away. To focus again, toggle the value off
+    /// and on. Typically driven from a `bool` in app state.
+    ///
+    /// [text focus]: masonry::doc::internals_02_masonry_concepts#text-focus
+    fn focus(self, focused: bool) -> Focused<Self, State, Action> {
+        crate::view::focused(self, focused)
     }
 }
 
