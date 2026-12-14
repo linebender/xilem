@@ -10,10 +10,9 @@ use accesskit_winit::Adapter;
 use copypasta::nop_clipboard::NopClipboardContext;
 use copypasta::{ClipboardContext, ClipboardProvider};
 use imaging_wgpu::{TextureRenderer, TextureViewTarget};
-use masonry_core::app::{RenderRoot, RenderRootSignal, VisualLayerKind};
+use masonry_core::app::{RenderRoot, RenderRootSignal};
 use masonry_core::core::keyboard::{Key, KeyState};
 use masonry_core::core::{DefaultProperties, ErasedAction, TextEvent, WindowEvent};
-use masonry_core::imaging::record::{Scene, replay_transformed};
 use masonry_core::kurbo::{Affine, Rect};
 use masonry_core::util::Instant;
 use tracing::{info, info_span, trace};
@@ -606,43 +605,22 @@ impl MasonryState {
         }
 
         let (visual_layers, tree_update) = window.render_root.redraw();
-        let overlays: Vec<_> = visual_layers
-            .overlay_layers()
-            .map(|layer| {
-                let VisualLayerKind::Scene(scene) = &layer.kind else {
-                    unreachable!("overlay_layers only returns scene layers");
-                };
-                (scene, layer.transform)
-            })
-            .collect();
         let size = window.render_root.size();
-        let root_layer = visual_layers
-            .root_layer()
-            .expect("paint should always produce a root layer");
-        let VisualLayerKind::Scene(root_scene) = &root_layer.kind else {
-            unreachable!("root_layer always returns a scene layer");
-        };
-
-        let mut composed = Scene::new();
-        {
-            let mut painter = imaging::Painter::new(&mut composed);
-            painter.fill_rect(
+        let scale = Affine::scale(window.handle.scale_factor());
+        let background = window.base_color;
+        let mut paint = |sink: &mut dyn imaging::PaintSink| {
+            imaging::Painter::new(sink).fill_rect(
                 Rect::new(0.0, 0.0, f64::from(size.width), f64::from(size.height)),
-                window.base_color,
+                background,
             );
-
-            let scale = Affine::scale(window.handle.scale_factor());
-            replay_transformed(root_scene, &mut composed, scale);
-            for (scene, transform) in &overlays {
-                replay_transformed(scene, &mut composed, scale * *transform);
-            }
-        }
+            visual_layers.replay_transformed(sink, scale);
+        };
 
         Self::render(
             device,
             surface,
             window,
-            composed,
+            &mut paint,
             &self.render_cx,
             renderer,
             size.width,
@@ -660,7 +638,7 @@ impl MasonryState {
         device_handle: &DeviceHandle,
         surface: &mut RenderSurface,
         window: &mut Window,
-        scene: Scene,
+        source: &mut dyn imaging::RenderSource,
         render_cx: &RenderContext,
         renderer: &mut DynRenderer,
         width: u32,
@@ -676,8 +654,7 @@ impl MasonryState {
         let target = TextureViewTarget::new(&surface.target_view, width, height);
 
         let _render_span = tracing::info_span!("Rendering Masonry window").entered();
-        let mut scene = scene;
-        if let Err(err) = renderer.render_source_into_texture(&mut scene, target) {
+        if let Err(err) = renderer.render_source_into_texture(source, target) {
             tracing::error!("Couldn't render Masonry content into target texture: {err}");
             return;
         }

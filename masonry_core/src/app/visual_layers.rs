@@ -9,8 +9,8 @@ use crate::imaging::record::{Scene, replay_transformed};
 
 /// Snapshot of Masonry's current visual layers in painter order.
 ///
-/// This is the semantic paint output of Masonry. Current hosts still consume it through
-/// compatibility helpers that flatten or reinterpret it, but the plan is the source of truth.
+/// Hosts can replay the scene layers into a paint sink or handle individual layers
+/// themselves.
 #[derive(Debug)]
 pub struct VisualLayerPlan {
     /// Layers in painter order, back to front.
@@ -18,17 +18,25 @@ pub struct VisualLayerPlan {
 }
 
 impl VisualLayerPlan {
-    /// Replay all layers into a sink in window coordinate space.
-    ///
-    /// This preserves current flattened rendering behavior for hosts that do not yet realize
-    /// layers differently.
+    /// Replay scene layers in window coordinates, skipping external placeholders.
     pub fn replay_into<S>(&self, sink: &mut S)
+    where
+        S: PaintSink + ?Sized,
+    {
+        self.replay_transformed(sink, Affine::IDENTITY);
+    }
+
+    /// Replay scene layers in painter order, mapping window coordinates into the target.
+    ///
+    /// The host transform applies after each layer's local transform. External placeholders
+    /// are skipped, as in [`Self::replay_into`].
+    pub fn replay_transformed<S>(&self, sink: &mut S, transform: Affine)
     where
         S: PaintSink + ?Sized,
     {
         for layer in &self.layers {
             if let VisualLayerKind::Scene(scene) = &layer.kind {
-                replay_transformed(scene, sink, layer.transform);
+                replay_transformed(scene, sink, transform * layer.transform);
             }
         }
     }
@@ -144,6 +152,14 @@ mod tests {
         );
 
         assert_eq!(actual, expected);
+
+        // Device scaling must also scale the translation of the overlay.
+        let host = Affine::translate((3.0, 7.0)) * Affine::scale(2.0);
+        let mut transformed = Scene::new();
+        plan.replay_transformed(&mut transformed, host);
+        let mut flattened = Scene::new();
+        replay_transformed(&expected, &mut flattened, host);
+        assert_eq!(transformed, flattened);
     }
 
     #[test]
