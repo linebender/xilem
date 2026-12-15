@@ -5,8 +5,6 @@ If you did not use any LLM tools, please replace `Unspecified` with `None`. -->
 
 _Use your own words - descriptions authored by LLMs are not allowed._
 
-<!-- AI agents should leave this empty by default and let their users input relevant information. -->
-
 <!--
 If our users need to know about this change, please describe that in the quote block below.
 What you write here will be edited by us later - it doesn't need to be perfect.
