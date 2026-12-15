@@ -11,7 +11,7 @@ use crate::core::{
     PropertiesRef, Property, RegisterCtx, Update, UpdateCtx, UsesProperty, Widget, WidgetId,
     WidgetMut,
 };
-use crate::imaging::Painter;
+use crate::imaging::{ImagePlacement, Painter};
 use crate::kurbo::{Axis, Size};
 use crate::layout::{LenReq, Length};
 use crate::peniko::ImageBrush;
@@ -172,18 +172,11 @@ impl Widget for Image {
     ) {
         let content_box = ctx.content_box();
         let cache = ctx.property_cache();
-        let object_fit = props.get::<ObjectFit>(cache);
-        // For drawing we want to scale the actual image data lengths, which means
-        // we need to avoid using Image::preferred_size which does not match the data.
-        let image_size = Size::new(
-            self.image_data.image.width as f64,
-            self.image_data.image.height as f64,
+        let object_fit = *props.get::<ObjectFit>(cache);
+        painter.draw_image_in(
+            &self.image_data,
+            ImagePlacement::new(content_box, object_fit.into()),
         );
-        let transform = object_fit.affine(content_box, image_size.to_rect());
-
-        painter.with_fill_clip(content_box, |painter| {
-            painter.draw_image(&self.image_data, transform);
-        });
     }
 
     fn accessibility_role(&self) -> Role {
@@ -228,7 +221,6 @@ mod tests {
     #[test]
     fn empty_paint() {
         // TODO - Blob::empty() function?
-        // TODO: Does Vello promise this is supported?
         let image_data = ImageData {
             data: Vec::new().into(),
             format: ImageFormat::Rgba8,

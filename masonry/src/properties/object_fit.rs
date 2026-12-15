@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use crate::core::Property;
+use crate::imaging::ImageFit;
 use crate::kurbo::{Affine, Axis, Rect, Size};
 use crate::layout::{LenReq, Length};
 use crate::util::Sanitize;
@@ -53,6 +54,20 @@ pub enum ObjectFit {
     /// If the content's aspect ratio does not match the aspect ratio of its container,
     /// then the content will be stretched to fit exactly, changing its aspect ratio.
     Stretch,
+}
+
+impl From<ObjectFit> for ImageFit {
+    fn from(fit: ObjectFit) -> Self {
+        match fit {
+            ObjectFit::Contain => Self::Contain,
+            ObjectFit::Cover => Self::Cover,
+            ObjectFit::FitWidth => Self::FitWidth,
+            ObjectFit::FitHeight => Self::FitHeight,
+            ObjectFit::None => Self::None,
+            ObjectFit::ScaleDown => Self::ScaleDown,
+            ObjectFit::Stretch => Self::Stretch,
+        }
+    }
 }
 
 impl Property for ObjectFit {

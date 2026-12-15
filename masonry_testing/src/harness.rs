@@ -30,8 +30,8 @@ use std::time::UNIX_EPOCH;
 
 use image::{DynamicImage, ImageFormat, ImageReader, Rgba, RgbaImage};
 use imaging_vello_cpu::VelloCpuRenderer;
-use masonry_core::imaging::record::{Scene, replay_transformed};
-use masonry_core::imaging::{ImageRenderer as _, Painter};
+use masonry_core::imaging::Painter;
+use masonry_core::imaging::record::Scene;
 use oxipng::{Options, optimize_from_memory};
 use tracing::debug;
 
@@ -40,8 +40,8 @@ use masonry_core::accesskit::{
 };
 use masonry_core::anymore::AnyDebug;
 use masonry_core::app::{
-    RenderRoot, RenderRootOptions, RenderRootSignal, VisualLayerKind, VisualLayerPlan,
-    WindowSizePolicy, try_init_test_tracing,
+    RenderRoot, RenderRootOptions, RenderRootSignal, VisualLayerPlan, WindowSizePolicy,
+    try_init_test_tracing,
 };
 use masonry_core::core::keyboard::{Code, Key, KeyState, NamedKey};
 use masonry_core::core::{
@@ -576,21 +576,11 @@ impl<W: Widget> TestHarness<W> {
                 Affine::translate((f64::from(self.root_padding), f64::from(self.root_padding)))
                     * Affine::scale(self.render_root.scale_factor());
 
-            for layer in &visual_layers.layers {
-                if let VisualLayerKind::Scene(scene) = &layer.kind {
-                    replay_transformed(scene, &mut full_scene, root_transform * layer.transform);
-                }
-            }
+            visual_layers.replay_transformed(&mut full_scene, root_transform);
         }
 
-        if self.renderer.is_none() {
-            self.renderer = Some(VelloCpuRenderer::new(1, 1));
-        }
-        let renderer = self.renderer.as_mut().unwrap();
-
-        let image = renderer
-            .render_source(&mut full_scene, width, height)
-            .unwrap();
+        let renderer = self.renderer.get_or_insert_with(VelloCpuRenderer::default);
+        let image = renderer.render_scene(&full_scene, width, height).unwrap();
         RgbaImage::from_vec(image.width, image.height, image.data).expect("failed to create image")
     }
 
