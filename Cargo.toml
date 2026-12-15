@@ -53,10 +53,10 @@ tree_arena = { version = "0.2.0", path = "tree_arena" }
 include_doc_path = { version = "0.1.0", path = "include_doc_path", package = "linebender_include_doc_path" }
 
 anymore = "1.0.0"
-imaging = { version = "0.0.2" }
-imaging_wgpu = { version = "0.0.3" }
-imaging_vello = { version = "0.0.3" }
-imaging_vello_cpu = { version = "0.0.3" }
+imaging = { version = "0.0.3" }
+imaging_wgpu = { version = "0.0.4" }
+imaging_vello = { version = "0.0.4" }
+imaging_vello_cpu = { version = "0.0.4" }
 wgpu = "30.0.1"
 kurbo = "0.13.1"
 parley = "0.12.0"
