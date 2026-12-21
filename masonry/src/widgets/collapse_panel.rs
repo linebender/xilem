@@ -302,8 +302,8 @@ impl Widget for CollapsePanel {
     ) {
         if let Some(y) = self.separator_line_y {
             let cache = ctx.property_cache();
-            let border_width = *props.get::<BorderWidth>(cache);
-            let border_color = *props.get::<BorderColor>(cache);
+            let border_width = props.get_copy::<BorderWidth>(cache);
+            let border_color = props.get_copy::<BorderColor>(cache);
 
             let border_box = ctx.border_box();
 

@@ -335,9 +335,9 @@ impl Widget for RadioButton {
         painter: &mut Painter<'_>,
     ) {
         let cache = ctx.property_cache();
-        let border_color = *props.get::<BorderColor>(cache);
-        let border_width = *props.get::<BorderWidth>(cache);
-        let brush = *props.get::<CheckmarkColor>(cache);
+        let border_color = props.get_copy::<BorderColor>(cache);
+        let border_width = props.get_copy::<BorderWidth>(cache);
+        let brush = props.get_copy::<CheckmarkColor>(cache);
 
         let check_side = theme::BASIC_WIDGET_HEIGHT.get();
         let check_size = Size::new(check_side, check_side);

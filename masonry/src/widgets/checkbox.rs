@@ -289,12 +289,12 @@ impl Widget for Checkbox {
         let check_size = Size::new(check_side, check_side);
 
         let cache = ctx.property_cache();
-        let border_width = *props.get::<BorderWidth>(cache);
-        let border_radius = *props.get::<CornerRadius>(cache);
+        let border_width = props.get_copy::<BorderWidth>(cache);
+        let border_radius = props.get_copy::<CornerRadius>(cache);
 
         let border_rect = border_width.border_rect(check_size.to_rect(), &border_radius);
 
-        let border_color = *props.get::<BorderColor>(cache);
+        let border_color = props.get_copy::<BorderColor>(cache);
 
         // Paint the checkbox box border
         let border_stroke = Stroke::new(border_width.width.get()).with_join(Join::Miter);
@@ -304,8 +304,8 @@ impl Widget for Checkbox {
 
         // Paint the checkmark if checked
         if self.checked {
-            let checkmark_width = *props.get::<CheckmarkStrokeWidth>(cache);
-            let brush = *props.get::<CheckmarkColor>(cache);
+            let checkmark_width = props.get_copy::<CheckmarkStrokeWidth>(cache);
+            let brush = props.get_copy::<CheckmarkColor>(cache);
 
             let mut path = BezPath::new();
             path.move_to((4.0, 9.0));
