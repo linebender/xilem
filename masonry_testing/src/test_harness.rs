@@ -575,17 +575,6 @@ impl<W: Widget> TestHarness<W> {
         self.process_signals();
     }
 
-    /// Sets the [focus fallback](masonry_core::doc::masonry_concepts#focus-fallback).
-    pub fn set_focus_fallback<W2: Widget + FromDynWidget + ?Sized>(&mut self, tag: WidgetTag<W2>) {
-        let id = self.get_widget(tag).id();
-        let _ = self.render_root.set_focus_fallback(Some(id));
-    }
-
-    /// Sets the [focus fallback](masonry_core::doc::masonry_concepts#focus-fallback) to `None`.
-    pub fn clear_focus_fallback(&mut self) {
-        let _ = self.render_root.set_focus_fallback(None);
-    }
-
     /// Advances simulated time by the given number of milliseconds.
     pub fn animate_ms(&mut self, ms: u64) {
         self.advance_time(Duration::from_millis(ms));
@@ -633,7 +622,6 @@ impl<W: Widget> TestHarness<W> {
         self.action_queue.pop_front()
     }
 
-    // TODO - Use in at least one test
     /// Pops the oldest unhandled [`TextEvent`] emitted by the widget tree.
     pub fn pop_root_text_event(&mut self) -> Option<TextEvent> {
         self.root_text_event_queue.pop_front()

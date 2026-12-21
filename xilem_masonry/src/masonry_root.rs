@@ -50,7 +50,6 @@ impl<State> View<State, (), ViewCtx> for MasonryRoot<State> {
         render_root: Mut<'_, Self::Element>,
         app_state: &mut State,
     ) {
-        let mut root_id = None;
         render_root.edit_main_subwindow(|mut root| {
             let mut root = root.downcast();
             ctx.reset_changed_props();
@@ -62,9 +61,7 @@ impl<State> View<State, (), ViewCtx> for MasonryRoot<State> {
                 root.reborrow_mut(),
                 app_state,
             );
-            root_id = Some(root.widget.inner_id());
         });
-        render_root.set_focus_fallback(root_id);
         if cfg!(debug_assertions) && !render_root.needs_rewrite_passes() {
             tracing::debug!("Widget tree didn't change as result of rebuild");
         }
