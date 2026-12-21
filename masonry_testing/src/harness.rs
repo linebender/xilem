@@ -447,22 +447,6 @@ impl<W: Widget> TestHarness<W> {
         harness
     }
 
-    /// Returns a reference to the current state of the accessibility tree.
-    pub fn access_tree(&self) -> &accesskit_consumer::Tree {
-        &self.access_tree
-    }
-
-    /// Returns a reference to the current value of a node of the accessibility tree.
-    pub fn access_node<W2: Widget + FromDynWidget + ?Sized>(
-        &self,
-        tag: WidgetTag<W2>,
-    ) -> Option<accesskit_consumer::NodeRef<'_>> {
-        let id = self.get_widget(tag).id();
-        self.access_tree
-            .state()
-            .node_by_tree_local_id(NodeId::from(id), TreeId::ROOT)
-    }
-
     // --- MARK: EVENT HELPERS
 
     /// Move an internal mouse state, and send a [`Move`](PointerEvent::Move) event to the window.
@@ -924,6 +908,18 @@ impl<W: Widget> TestHarness<W> {
         self.render_root.get_widget(id)
     }
 
+    // TODO - Rename to get_access_node
+    /// Returns a reference to the current value of a node of the accessibility tree.
+    pub fn access_node<W2: Widget + FromDynWidget + ?Sized>(
+        &self,
+        tag: WidgetTag<W2>,
+    ) -> Option<accesskit_consumer::NodeRef<'_>> {
+        let id = self.get_widget(tag).id();
+        self.access_tree
+            .state()
+            .node_by_tree_local_id(NodeId::from(id), TreeId::ROOT)
+    }
+
     /// Returns a [`WidgetRef`] to the [focused widget](masonry_core::doc::masonry_concepts#text-focus).
     pub fn focused_widget(&self) -> Option<WidgetRef<'_, dyn Widget>> {
         self.render_root
@@ -1050,6 +1046,11 @@ impl<W: Widget> TestHarness<W> {
     /// Returns render root of the harness
     pub fn render_root(&mut self) -> &mut RenderRoot {
         &mut self.render_root
+    }
+
+    /// Returns a reference to the current state of the accessibility tree.
+    pub fn access_tree(&self) -> &accesskit_consumer::Tree {
+        &self.access_tree
     }
 
     // --- MARK: SNAPSHOT
