@@ -576,7 +576,7 @@ fn text_event_bubbling() {
 }
 
 #[test]
-fn text_event_fallback() {
+fn root_text_event() {
     let target_tag = WidgetTag::named("target");
     let other_tag = WidgetTag::named("other");
 
@@ -588,23 +588,16 @@ fn text_event_fallback() {
     let parent = Flex::row().with_fixed(target).with_fixed(other).prepare();
 
     let mut harness = TestHarness::create(test_property_set(), parent);
-    harness.flush_records_of(target_tag);
-    harness.set_focus_fallback(target_tag);
 
-    harness.focus_on(other_tag);
-    assert_matches!(harness.take_records_of(target_tag)[..], []);
-
-    // If a widget is set as focus fallback, that widget gets text events when no widget is focused.
+    harness.focus_on(target_tag);
     harness.clear_focus();
-    harness.keyboard_type_chars("A");
-    let records = harness.take_records_of(target_tag);
-    assert_any(records, |r| matches!(r, Record::TextEvent(_)));
-
-    // Unless it's disabled.
-    harness.set_disabled(target_tag, true);
     harness.flush_records_of(target_tag);
+
+    // If no widget is set as focus, events are sent to a global queue instead
     harness.keyboard_type_chars("A");
     assert_matches!(harness.take_records_of(target_tag)[..], []);
+
+    assert_matches!(harness.pop_root_text_event(), Some(TextEvent::Ime(_)));
 }
 
 #[test]
