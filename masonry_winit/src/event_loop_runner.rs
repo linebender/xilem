@@ -355,6 +355,7 @@ impl MasonryState {
     ) {
         if start_cause == StartCause::Init {
             app_driver.on_start(self);
+            return;
         }
 
         self.drain_due_timers(event_loop, app_driver);
