@@ -693,16 +693,24 @@ impl<W: Widget + FromDynWidget + ?Sized> Widget for Portal<W> {
                 // Because this code directly manipulates child widgets, it's hard to factor
                 // it out.
                 let (scrollbar, mut scrollbar_ctx) = ctx.get_raw_mut(&mut self.scrollbar_vertical);
-                scrollbar.cursor_progress =
-                    self.viewport_pos.y / (content_size - portal_size).height;
+                let height_range = content_size.height - portal_size.height;
+                scrollbar.cursor_progress = if height_range > 0.0 {
+                    self.viewport_pos.y / height_range
+                } else {
+                    0.0
+                };
                 scrollbar_ctx.request_render();
 
                 drop(scrollbar_ctx);
 
                 let (scrollbar, mut scrollbar_ctx) =
                     ctx.get_raw_mut(&mut self.scrollbar_horizontal);
-                scrollbar.cursor_progress =
-                    self.viewport_pos.x / (content_size - portal_size).width;
+                let width_range = content_size.width - portal_size.width;
+                scrollbar.cursor_progress = if width_range > 0.0 {
+                    self.viewport_pos.x / width_range
+                } else {
+                    0.0
+                };
                 scrollbar_ctx.request_render();
             }
             _ => {}
