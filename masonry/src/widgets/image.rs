@@ -172,7 +172,7 @@ impl Widget for Image {
     ) {
         let content_box = ctx.content_box();
         let cache = ctx.property_cache();
-        let object_fit = *props.get::<ObjectFit>(cache);
+        let object_fit = props.get_copy::<ObjectFit>(cache);
         painter.draw_image_in(
             &self.image_data,
             ImagePlacement::new(content_box, object_fit.into()),

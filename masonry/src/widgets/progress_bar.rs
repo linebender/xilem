@@ -200,9 +200,9 @@ impl Widget for ProgressBar {
     ) {
         let border_box = ctx.border_box();
         let cache = ctx.property_cache();
-        let border_width = *props.get::<BorderWidth>(cache);
-        let corner_radius = *props.get::<CornerRadius>(cache);
-        let border_color = *props.get::<BorderColor>(cache);
+        let border_width = props.get_copy::<BorderWidth>(cache);
+        let corner_radius = props.get_copy::<CornerRadius>(cache);
+        let border_color = props.get_copy::<BorderColor>(cache);
 
         let progress = self.progress.unwrap_or(1.);
         if progress > 0. {

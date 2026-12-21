@@ -25,7 +25,7 @@ impl PropertiesMut<'_> {
         self.local.map.contains::<P>()
     }
 
-    /// Returns value of property `P`.
+    /// Returns ref to value of property `P`.
     ///
     /// Checks local properties first, then the property stack,
     /// then default properties, then [`Property::static_default()`].
@@ -44,6 +44,14 @@ impl PropertiesMut<'_> {
         }
         // 4. Static default
         P::static_default()
+    }
+
+    /// Returns copy of value of property `P`.
+    ///
+    /// Checks local properties first, then the property stack,
+    /// then default properties, then [`Property::static_default()`].
+    pub fn get_copy<P: Property + Copy>(&self, cache: &mut PropertyCache) -> P {
+        *self.get(cache)
     }
 
     /// Sets local property `P` to given value. Returns the previous value if `P` was already set.

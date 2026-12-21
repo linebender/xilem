@@ -1527,9 +1527,9 @@ impl<T: Steppable> StepInput<T> {
         painter: &mut Painter<'_>,
     ) {
         let cache = ctx.property_cache();
-        let color_content = *props.get::<ContentColor>(cache);
-        let color_backward = *props.get::<BackwardColor>(cache);
-        let color_forward = *props.get::<ForwardColor>(cache);
+        let color_content = props.get_copy::<ContentColor>(cache);
+        let color_backward = props.get_copy::<BackwardColor>(cache);
+        let color_forward = props.get_copy::<ForwardColor>(cache);
 
         let size = ctx.content_box().size();
         let (_, forward, backward) = self.visual_speed();
@@ -1599,10 +1599,10 @@ impl<T: Steppable> StepInput<T> {
         painter: &mut Painter<'_>,
     ) {
         let cache = ctx.property_cache();
-        let color_content = *props.get::<ContentColor>(cache);
-        let color_backward = *props.get::<BackwardColor>(cache);
-        let color_forward = *props.get::<ForwardColor>(cache);
-        let color_heat = *props.get::<HeatColor>(cache);
+        let color_content = props.get_copy::<ContentColor>(cache);
+        let color_backward = props.get_copy::<BackwardColor>(cache);
+        let color_forward = props.get_copy::<ForwardColor>(cache);
+        let color_heat = props.get_copy::<HeatColor>(cache);
 
         let size = ctx.content_box().size();
         let (speed, forward, backward) = self.visual_speed();
