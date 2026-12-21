@@ -1,4 +1,4 @@
-// Copyright 2026 the Xilem Authors and the Druid Authors
+// Copyright 2026 the Xilem Authors
 // SPDX-License-Identifier: Apache-2.0
 
 // TODO - Rename to NullAccessKitHandler
