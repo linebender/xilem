@@ -40,15 +40,18 @@ impl DemoPage for KitchenSinkDemo {
             .with(Label::new("Grid 2").prepare(), GridParams::pos(0, 1))
             .with(Label::new("Grid 3").prepare(), GridParams::pos(1, 1));
 
-        let grid = NewWidget::new(SizedBox::new(grid.prepare())).with_props(
+        let grid = SizedBox::new(grid.prepare()).prepare().with_props(
             PropertySet::new()
                 .with(Background::Color(Color::from_rgb8(0x24, 0x24, 0x24)))
                 .with(Padding::all(12.px())),
         );
 
-        let bg = NewWidget::new(SizedBox::empty().size(220.px(), 120.px())).with_props(
-            PropertySet::one(Background::Color(Color::from_rgb8(0x44, 0x22, 0x66))),
-        );
+        let bg = SizedBox::empty()
+            .size(220.px(), 120.px())
+            .prepare()
+            .with_props(PropertySet::one(Background::Color(Color::from_rgb8(
+                0x44, 0x22, 0x66,
+            ))));
 
         let fg = Align::centered(
             Label::new("ZStack overlay")
@@ -70,6 +73,6 @@ impl DemoPage for KitchenSinkDemo {
             .with_fixed_spacer(CONTENT_GAP)
             .with_fixed(stack);
 
-        wrap_in_shell(self.shell, NewWidget::new(body).erased())
+        wrap_in_shell(self.shell, body.prepare().erased())
     }
 }

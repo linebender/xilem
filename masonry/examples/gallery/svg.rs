@@ -48,6 +48,6 @@ impl DemoPage for SvgDemo {
             .with_fixed_spacer(CONTENT_GAP)
             .with(svg, 1.0);
 
-        wrap_in_shell(self.shell, NewWidget::new(body).erased())
+        wrap_in_shell(self.shell, body.prepare().erased())
     }
 }

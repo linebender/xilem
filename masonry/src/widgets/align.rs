@@ -254,7 +254,8 @@ mod tests {
             Dimensions::fixed(100.px(), 100.px()),
             Background::Color(AlphaColor::from_rgba8(127, 0, 0, 127)),
         ));
-        let align = NewWidget::new(Align::new(UnitPoint::CENTER, child))
+        let align = Align::new(UnitPoint::CENTER, child)
+            .prepare()
             .with_tag(align_tag)
             .with_props((
                 Dimensions::fixed(50.px(), 50.px()),

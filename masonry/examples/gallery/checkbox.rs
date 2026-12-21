@@ -34,20 +34,22 @@ impl DemoPage for CheckboxDemo {
     }
 
     fn build(&self) -> NewWidget<dyn Widget> {
-        let checkbox = NewWidget::new(Checkbox::new(false, "Check me")).with_tag(self.checkbox);
+        let checkbox = Checkbox::new(false, "Check me")
+            .prepare()
+            .with_tag(self.checkbox);
 
         let body = Flex::column()
             .cross_axis_alignment(CrossAxisAlignment::Stretch)
             .with_fixed(
-                NewWidget::new(
-                    Label::new("Checked: false").with_style(StyleProperty::FontSize(13.0)),
-                )
-                .with_tag(self.state_label),
+                Label::new("Checked: false")
+                    .with_style(StyleProperty::FontSize(13.0))
+                    .prepare()
+                    .with_tag(self.state_label),
             )
             .with_fixed_spacer(CONTENT_GAP)
             .with_fixed(checkbox);
 
-        wrap_in_shell(self.shell, NewWidget::new(body).erased())
+        wrap_in_shell(self.shell, body.prepare().erased())
     }
 
     fn on_action(

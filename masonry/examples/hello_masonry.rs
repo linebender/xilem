@@ -7,7 +7,7 @@
 // On Windows platform, don't show a console when opening the app.
 #![windows_subsystem = "windows"]
 
-use masonry::core::{ErasedAction, NewWidget, StyleProperty, Widget as _, WidgetId};
+use masonry::core::{ErasedAction, StyleProperty, Widget as _, WidgetId};
 use masonry::dpi::LogicalSize;
 use masonry::layout::Length;
 use masonry::parley::style::FontWeight;
@@ -68,7 +68,7 @@ fn main() {
         vec![NewWindow::new_with_id(
             driver.window_id,
             window_attributes,
-            NewWidget::new(main_widget).erased(),
+            main_widget.prepare().erased(),
         )],
         driver,
         default_property_set(),

@@ -336,16 +336,16 @@ mod tests {
 
         let widget = ZStack::new()
             .with(
-                NewWidget::new(
-                    SizedBox::new(Label::new("Background").prepare())
-                        .width(200.px())
-                        .height(100.px()),
-                )
-                .with_props(bg_props),
+                SizedBox::new(Label::new("Background").prepare())
+                    .width(200.px())
+                    .height(100.px())
+                    .prepare()
+                    .with_props(bg_props),
                 ChildAlignment::ParentAligned,
             )
             .with(
-                NewWidget::new(SizedBox::new(Label::new("Foreground").prepare()))
+                SizedBox::new(Label::new("Foreground").prepare())
+                    .prepare()
                     .with_props(fg_props),
                 ChildAlignment::ParentAligned,
             )

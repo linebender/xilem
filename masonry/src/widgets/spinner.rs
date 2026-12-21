@@ -174,13 +174,12 @@ mod tests {
     use masonry_core::peniko::Color;
 
     use super::*;
-    use crate::core::NewWidget;
     use crate::testing::{TestHarness, assert_render_snapshot};
     use crate::theme::test_property_set;
 
     #[test]
     fn simple_spinner() {
-        let spinner = NewWidget::new(Spinner::new());
+        let spinner = Spinner::new().prepare();
 
         let mut harness = TestHarness::create_with_size(test_property_set(), spinner, (100, 100));
         assert_render_snapshot!(harness, "spinner_init");
@@ -194,7 +193,7 @@ mod tests {
 
     #[test]
     fn blue_spinner() {
-        let spinner = NewWidget::new(Spinner::new());
+        let spinner = Spinner::new().prepare();
 
         let mut props = test_property_set();
         props.insert::<Spinner, _>(TrackColor {
@@ -208,7 +207,7 @@ mod tests {
 
     #[test]
     fn thick_spinner() {
-        let spinner = NewWidget::new(Spinner::new());
+        let spinner = Spinner::new().prepare();
 
         let mut props = test_property_set();
         props.insert::<Spinner, _>(TrackThickness(40.px()));

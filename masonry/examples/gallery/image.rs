@@ -43,7 +43,8 @@ impl DemoPage for ImageDemo {
     }
 
     fn build(&self) -> NewWidget<dyn Widget> {
-        let image = NewWidget::new(Image::new(make_image_data()))
+        let image = Image::new(make_image_data())
+            .prepare()
             .with_props(PropertySet::one(ObjectFit::Contain));
 
         let body = Flex::column()
@@ -56,6 +57,6 @@ impl DemoPage for ImageDemo {
             .with_fixed_spacer(CONTENT_GAP)
             .with_fixed(SizedBox::new(image).size(420.px(), 280.px()).prepare());
 
-        wrap_in_shell(self.shell, NewWidget::new(body).erased())
+        wrap_in_shell(self.shell, body.prepare().erased())
     }
 }

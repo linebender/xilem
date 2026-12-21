@@ -3,7 +3,7 @@
 
 use masonry_testing::{TestHarness, assert_debug_panics};
 
-use crate::core::{NewWidget, WidgetTag};
+use crate::core::{Widget, WidgetTag};
 use crate::theme::test_property_set;
 use crate::widgets::{Flex, SizedBox};
 
@@ -11,14 +11,14 @@ use crate::widgets::{Flex, SizedBox};
 fn duplicate_widget_tag() {
     let tag = WidgetTag::named("hello");
 
-    let target = NewWidget::new(SizedBox::empty()).with_tag(tag);
-    let parent = NewWidget::new(Flex::row().with_fixed(target));
+    let target = SizedBox::empty().prepare().with_tag(tag);
+    let parent = Flex::row().with_fixed(target).prepare();
 
     let mut harness = TestHarness::create(test_property_set(), parent);
 
     assert_debug_panics!(
         harness.edit_root_widget(|mut flex| {
-            let new_child = NewWidget::new(SizedBox::empty()).with_tag(tag);
+            let new_child = SizedBox::empty().prepare().with_tag(tag);
             Flex::add_fixed(&mut flex, new_child);
         }),
         "already exists in the widget tree"

@@ -149,7 +149,8 @@ impl DemoPage for PaginationDemo {
                 Flex::row()
                     .with(Label::new("Total pages").prepare(), 1.)
                     .with(
-                        NewWidget::new(StepInput::new(20, 1, 0, 1000))
+                        StepInput::new(20, 1, 0, 1000)
+                            .prepare()
                             .with_tag(self.tag_page_count),
                         1.,
                     )
@@ -159,7 +160,8 @@ impl DemoPage for PaginationDemo {
                 Flex::row()
                     .with(Label::new("Active page").prepare(), 1.)
                     .with(
-                        NewWidget::new(StepInput::new(1, 1, 1, 1000))
+                        StepInput::new(1, 1, 1, 1000)
+                            .prepare()
                             .with_tag(self.tag_page_active),
                         1.,
                     )
@@ -169,7 +171,8 @@ impl DemoPage for PaginationDemo {
                 Flex::row()
                     .with(Label::new("Buttons start").prepare(), 1.)
                     .with(
-                        NewWidget::new(StepInput::new(1, 1, 0, 255))
+                        StepInput::new(1, 1, 0, 255)
+                            .prepare()
                             .with_tag(self.tag_buttons_start),
                         1.,
                     )
@@ -179,7 +182,9 @@ impl DemoPage for PaginationDemo {
                 Flex::row()
                     .with(Label::new("Buttons end").prepare(), 1.)
                     .with(
-                        NewWidget::new(StepInput::new(1, 1, 0, 255)).with_tag(self.tag_buttons_end),
+                        StepInput::new(1, 1, 0, 255)
+                            .prepare()
+                            .with_tag(self.tag_buttons_end),
                         1.,
                     )
                     .prepare(),
@@ -188,15 +193,20 @@ impl DemoPage for PaginationDemo {
                 Flex::row()
                     .with(Label::new("Buttons total").prepare(), 1.)
                     .with(
-                        NewWidget::new(StepInput::new(9, 1, 0, 255))
+                        StepInput::new(9, 1, 0, 255)
+                            .prepare()
                             .with_tag(self.tag_buttons_total),
                         1.,
                     )
                     .prepare(),
             )
-            .with_fixed(NewWidget::new(Label::new("Some data here ..")).with_tag(self.tag_content))
-            .with_fixed(NewWidget::new(Pagination::new(20)).with_tag(self.tag_pagination));
+            .with_fixed(
+                Label::new("Some data here ..")
+                    .prepare()
+                    .with_tag(self.tag_content),
+            )
+            .with_fixed(Pagination::new(20).prepare().with_tag(self.tag_pagination));
 
-        wrap_in_shell(self.shell, NewWidget::new(body).erased())
+        wrap_in_shell(self.shell, body.prepare().erased())
     }
 }

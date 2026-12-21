@@ -56,19 +56,21 @@ impl DemoPage for AutofocusDemo {
     }
 
     fn build(&self) -> NewWidget<dyn Widget> {
-        let tab_0 = NewWidget::new(Button::with_text("Tab 0")).with_tag(self.tab_0);
-        let tab_1 = NewWidget::new(Button::with_text("Tab 1")).with_tag(self.tab_1);
-        let auto_focus = NewWidget::new(Checkbox::new(true, "autofocus on appear of page 0"))
+        let tab_0 = Button::with_text("Tab 0").prepare().with_tag(self.tab_0);
+        let tab_1 = Button::with_text("Tab 1").prepare().with_tag(self.tab_1);
+        let auto_focus = Checkbox::new(true, "autofocus on appear of page 0")
+            .prepare()
             .with_tag(self.auto_focus);
-        let focus_note =
-            NewWidget::new(Checkbox::new(false, "focus first text input when checked"))
-                .with_tag(self.focus_note);
-        let focus_tab_1 =
-            NewWidget::new(Checkbox::new(false, "focus \"Tab 1\" button when checked"))
-                .with_tag(self.focus_tab_1);
+        let focus_note = Checkbox::new(false, "focus first text input when checked")
+            .prepare()
+            .with_tag(self.focus_note);
+        let focus_tab_1 = Checkbox::new(false, "focus \"Tab 1\" button when checked")
+            .prepare()
+            .with_tag(self.focus_tab_1);
 
         // Gets focused each time it appears, i.e. when page 0 is shown.
-        let name_input = NewWidget::new(TextInput::new("Masonry is beautiful. Xilem is powerful."))
+        let name_input = TextInput::new("Masonry is beautiful. Xilem is powerful.")
+            .prepare()
             .with_tag(self.name_input)
             .with_auto_focus(true); // <- This is what this demo is all about.
 
@@ -112,7 +114,7 @@ impl DemoPage for AutofocusDemo {
             .with_fixed_spacer(CONTENT_GAP)
             .with_fixed(Divider::horizontal().prepare())
             .with_fixed_spacer(CONTENT_GAP)
-            .with_fixed(NewWidget::new(pages).with_tag(self.pages))
+            .with_fixed(pages.prepare().with_tag(self.pages))
             .with_fixed_spacer(CONTENT_GAP)
             .with_fixed(Divider::horizontal().prepare())
             .with_fixed_spacer(CONTENT_GAP)
@@ -121,13 +123,13 @@ impl DemoPage for AutofocusDemo {
                     .prepare(),
             )
             .with_fixed_spacer(CONTENT_GAP)
-            .with_fixed(NewWidget::new(notes).with_tag(self.notes))
+            .with_fixed(notes.prepare().with_tag(self.notes))
             .with_fixed_spacer(CONTENT_GAP)
             .with_fixed(focus_note)
             .with_fixed_spacer(CONTENT_GAP)
             .with_fixed(focus_tab_1);
 
-        wrap_in_shell(self.shell, NewWidget::new(body).erased())
+        wrap_in_shell(self.shell, body.prepare().erased())
     }
 
     fn on_action(

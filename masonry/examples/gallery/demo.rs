@@ -38,23 +38,25 @@ pub(crate) fn wrap_in_shell(
     shell: ShellTags,
     body: NewWidget<dyn Widget>,
 ) -> NewWidget<dyn Widget> {
-    let disabled_toggle =
-        NewWidget::new(Checkbox::new(false, "Disabled")).with_tag(shell.disabled_toggle);
+    let disabled_toggle = Checkbox::new(false, "Disabled")
+        .prepare()
+        .with_tag(shell.disabled_toggle);
 
     let header = Flex::row()
         .cross_axis_alignment(CrossAxisAlignment::Center)
         .with_fixed(disabled_toggle);
 
-    let content = NewWidget::new(SizedBox::new(body)).with_tag(shell.content_wrapper);
+    let content = SizedBox::new(body)
+        .prepare()
+        .with_tag(shell.content_wrapper);
 
-    NewWidget::new(
-        Flex::column()
-            .cross_axis_alignment(CrossAxisAlignment::Stretch)
-            .with_fixed(header.prepare())
-            .with_fixed_spacer(CONTENT_GAP)
-            .with(content, 1.0),
-    )
-    .erased()
+    Flex::column()
+        .cross_axis_alignment(CrossAxisAlignment::Stretch)
+        .with_fixed(header.prepare())
+        .with_fixed_spacer(CONTENT_GAP)
+        .with(content, 1.0)
+        .prepare()
+        .erased()
 }
 
 pub(crate) fn new_demo_shell_tags() -> ShellTags {
@@ -68,5 +70,5 @@ pub(crate) fn build_sidebar_button(
     tag: WidgetTag<Button>,
     name: &'static str,
 ) -> NewWidget<Button> {
-    NewWidget::new(Button::with_text(name)).with_tag(tag)
+    Button::with_text(name).prepare().with_tag(tag)
 }

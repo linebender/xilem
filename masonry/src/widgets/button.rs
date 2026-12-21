@@ -308,7 +308,7 @@ mod tests {
 
     #[test]
     fn simple_button() {
-        let widget = NewWidget::new(Button::with_text("Hello"));
+        let widget = Button::with_text("Hello").prepare();
 
         let params =
             TestHarnessParams::size_and_padding((100, 40), TestHarnessParams::ROOT_PADDING);
@@ -346,7 +346,7 @@ mod tests {
 
     #[test]
     fn mouse_down_requests_focus() {
-        let widget = NewWidget::new(Button::with_text("Hello"));
+        let widget = Button::with_text("Hello").prepare();
         let mut harness = TestHarness::create(test_property_set(), widget);
         let button_tag = harness.root_tag();
         let button_id = harness.root_id();
@@ -363,10 +363,11 @@ mod tests {
         let image_1 = {
             let label = Label::new("The quick brown fox jumps over the lazy dog")
                 .with_style(StyleProperty::FontSize(20.0));
-            let label = NewWidget::new(label)
+            let label = label
+                .prepare()
                 .with_props(PropertySet::new().with(ContentColor::new(ACCENT_COLOR)));
 
-            let button = NewWidget::new(Button::new(label));
+            let button = Button::new(label).prepare();
 
             let mut harness = TestHarness::create_with_size(test_property_set(), button, (50, 50));
 
@@ -374,7 +375,7 @@ mod tests {
         };
 
         let image_2 = {
-            let button = NewWidget::new(Button::with_text("Hello world"));
+            let button = Button::with_text("Hello world").prepare();
 
             let mut harness = TestHarness::create_with_size(test_property_set(), button, (50, 50));
 
@@ -398,7 +399,7 @@ mod tests {
     #[test]
     fn set_properties() {
         let red = crate::palette::css::RED;
-        let button = NewWidget::new(Button::with_text("Some random text"));
+        let button = Button::with_text("Some random text").prepare();
 
         let mut harness = TestHarness::create_with_size(test_property_set(), button, (200, 80));
 
@@ -424,7 +425,7 @@ mod tests {
             .with(Button::with_text("B").prepare(), GridParams::pos(1, 0))
             .with(Button::with_text("C").prepare(), GridParams::pos(0, 1))
             .with(Button::with_text("D").prepare(), GridParams::pos(1, 1));
-        let root_widget = NewWidget::new(grid).with_props(
+        let root_widget = grid.prepare().with_props(
             PropertySet::new()
                 .with(Padding::all(20.px()))
                 .with(Gap::new(40.px())),

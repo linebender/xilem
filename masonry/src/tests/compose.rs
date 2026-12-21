@@ -3,7 +3,7 @@
 
 use std::assert_matches;
 
-use crate::core::{ChildrenIds, NewWidget, Update, Widget, WidgetPod, WidgetTag};
+use crate::core::{ChildrenIds, Update, Widget, WidgetPod, WidgetTag};
 use crate::kurbo::{Affine, Point, Rect, Size, Vec2};
 use crate::layout::{AsUnit, Length, SizeDef};
 use crate::testing::{ModularWidget, Record, TestHarness, TestWidgetExt};
@@ -21,7 +21,7 @@ fn request_compose() {
 
     let child_tag = WidgetTag::named("child");
     let parent_tag = WidgetTag::named("parent");
-    let child = NewWidget::new(SizedBox::empty().record()).with_tag(child_tag);
+    let child = SizedBox::empty().record().prepare().with_tag(child_tag);
 
     let child = ChildAndPos {
         child: child.erased().to_pod(),
@@ -43,7 +43,7 @@ fn request_compose() {
             ctx.register_child(&mut state.child);
         })
         .children_fn(|state| ChildrenIds::from_slice(&[state.child.id()]));
-    let parent = NewWidget::new(parent.record()).with_tag(parent_tag);
+    let parent = parent.record().prepare().with_tag(parent_tag);
 
     let mut harness = TestHarness::create(test_property_set(), parent);
     harness.flush_records_of(parent_tag);
@@ -90,12 +90,11 @@ fn scroll_translation_updates_composed_geometry_without_layout() {
 
     let child_tag = WidgetTag::unique();
     let parent_tag = WidgetTag::unique();
-    let child = NewWidget::new(
-        ModularWidget::new(())
-            .measure_fn(|_, _, _, _, _, _| 10.3.px())
-            .record(),
-    )
-    .with_tag(child_tag);
+    let child = ModularWidget::new(())
+        .measure_fn(|_, _, _, _, _, _| 10.3.px())
+        .record()
+        .prepare()
+        .with_tag(child_tag);
 
     let parent = ModularWidget::new(ChildAndOffset {
         child: child.erased().to_pod(),
@@ -182,7 +181,7 @@ fn scroll_translation_updates_composed_geometry_without_layout() {
 #[test]
 fn scroll_pixel_snap() {
     let child_tag = WidgetTag::named("child");
-    let child = NewWidget::new(SizedBox::empty()).with_tag(child_tag);
+    let child = SizedBox::empty().prepare().with_tag(child_tag);
 
     let parent = ModularWidget::new_parent(child)
         .compose_fn(|state, ctx| {

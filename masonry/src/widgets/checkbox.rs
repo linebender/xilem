@@ -373,7 +373,7 @@ mod tests {
 
     #[test]
     fn simple_checkbox() {
-        let widget = NewWidget::new(Checkbox::new(false, "Hello"));
+        let widget = Checkbox::new(false, "Hello").prepare();
 
         let mut harness = TestHarness::create_with_size(test_property_set(), widget, (100, 40));
         let checkbox_tag = harness.root_tag();
@@ -412,13 +412,14 @@ mod tests {
         use crate::properties::types::MainAxisAlignment;
 
         let checkbox_tag = WidgetTag::named("checkbox");
-        let checkbox = NewWidget::new(Checkbox::new(true, "Focus test")).with_tag(checkbox_tag);
+        let checkbox = Checkbox::new(true, "Focus test")
+            .prepare()
+            .with_tag(checkbox_tag);
 
-        let root = NewWidget::new(
-            Flex::row()
-                .with_fixed(checkbox)
-                .main_axis_alignment(MainAxisAlignment::Center),
-        );
+        let root = Flex::row()
+            .with_fixed(checkbox)
+            .main_axis_alignment(MainAxisAlignment::Center)
+            .prepare();
         let mut harness = TestHarness::create_with_size(test_property_set(), root, (120, 40));
 
         harness.focus_on(checkbox_tag);
@@ -428,7 +429,8 @@ mod tests {
     #[test]
     fn checkbox_with_padding() {
         let checkbox_tag = WidgetTag::named("checkbox");
-        let checkbox = NewWidget::new(Checkbox::new(true, "Padding"))
+        let checkbox = Checkbox::new(true, "Padding")
+            .prepare()
             .with_tag(checkbox_tag)
             .with_props(Padding::from_vh(8.px(), 16.px()));
         let params =
@@ -444,9 +446,10 @@ mod tests {
         let image_1 = {
             let label = Label::new("The quick brown fox jumps over the lazy dog")
                 .with_style(StyleProperty::FontSize(20.0));
-            let label = NewWidget::new(label)
+            let label = label
+                .prepare()
                 .with_props(PropertySet::new().with(ContentColor::new(ACCENT_COLOR)));
-            let checkbox = NewWidget::new(Checkbox::from_label(true, label));
+            let checkbox = Checkbox::from_label(true, label).prepare();
 
             let mut harness =
                 TestHarness::create_with_size(test_property_set(), checkbox, (50, 50));
@@ -455,7 +458,7 @@ mod tests {
         };
 
         let image_2 = {
-            let checkbox = NewWidget::new(Checkbox::new(false, "Hello world"));
+            let checkbox = Checkbox::new(false, "Hello world").prepare();
 
             let mut harness =
                 TestHarness::create_with_size(test_property_set(), checkbox, (50, 50));

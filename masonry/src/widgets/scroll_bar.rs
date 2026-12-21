@@ -505,15 +505,16 @@ impl AllowRawMut for ScrollBar {}
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::core::TextEvent;
     use crate::core::keyboard::{Key, NamedKey};
-    use crate::core::{NewWidget, TextEvent};
     use crate::properties::Dimensions;
     use crate::testing::{TestHarness, assert_render_snapshot};
     use crate::theme::test_property_set;
 
     #[test]
     fn simple_scrollbar() {
-        let widget = NewWidget::new(ScrollBar::new(Axis::Vertical, 200.0, 600.0))
+        let widget = ScrollBar::new(Axis::Vertical, 200.0, 600.0)
+            .prepare()
             .with_props(Dimensions::FIT);
 
         let mut harness = TestHarness::create_with_size(test_property_set(), widget, (50, 200));
@@ -540,7 +541,8 @@ mod tests {
 
     #[test]
     fn collapsible_scrollbar() {
-        let widget = NewWidget::new(ScrollBar::new(Axis::Vertical, 200.0, 600.0))
+        let widget = ScrollBar::new(Axis::Vertical, 200.0, 600.0)
+            .prepare()
             .with_props(Collapsible(true))
             .with_props(Dimensions::FIT);
 
@@ -551,7 +553,8 @@ mod tests {
 
     #[test]
     fn horizontal_scrollbar() {
-        let widget = NewWidget::new(ScrollBar::new(Axis::Horizontal, 200.0, 600.0))
+        let widget = ScrollBar::new(Axis::Horizontal, 200.0, 600.0)
+            .prepare()
             .with_props(Dimensions::FIT);
 
         let mut harness = TestHarness::create_with_size(test_property_set(), widget, (200, 50));
@@ -570,7 +573,8 @@ mod tests {
 
     #[test]
     fn keyboard_scroll_updates_access_tree() {
-        let widget = NewWidget::new(ScrollBar::new(Axis::Vertical, 200.0, 600.0))
+        let widget = ScrollBar::new(Axis::Vertical, 200.0, 600.0)
+            .prepare()
             .with_props(Dimensions::FIT);
         let mut harness = TestHarness::create_with_size(test_property_set(), widget, (50, 200));
         let _ = harness.render();

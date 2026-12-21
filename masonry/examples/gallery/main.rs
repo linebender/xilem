@@ -32,7 +32,7 @@ mod tooltip;
 mod transforms;
 mod widget_autofocus;
 
-use masonry::core::{ErasedAction, NewWidget, StyleProperty, Widget as _, WidgetId, WidgetTag};
+use masonry::core::{ErasedAction, StyleProperty, Widget as _, WidgetId, WidgetTag};
 use masonry::dpi::LogicalSize;
 use masonry::layout::Length;
 use masonry::parley::style::FontWeight;
@@ -224,7 +224,7 @@ fn main() {
 
     // Padding so the first item isn't flush with the window, and a right inset so an overlay
     // scrollbar doesn't sit on top of the buttons.
-    let list = NewWidget::new(SizedBox::new(list.prepare())).with_props(Padding {
+    let list = SizedBox::new(list.prepare()).prepare().with_props(Padding {
         top: LEFT_PANE_TOP_PADDING,
         bottom: Length::ZERO,
         left: LEFT_PANE_LEFT_PADDING,
@@ -244,16 +244,16 @@ fn main() {
     let right_panel = Flex::column()
         .cross_axis_alignment(CrossAxisAlignment::Stretch)
         .with_fixed(
-            NewWidget::new(
-                Label::new(demos[0].name())
-                    .with_style(StyleProperty::FontSize(DEMO_TITLE_FONT_SIZE))
-                    .with_style(StyleProperty::FontWeight(FontWeight::BOLD)),
-            )
-            .with_tag(title_tag),
+            Label::new(demos[0].name())
+                .with_style(StyleProperty::FontSize(DEMO_TITLE_FONT_SIZE))
+                .with_style(StyleProperty::FontWeight(FontWeight::BOLD))
+                .prepare()
+                .with_tag(title_tag),
         )
-        .with(NewWidget::new(stack).with_tag(stack_tag), 1.0);
+        .with(stack.prepare().with_tag(stack_tag), 1.0);
 
-    let right_panel = NewWidget::new(SizedBox::new(right_panel.prepare()))
+    let right_panel = SizedBox::new(right_panel.prepare())
+        .prepare()
         .with_props(Padding::all(RIGHT_PANE_PADDING));
 
     let root = Flex::row()
@@ -282,7 +282,7 @@ fn main() {
         vec![NewWindow::new_with_id(
             driver.window_id,
             window_attributes,
-            NewWidget::new(root).erased(),
+            root.prepare().erased(),
         )],
         driver,
         default_property_set(),

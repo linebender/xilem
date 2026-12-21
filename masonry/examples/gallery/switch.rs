@@ -34,18 +34,20 @@ impl DemoPage for SwitchDemo {
     }
 
     fn build(&self) -> NewWidget<dyn Widget> {
-        let switch = NewWidget::new(Switch::new(false)).with_tag(self.switch);
+        let switch = Switch::new(false).prepare().with_tag(self.switch);
 
         let body = Flex::column()
             .cross_axis_alignment(CrossAxisAlignment::Stretch)
             .with_fixed(
-                NewWidget::new(Label::new("On: false").with_style(StyleProperty::FontSize(13.0)))
+                Label::new("On: false")
+                    .with_style(StyleProperty::FontSize(13.0))
+                    .prepare()
                     .with_tag(self.state_label),
             )
             .with_fixed_spacer(CONTENT_GAP)
             .with_fixed(switch);
 
-        wrap_in_shell(self.shell, NewWidget::new(body).erased())
+        wrap_in_shell(self.shell, body.prepare().erased())
     }
 
     fn on_action(

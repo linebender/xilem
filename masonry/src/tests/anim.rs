@@ -5,7 +5,7 @@ use std::assert_matches;
 
 use masonry_testing::{ModularWidget, Record, TestHarness, TestWidgetExt, assert_any, assert_none};
 
-use crate::core::{NewWidget, WidgetTag};
+use crate::core::{Widget, WidgetTag};
 use crate::theme::test_property_set;
 use crate::widgets::SizedBox;
 
@@ -13,9 +13,12 @@ use crate::widgets::SizedBox;
 fn needs_anim_flag() {
     let target_tag = WidgetTag::named("target");
     let parent_tag = WidgetTag::named("parent");
-    let child = NewWidget::new(SizedBox::empty().record()).with_tag(target_tag);
-    let parent = NewWidget::new(ModularWidget::new_parent(child).record()).with_tag(parent_tag);
-    let grandparent = NewWidget::new(ModularWidget::new_parent(parent));
+    let child = SizedBox::empty().record().prepare().with_tag(target_tag);
+    let parent = ModularWidget::new_parent(child)
+        .record()
+        .prepare()
+        .with_tag(parent_tag);
+    let grandparent = ModularWidget::new_parent(parent).prepare();
 
     let mut harness = TestHarness::create(test_property_set(), grandparent);
     harness.flush_records_of(target_tag);

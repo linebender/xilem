@@ -155,35 +155,41 @@ impl DemoPage for SpinnerDemo {
         let preview = Flex::column()
             .cross_axis_alignment(CrossAxisAlignment::Center)
             .with_fixed(
-                NewWidget::new(
-                    SizedBox::new(
-                        NewWidget::new(Spinner::new())
-                            .with_props(props)
-                            .with_tag(self.tag_spinner),
-                    )
-                    .size(self.width.px(), self.height.px()),
+                SizedBox::new(
+                    Spinner::new()
+                        .prepare()
+                        .with_props(props)
+                        .with_tag(self.tag_spinner),
                 )
+                .size(self.width.px(), self.height.px())
+                .prepare()
                 .with_tag(self.tag_spinner_box),
             );
 
         let theme_buttons = Flex::row()
             .cross_axis_alignment(CrossAxisAlignment::Stretch)
             .with(
-                NewWidget::new(Button::with_text("Default")).with_tag(self.tag_theme_buttons[0]),
+                Button::with_text("Default")
+                    .prepare()
+                    .with_tag(self.tag_theme_buttons[0]),
                 1.,
             )
             .with(
-                NewWidget::new(Button::with_text("Transparent Blue"))
+                Button::with_text("Transparent Blue")
+                    .prepare()
                     .with_tag(self.tag_theme_buttons[1]),
                 1.,
             )
             .with(
-                NewWidget::new(Button::with_text("Opaque Blue"))
+                Button::with_text("Opaque Blue")
+                    .prepare()
                     .with_tag(self.tag_theme_buttons[2]),
                 1.,
             )
             .with(
-                NewWidget::new(Button::with_text("Red")).with_tag(self.tag_theme_buttons[3]),
+                Button::with_text("Red")
+                    .prepare()
+                    .with_tag(self.tag_theme_buttons[3]),
                 1.,
             );
 
@@ -192,7 +198,9 @@ impl DemoPage for SpinnerDemo {
             Flex::row()
                 .with_fixed(desc(label))
                 .with(
-                    NewWidget::new(StepInput::new(val, step, range_start, range_end)).with_tag(tag),
+                    StepInput::new(val, step, range_start, range_end)
+                        .prepare()
+                        .with_tag(tag),
                     1.,
                 )
                 .prepare()
@@ -244,6 +252,6 @@ impl DemoPage for SpinnerDemo {
             .with_fixed(preview.prepare())
             .with_fixed(controls.prepare());
 
-        wrap_in_shell(self.shell, NewWidget::new(main_layout).erased())
+        wrap_in_shell(self.shell, main_layout.prepare().erased())
     }
 }

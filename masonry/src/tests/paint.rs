@@ -19,9 +19,12 @@ use crate::widgets::{Align, ChildAlignment, Flex, Grid, GridParams, Label, Sized
 fn request_paint() {
     let target_tag = WidgetTag::named("target");
     let parent_tag = WidgetTag::named("parent");
-    let child = NewWidget::new(SizedBox::empty().record()).with_tag(target_tag);
-    let parent = NewWidget::new(ModularWidget::new_parent(child).record()).with_tag(parent_tag);
-    let grandparent = NewWidget::new(ModularWidget::new_parent(parent));
+    let child = SizedBox::empty().record().prepare().with_tag(target_tag);
+    let parent = ModularWidget::new_parent(child)
+        .record()
+        .prepare()
+        .with_tag(parent_tag);
+    let grandparent = ModularWidget::new_parent(parent).prepare();
 
     let mut harness = TestHarness::create(test_property_set(), grandparent);
     let _ = harness.render();
@@ -61,38 +64,45 @@ fn request_paint() {
 fn paint_order() {
     const SQUARE_SIZE: f64 = 30.;
     const SQUARE_LENGTH: Length = Length::const_px(SQUARE_SIZE);
-    let child1 = NewWidget::new(SizedBox::empty().width(SQUARE_LENGTH).height(SQUARE_LENGTH))
+    let child1 = SizedBox::empty()
+        .width(SQUARE_LENGTH)
+        .height(SQUARE_LENGTH)
+        .prepare()
         .with_props(Background::Color(RED));
-    let child2 = NewWidget::new(SizedBox::empty().width(SQUARE_LENGTH).height(SQUARE_LENGTH))
+    let child2 = SizedBox::empty()
+        .width(SQUARE_LENGTH)
+        .height(SQUARE_LENGTH)
+        .prepare()
         .with_props(Background::Color(GREEN));
-    let child3 = NewWidget::new(SizedBox::empty().width(SQUARE_LENGTH).height(SQUARE_LENGTH))
+    let child3 = SizedBox::empty()
+        .width(SQUARE_LENGTH)
+        .height(SQUARE_LENGTH)
+        .prepare()
         .with_props(Background::Color(BLUE));
     let children = vec![child1, child2, child3];
-    let parent = NewWidget::new(
-        ModularWidget::new_multi_parent(children)
-            .measure_fn(|_, _, _, _, _, _| (SQUARE_SIZE * 2.).px())
-            .layout_fn(move |children, ctx, _props, size| {
-                let mut pos = Point::ZERO;
-                for child in children {
-                    let child_size = ctx.compute_size(child, SizeDef::fit(size), size.into());
-                    ctx.run_layout(child, child_size);
-                    ctx.place_child(child, pos);
-                    pos += Vec2::new(SQUARE_SIZE / 2., SQUARE_SIZE / 2.);
-                }
-            })
-            .paint_fn(|_, ctx, _, scene| {
-                scene.fill(ctx.content_box(), Color::WHITE).draw();
-            })
-            .post_paint_fn(|_, ctx, _, scene| {
-                let rect = ctx.content_box().inset(-0.5);
-                scene.stroke(rect, &Stroke::new(1.0), Color::BLACK).draw();
-            }),
-    );
-    let grandparent = NewWidget::new(
-        Flex::column()
-            .main_axis_alignment(MainAxisAlignment::Center)
-            .with_fixed(parent),
-    );
+    let parent = ModularWidget::new_multi_parent(children)
+        .measure_fn(|_, _, _, _, _, _| (SQUARE_SIZE * 2.).px())
+        .layout_fn(move |children, ctx, _props, size| {
+            let mut pos = Point::ZERO;
+            for child in children {
+                let child_size = ctx.compute_size(child, SizeDef::fit(size), size.into());
+                ctx.run_layout(child, child_size);
+                ctx.place_child(child, pos);
+                pos += Vec2::new(SQUARE_SIZE / 2., SQUARE_SIZE / 2.);
+            }
+        })
+        .paint_fn(|_, ctx, _, scene| {
+            scene.fill(ctx.content_box(), Color::WHITE).draw();
+        })
+        .post_paint_fn(|_, ctx, _, scene| {
+            let rect = ctx.content_box().inset(-0.5);
+            scene.stroke(rect, &Stroke::new(1.0), Color::BLACK).draw();
+        })
+        .prepare();
+    let grandparent = Flex::column()
+        .main_axis_alignment(MainAxisAlignment::Center)
+        .with_fixed(parent)
+        .prepare();
 
     let mut harness = TestHarness::create_with_size(
         test_property_set(),
@@ -114,30 +124,28 @@ fn paint_clipping() {
 
     let circle = Circle::new((SQUARE_SIZE / 2., SQUARE_SIZE / 2.), SQUARE_SIZE * 0.60);
 
-    let parent = NewWidget::new(
-        ModularWidget::new(())
-            .measure_fn(|_, _, _, _, _, _| SQUARE_SIZE.px())
-            .layout_fn(|_, ctx, _, size| {
-                ctx.set_clip_path(size.to_rect());
-            })
-            .paint_fn(move |_, ctx, _, scene| {
-                scene.fill(ctx.content_box(), Color::WHITE).draw();
-                scene.fill(circle, RED).draw();
-            })
-            .post_paint_fn(move |_, _, _, painter| {
-                let style = Stroke {
-                    width: 4.0,
-                    dash_pattern: Dashes::from_slice(&[12.0, 12.0]),
-                    ..Default::default()
-                };
-                painter.stroke(circle, &style, Color::BLACK).draw();
-            }),
-    );
-    let parent = NewWidget::new(
-        Flex::column()
-            .main_axis_alignment(MainAxisAlignment::Center)
-            .with_fixed(parent),
-    );
+    let parent = ModularWidget::new(())
+        .measure_fn(|_, _, _, _, _, _| SQUARE_SIZE.px())
+        .layout_fn(|_, ctx, _, size| {
+            ctx.set_clip_path(size.to_rect());
+        })
+        .paint_fn(move |_, ctx, _, scene| {
+            scene.fill(ctx.content_box(), Color::WHITE).draw();
+            scene.fill(circle, RED).draw();
+        })
+        .post_paint_fn(move |_, _, _, painter| {
+            let style = Stroke {
+                width: 4.0,
+                dash_pattern: Dashes::from_slice(&[12.0, 12.0]),
+                ..Default::default()
+            };
+            painter.stroke(circle, &style, Color::BLACK).draw();
+        })
+        .prepare();
+    let parent = Flex::column()
+        .main_axis_alignment(MainAxisAlignment::Center)
+        .with_fixed(parent)
+        .prepare();
 
     let mut harness = TestHarness::create_with_size(
         test_property_set(),

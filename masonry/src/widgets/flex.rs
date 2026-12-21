@@ -1387,14 +1387,13 @@ mod tests {
 
     #[test]
     fn flex_row_fixed_size_only() {
-        let widget = NewWidget::new(
-            Flex::row()
-                .with_fixed(Label::new("hello").prepare())
-                .with_fixed(Label::new("world").prepare())
-                .with_fixed(Label::new("foo").prepare())
-                .with_fixed(Label::new("bar").prepare()),
-        )
-        .with_props((BorderWidth::all(2.px()), BorderColor::new(ACCENT_COLOR)));
+        let widget = Flex::row()
+            .with_fixed(Label::new("hello").prepare())
+            .with_fixed(Label::new("world").prepare())
+            .with_fixed(Label::new("foo").prepare())
+            .with_fixed(Label::new("bar").prepare())
+            .prepare()
+            .with_props((BorderWidth::all(2.px()), BorderColor::new(ACCENT_COLOR)));
 
         let mut harness = TestHarness::create_with_size(test_property_set(), widget, (200, 150));
 
@@ -1519,17 +1518,16 @@ mod tests {
     // TODO - Reduce copy-pasting?
     #[test]
     fn flex_row_cross_axis_snapshots() {
-        let widget = NewWidget::new(
-            Flex::row()
-                .with_fixed(Label::new("hello").prepare())
-                .with(Label::new("world").prepare(), 1.0)
-                .with_fixed(Label::new("foo").prepare())
-                .with(
-                    Label::new("bar").prepare(),
-                    FlexParams::new(2.0, None, CrossAxisAlignment::Start),
-                ),
-        )
-        .with_props((BorderWidth::all(2.px()), BorderColor::new(ACCENT_COLOR)));
+        let widget = Flex::row()
+            .with_fixed(Label::new("hello").prepare())
+            .with(Label::new("world").prepare(), 1.0)
+            .with_fixed(Label::new("foo").prepare())
+            .with(
+                Label::new("bar").prepare(),
+                FlexParams::new(2.0, None, CrossAxisAlignment::Start),
+            )
+            .prepare()
+            .with_props((BorderWidth::all(2.px()), BorderColor::new(ACCENT_COLOR)));
 
         let mut harness = TestHarness::create_with_size(test_property_set(), widget, (200, 150));
 
@@ -1569,14 +1567,13 @@ mod tests {
     #[test]
     fn flex_row_main_axis_snapshots() {
         // ALl children need to be fixed, otherwise a flexible child will use up all the space.
-        let widget = NewWidget::new(
-            Flex::row()
-                .with_fixed(Label::new("hello").prepare())
-                .with_fixed(Label::new("world").prepare())
-                .with_fixed(Label::new("foo").prepare())
-                .with(Label::new("bar").prepare(), CrossAxisAlignment::Start),
-        )
-        .with_props((BorderWidth::all(2.px()), BorderColor::new(ACCENT_COLOR)));
+        let widget = Flex::row()
+            .with_fixed(Label::new("hello").prepare())
+            .with_fixed(Label::new("world").prepare())
+            .with_fixed(Label::new("foo").prepare())
+            .with(Label::new("bar").prepare(), CrossAxisAlignment::Start)
+            .prepare()
+            .with_props((BorderWidth::all(2.px()), BorderColor::new(ACCENT_COLOR)));
 
         let mut harness = TestHarness::create_with_size(test_property_set(), widget, (200, 150));
 
@@ -1615,17 +1612,16 @@ mod tests {
 
     #[test]
     fn flex_col_cross_axis_snapshots() {
-        let widget = NewWidget::new(
-            Flex::column()
-                .with_fixed(Label::new("hello").prepare())
-                .with(Label::new("world").prepare(), 1.0)
-                .with_fixed(Label::new("foo").prepare())
-                .with(
-                    Label::new("bar").prepare(),
-                    FlexParams::new(2.0, None, CrossAxisAlignment::Start),
-                ),
-        )
-        .with_props((BorderWidth::all(2.px()), BorderColor::new(ACCENT_COLOR)));
+        let widget = Flex::column()
+            .with_fixed(Label::new("hello").prepare())
+            .with(Label::new("world").prepare(), 1.0)
+            .with_fixed(Label::new("foo").prepare())
+            .with(
+                Label::new("bar").prepare(),
+                FlexParams::new(2.0, None, CrossAxisAlignment::Start),
+            )
+            .prepare()
+            .with_props((BorderWidth::all(2.px()), BorderColor::new(ACCENT_COLOR)));
 
         let mut harness = TestHarness::create_with_size(test_property_set(), widget, (200, 150));
 
@@ -1665,14 +1661,13 @@ mod tests {
     #[test]
     fn flex_col_main_axis_snapshots() {
         // ALl children need to be fixed, otherwise a flexible child will use up all the space.
-        let widget = NewWidget::new(
-            Flex::column()
-                .with_fixed(Label::new("hello").prepare())
-                .with_fixed(Label::new("world").prepare())
-                .with_fixed(Label::new("foo").prepare())
-                .with(Label::new("bar").prepare(), CrossAxisAlignment::Start),
-        )
-        .with_props((BorderWidth::all(2.px()), BorderColor::new(ACCENT_COLOR)));
+        let widget = Flex::column()
+            .with_fixed(Label::new("hello").prepare())
+            .with_fixed(Label::new("world").prepare())
+            .with_fixed(Label::new("foo").prepare())
+            .with(Label::new("bar").prepare(), CrossAxisAlignment::Start)
+            .prepare()
+            .with_props((BorderWidth::all(2.px()), BorderColor::new(ACCENT_COLOR)));
 
         let mut harness = TestHarness::create_with_size(test_property_set(), widget, (200, 150));
 
@@ -1726,42 +1721,41 @@ mod tests {
 
         let flex_tag = WidgetTag::unique();
 
-        let flex = NewWidget::new(
-            Flex::row()
-                .cross_axis_alignment(CrossAxisAlignment::Center)
-                .with_fixed(
-                    Label::new("Left")
-                        .prepare()
-                        .with_props(props(0.px(), 0.px())),
-                )
-                .with_fixed(
-                    Label::new("A\nB")
-                        .prepare()
-                        .with_props(props(30.px(), 10.px())),
-                )
-                .with_fixed(
-                    Label::new("C\nD\nE")
-                        .prepare()
-                        .with_props(props(20.px(), 115.px())),
-                )
-                .with_fixed(
-                    Label::new("F\nG\nH\nI")
-                        .prepare()
-                        .with_props(props(20.px(), 20.px())),
-                )
-                .with_fixed(
-                    Label::new("J\nK\nL\nM\nN")
-                        .prepare()
-                        .with_props(props(0.px(), 30.px())),
-                )
-                .with_fixed(
-                    Label::new("Right\nToo")
-                        .prepare()
-                        .with_props(props(50.px(), 50.px())),
-                ),
-        )
-        .with_tag(flex_tag)
-        .with_props((BorderWidth::all(2.px()), BorderColor::new(ACCENT_COLOR)));
+        let flex = Flex::row()
+            .cross_axis_alignment(CrossAxisAlignment::Center)
+            .with_fixed(
+                Label::new("Left")
+                    .prepare()
+                    .with_props(props(0.px(), 0.px())),
+            )
+            .with_fixed(
+                Label::new("A\nB")
+                    .prepare()
+                    .with_props(props(30.px(), 10.px())),
+            )
+            .with_fixed(
+                Label::new("C\nD\nE")
+                    .prepare()
+                    .with_props(props(20.px(), 115.px())),
+            )
+            .with_fixed(
+                Label::new("F\nG\nH\nI")
+                    .prepare()
+                    .with_props(props(20.px(), 20.px())),
+            )
+            .with_fixed(
+                Label::new("J\nK\nL\nM\nN")
+                    .prepare()
+                    .with_props(props(0.px(), 30.px())),
+            )
+            .with_fixed(
+                Label::new("Right\nToo")
+                    .prepare()
+                    .with_props(props(50.px(), 50.px())),
+            )
+            .prepare()
+            .with_tag(flex_tag)
+            .with_props((BorderWidth::all(2.px()), BorderColor::new(ACCENT_COLOR)));
 
         let root = Flex::row()
             .cross_axis_alignment(CrossAxisAlignment::FirstBaseline)

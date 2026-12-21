@@ -1835,7 +1835,7 @@ mod tests {
     use std::fmt::Display;
 
     use super::*;
-    use crate::core::{NewWidget, PropertySet, WidgetTag};
+    use crate::core::{PropertySet, WidgetTag};
     use crate::layout::AsUnit;
     use crate::properties::types::CrossAxisAlignment;
     use crate::properties::{Dimensions, Padding};
@@ -2385,7 +2385,8 @@ mod tests {
     #[test]
     fn speed_lines() {
         let si = |tag| {
-            NewWidget::new(StepInput::new(5000, 1, 0, usize::MAX))
+            StepInput::new(5000, 1, 0, usize::MAX)
+                .prepare()
                 .with_tag(tag)
                 .with_props((StepInputStyle::Flow, Dimensions::fixed(250.px(), 85.px())))
         };

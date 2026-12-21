@@ -931,7 +931,8 @@ mod tests {
         top_pad: f64,
         tag: Option<WidgetTag<Button>>,
     ) -> NewWidget<ModularWidget<WidgetPod<Button>>> {
-        let btn = NewWidget::new(Button::with_text(text))
+        let btn = Button::with_text(text)
+            .prepare()
             .with_tag(tag.unwrap_or_else(WidgetTag::unique))
             .with_props(Dimensions::fixed(70.px(), 40.px()));
 
@@ -963,7 +964,7 @@ mod tests {
         let button_3 = WidgetTag::named("button-3");
         let button_13 = WidgetTag::named("button-13");
 
-        let widget = Portal::new(NewWidget::new(
+        let widget = Portal::new(
             Flex::column()
                 .with_fixed(button("Item 1", 0., None))
                 .with_fixed(button("Item 2", 20., None))
@@ -979,8 +980,9 @@ mod tests {
                 .with_fixed(button("Item 12", 20., None))
                 .with_fixed(button("Item 13", 20., Some(button_13)))
                 .with_fixed(button("Item 14", 20., None))
-                .with_fixed_spacer(10.px()),
-        ))
+                .with_fixed_spacer(10.px())
+                .prepare(),
+        )
         .prepare();
 
         let mut harness = TestHarness::create_with_size(test_property_set(), widget, (400, 400));
@@ -1004,7 +1006,11 @@ mod tests {
         let widget = Portal::new(
             Flex::column()
                 .with_fixed_spacer(500.px())
-                .with_fixed(NewWidget::new(Button::with_text("Fully visible")).with_tag(button_tag))
+                .with_fixed(
+                    Button::with_text("Fully visible")
+                        .prepare()
+                        .with_tag(button_tag),
+                )
                 .with_fixed_spacer(500.px())
                 .prepare(),
         )
@@ -1038,7 +1044,7 @@ mod tests {
     fn portal_accessibility_node_exposes_scroll() {
         let portal_tag = WidgetTag::named("portal");
         let content = SizedBox::empty().size(300.px(), 300.px()).prepare();
-        let portal = NewWidget::new(Portal::new(content)).with_tag(portal_tag);
+        let portal = Portal::new(content).prepare().with_tag(portal_tag);
 
         let mut harness = TestHarness::create_with_size(test_property_set(), portal, (100, 100));
         let _ = harness.render();
@@ -1070,7 +1076,7 @@ mod tests {
     fn portal_keyboard_scroll_updates_access_tree() {
         let portal_tag = WidgetTag::named("portal");
         let content = SizedBox::empty().size(300.px(), 300.px()).prepare();
-        let portal = NewWidget::new(Portal::new(content)).with_tag(portal_tag);
+        let portal = Portal::new(content).prepare().with_tag(portal_tag);
 
         let mut harness = TestHarness::create_with_size(test_property_set(), portal, (100, 100));
         let _ = harness.render();
