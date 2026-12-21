@@ -5,6 +5,8 @@ use masonry_core::dpi::LogicalSize;
 use masonry_core::peniko::Color;
 
 /// Parameters for creating a [`TestHarness`].
+///
+/// [`TestHarness`]: crate::TestHarness
 #[derive(Debug, Clone, Copy)]
 #[non_exhaustive]
 pub struct TestHarnessParams {
