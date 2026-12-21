@@ -447,164 +447,6 @@ impl<W: Widget> TestHarness<W> {
         harness
     }
 
-    // TODO - Reorder methods. Low-level methods should appear later in the doc than high-level methods.
-
-    // --- MARK: PROCESS EVENTS
-
-    /// Sends a [`WindowEvent`] to the simulated window.
-    ///
-    /// This will run [rewrite passes](masonry_core::doc::pass_system#rewrite-passes) after the event is processed.
-    pub fn process_window_event(&mut self, event: WindowEvent) -> Handled {
-        let handled = self.render_root.handle_window_event(event);
-        self.process_signals();
-        handled
-    }
-
-    /// Sends a [`PointerEvent`] to the simulated window.
-    ///
-    /// This will run [rewrite passes](masonry_core::doc::pass_system#rewrite-passes) after the event is processed.
-    pub fn process_pointer_event(&mut self, event: PointerEvent) -> Handled {
-        let handled = self.render_root.handle_pointer_event(event);
-        self.process_signals();
-        handled
-    }
-
-    /// Sends a [`TextEvent`] to the simulated window.
-    ///
-    /// This will run [rewrite passes](masonry_core::doc::pass_system#rewrite-passes) after the event is processed.
-    pub fn process_text_event(&mut self, event: TextEvent) -> Handled {
-        let handled = self.render_root.handle_text_event(event);
-        self.process_signals();
-        handled
-    }
-
-    /// Sends an [`ActionRequest`] to the simulated window.
-    ///
-    /// This will run [rewrite passes](masonry_core::doc::pass_system#rewrite-passes) after the event is processed.
-    pub fn process_access_event(&mut self, event: ActionRequest) {
-        self.render_root.handle_access_event(event);
-        self.process_signals();
-    }
-
-    // This should be ran after any operation which runs the rewrite passes
-    // (i.e. processing an event, etc.)
-    fn process_signals(&mut self) {
-        if self.panic_on_rewrite_saturation && self.render_root.needs_rewrite_passes() {
-            panic!("Loop detected in rewrite passes");
-        }
-        while let Some(signal) = self.signal_receiver.try_iter().next() {
-            match signal {
-                RenderRootSignal::Action(action, widget_id) => {
-                    self.action_queue.push_back((action, widget_id));
-                }
-                RenderRootSignal::StartIme => {
-                    self.has_ime_session = true;
-                }
-                RenderRootSignal::EndIme => {
-                    self.has_ime_session = false;
-                }
-                RenderRootSignal::ImeMoved(position, size) => {
-                    self.ime_rect = (position, size);
-                }
-                RenderRootSignal::ClipboardStore(text) => {
-                    self.clipboard = text;
-                }
-                RenderRootSignal::UnhandledTextEvent(event) => {
-                    self.root_text_event_queue.push_back(event);
-                }
-                RenderRootSignal::RequestRedraw => (),
-                RenderRootSignal::RequestAnimFrame => (),
-                RenderRootSignal::TakeFocus => (),
-                RenderRootSignal::SetCursor(_) => (),
-                RenderRootSignal::SetSize(physical_size) => {
-                    self.window_size = physical_size;
-                    self.process_window_event(WindowEvent::Resize(physical_size));
-                }
-                RenderRootSignal::SetTitle(title) => {
-                    self.title = title;
-                }
-                RenderRootSignal::DragWindow => (),
-                RenderRootSignal::DragResizeWindow(_) => (),
-                RenderRootSignal::ToggleMaximized => (),
-                RenderRootSignal::Minimize => (),
-                RenderRootSignal::Exit => (),
-                RenderRootSignal::ShowWindowMenu(_) => (),
-                RenderRootSignal::WidgetSelectedInInspector(_) => (),
-                RenderRootSignal::NewSubwindow(id, _type, root, pos) => {
-                    self.render_root.add_subwindow(id, root, pos);
-                }
-                RenderRootSignal::RemoveSubwindow(root_id) => {
-                    self.render_root.remove_subwindow(root_id);
-                }
-                RenderRootSignal::RepositionSubwindow(root_id, new_pos) => {
-                    self.render_root.reposition_subwindow(root_id, new_pos);
-                }
-            }
-        }
-    }
-
-    // --- MARK: RENDER
-    /// Renders the window into an image and updates the `accesskit_consumer` tree.
-    ///
-    /// The returned image contains a bitmap (an array of pixels) as an 8-bits-per-channel RGB image.
-    /// The returned image has padding of the [`TestHarnessParams::root_padding`] this harness
-    /// was created with on all sides.
-    ///
-    /// If you just want to run the rendering passes and get the render data without
-    /// rastering it into an image, use [`Self::redraw`] instead.
-    pub fn render(&mut self) -> RgbaImage {
-        let (visual_layers, _tree_update) = self.redraw();
-
-        if std::env::var("SKIP_RENDER_TESTS").is_ok_and(|it| !it.is_empty()) {
-            return RgbaImage::from_pixel(1, 1, Rgba([255, 255, 255, 255]));
-        }
-
-        let (width, height) = {
-            // Avoid having a zero-sized image.
-            let width = self.window_size.width.max(1) + self.root_padding * 2;
-            let height = self.window_size.height.max(1) + self.root_padding * 2;
-            (width, height)
-        };
-
-        let mut full_scene = Scene::new();
-        {
-            let (width, height) = { (f64::from(width), f64::from(height)) };
-            let mut painter = Painter::new(&mut full_scene);
-            painter.fill_rect(Rect::new(0.0, 0.0, width, height), self.background_color);
-
-            let root_transform =
-                Affine::translate((f64::from(self.root_padding), f64::from(self.root_padding)))
-                    * Affine::scale(self.render_root.scale_factor());
-
-            for layer in &visual_layers.layers {
-                if let VisualLayerKind::Scene(scene) = &layer.kind {
-                    replay_transformed(scene, &mut full_scene, root_transform * layer.transform);
-                }
-            }
-        }
-
-        let renderer = self.renderer.get_or_insert_with(VelloCpuRenderer::default);
-        let image = renderer.render_scene(&full_scene, width, height).unwrap();
-        RgbaImage::from_vec(image.width, image.height, image.data).expect("failed to create image")
-    }
-
-    /// Returns render root of the harness
-    pub fn render_root(&mut self) -> &mut RenderRoot {
-        &mut self.render_root
-    }
-
-    /// Redraws the window.
-    ///
-    /// If you want to get a bitmap image of the contents, use [`Self::render`] instead.
-    pub fn redraw(&mut self) -> (VisualLayerPlan, TreeUpdate) {
-        let (visual_layers, tree_update) = self.render_root.redraw();
-        let tree_update = tree_update.unwrap();
-        self.access_tree
-            .update_and_process_changes(tree_update.clone(), &mut NoOpTreeChangeHandler);
-
-        (visual_layers, tree_update)
-    }
-
     /// Returns a reference to the current state of the accessibility tree.
     pub fn access_tree(&self) -> &accesskit_consumer::Tree {
         &self.access_tree
@@ -904,134 +746,38 @@ impl<W: Widget> TestHarness<W> {
         });
     }
 
-    // --- MARK: GETTERS
+    // --- MARK: POP ACTION
 
-    /// Returns a [`WidgetRef`] to the root widget.
-    pub fn root_widget(&self) -> WidgetRef<'_, W> {
-        self.render_root.get_subwindow_root(0).downcast().unwrap()
-    }
-
-    /// Returns the [`WidgetId`] of the root widget.
-    pub fn root_id(&self) -> WidgetId {
-        self.render_root.get_subwindow_root(0).id()
-    }
-
-    /// Replace the tree-wide default properties at runtime.
-    ///
-    /// Mirrors [`RenderRoot::set_default_properties`].
-    pub fn set_default_properties(&mut self, default_properties: Arc<DefaultProperties>) {
-        self.render_root.set_default_properties(default_properties);
-    }
-
-    /// Returns a [`WidgetTag`] associated with the root widget.
-    pub fn root_tag(&self) -> WidgetTag<W> {
-        self.root_tag
-    }
-
-    /// Returns a [`WidgetRef`] to the widget with the given tag.
+    /// Pops the oldest [`ErasedAction`] emitted by the widget tree, downcasting it to `T`.
     ///
     /// # Panics
     ///
-    /// Panics if no widget with this tag can be found.
+    /// If there is an action, but it is not of type `T`.
     #[track_caller]
-    pub fn get_widget<W2: Widget + FromDynWidget + ?Sized>(
-        &self,
-        tag: WidgetTag<W2>,
-    ) -> WidgetRef<'_, W2> {
-        self.render_root
-            .get_widget_with_tag(tag)
-            .unwrap_or_else(|| panic!("could not find widget '{tag}'"))
+    pub fn pop_action<T: AnyDebug>(&mut self) -> Option<(T, WidgetId)> {
+        let (action, widget) = self.pop_action_erased()?;
+        let action = action.downcast().unwrap_or_else(|action| {
+            panic!(
+                "Expected Action to be of type {}, but got a value of type {} ({action:?}).",
+                std::any::type_name::<T>(),
+                (*action).type_name()
+            )
+        });
+        Some((*action, widget))
     }
 
-    /// Returns a [`WidgetRef`] to the widget with the given id.
-    ///
-    /// # Panics
-    ///
-    /// Panics if no widget with this id can be found.
-    #[track_caller]
-    pub fn get_widget_with_id(&self, id: WidgetId) -> WidgetRef<'_, dyn Widget> {
-        self.render_root
-            .get_widget(id)
-            .unwrap_or_else(|| panic!("could not find widget {id}"))
+    /// Pops the oldest [`ErasedAction`] emitted by the widget tree.
+    pub fn pop_action_erased(&mut self) -> Option<(ErasedAction, WidgetId)> {
+        self.action_queue.pop_front()
     }
 
-    /// Tries to return a [`WidgetRef`] to the widget with the given id.
-    pub fn try_get_widget_with_id(&self, id: WidgetId) -> Option<WidgetRef<'_, dyn Widget>> {
-        self.render_root.get_widget(id)
+    // TODO - Use in at least one test
+    /// Pops the oldest unhandled [`TextEvent`] emitted by the widget tree.
+    pub fn pop_root_text_event(&mut self) -> Option<TextEvent> {
+        self.root_text_event_queue.pop_front()
     }
 
-    /// Creates a unique tag for the widget with the given id and returns it.
-    #[track_caller]
-    pub fn make_tag_for_widget<W2: Widget>(&mut self, id: WidgetId) -> WidgetTag<W2> {
-        self.render_root.make_tag_for_widget(id)
-    }
-
-    /// Creates a unique type-erased tag for the widget with the given id and returns it.
-    // NOTE: Using this method may be a code smell. We should track down
-    // its users and think of other ways to cover their use-cases.
-    #[track_caller]
-    pub fn make_dyn_tag_for_widget(&mut self, id: WidgetId) -> WidgetTag<dyn Widget> {
-        self.render_root.make_dyn_tag_for_widget(id)
-    }
-
-    /// Drains the events recorded by the [`Recorder`] widget with the given tag.
-    ///
-    /// # Panics
-    ///
-    /// Panics if no widget with this tag can be found.
-    #[track_caller]
-    pub fn take_records_of<W2: Widget>(&self, tag: WidgetTag<Recorder<W2>>) -> Vec<Record> {
-        self.get_widget(tag).inner().recording().drain()
-    }
-
-    /// Flushes the events recorded by the [`Recorder`] widget with the given tag.
-    ///
-    /// # Panics
-    ///
-    /// Panics if no widget with this tag can be found.
-    #[track_caller]
-    pub fn flush_records_of<W2: Widget>(&self, tag: WidgetTag<Recorder<W2>>) {
-        self.get_widget(tag).inner().recording().clear();
-    }
-
-    /// Returns a [`WidgetRef`] to the [focused widget](masonry_core::doc::masonry_concepts#text-focus).
-    pub fn focused_widget(&self) -> Option<WidgetRef<'_, dyn Widget>> {
-        self.render_root
-            .get_subwindow_root(0)
-            .find_widget_by_id(self.render_root.focused_widget()?)
-    }
-
-    /// Returns the id of the [focused widget](masonry_core::doc::masonry_concepts#text-focus).
-    pub fn focused_widget_id(&self) -> Option<WidgetId> {
-        self.render_root.focused_widget()
-    }
-
-    /// Returns a [`WidgetRef`] to the widget which [captures pointer events](masonry_core::doc::masonry_concepts#pointer-capture).
-    pub fn pointer_capture_target(&self) -> Option<WidgetRef<'_, dyn Widget>> {
-        self.render_root
-            .get_widget(self.render_root.pointer_capture_target()?)
-    }
-
-    /// Returns the id of the widget which [captures pointer events](masonry_core::doc::masonry_concepts#pointer-capture).
-    // TODO - This is kinda redundant with the above
-    pub fn pointer_capture_target_id(&self) -> Option<WidgetId> {
-        self.render_root.pointer_capture_target()
-    }
-
-    /// Calls the provided visitor on every widget in the widget tree.
-    pub fn inspect_widgets(&mut self, mut f: impl FnMut(WidgetRef<'_, dyn Widget>)) {
-        fn inspect(
-            widget: WidgetRef<'_, dyn Widget>,
-            f: &mut impl FnMut(WidgetRef<'_, dyn Widget>),
-        ) {
-            f(widget);
-            for child in widget.children() {
-                inspect(child, f);
-            }
-        }
-
-        inspect(self.render_root.get_subwindow_root(0), &mut f);
-    }
+    // --- MARK: EDIT
 
     /// Returns a [`WidgetMut`] to the root widget.
     ///
@@ -1072,33 +818,134 @@ impl<W: Widget> TestHarness<W> {
         ret
     }
 
-    /// Pops the oldest [`ErasedAction`] emitted by the widget tree, downcasting it to `T`.
+    // --- MARK: RENDER
+    /// Renders the window into an image and updates the `accesskit_consumer` tree.
+    ///
+    /// The returned image contains a bitmap (an array of pixels) as an 8-bits-per-channel RGB image.
+    /// The returned image has padding of the [`TestHarnessParams::root_padding`] this harness
+    /// was created with on all sides.
+    ///
+    /// If you just want to run the rendering passes and get the render data without
+    /// rastering it into an image, use [`Self::redraw`] instead.
+    pub fn render(&mut self) -> RgbaImage {
+        let (visual_layers, _tree_update) = self.redraw();
+
+        if std::env::var("SKIP_RENDER_TESTS").is_ok_and(|it| !it.is_empty()) {
+            return RgbaImage::from_pixel(1, 1, Rgba([255, 255, 255, 255]));
+        }
+
+        let (width, height) = {
+            // Avoid having a zero-sized image.
+            let width = self.window_size.width.max(1) + self.root_padding * 2;
+            let height = self.window_size.height.max(1) + self.root_padding * 2;
+            (width, height)
+        };
+
+        let mut full_scene = Scene::new();
+        {
+            let (width, height) = { (f64::from(width), f64::from(height)) };
+            let mut painter = Painter::new(&mut full_scene);
+            painter.fill_rect(Rect::new(0.0, 0.0, width, height), self.background_color);
+
+            let root_transform =
+                Affine::translate((f64::from(self.root_padding), f64::from(self.root_padding)))
+                    * Affine::scale(self.render_root.scale_factor());
+
+            for layer in &visual_layers.layers {
+                if let VisualLayerKind::Scene(scene) = &layer.kind {
+                    replay_transformed(scene, &mut full_scene, root_transform * layer.transform);
+                }
+            }
+        }
+
+        let renderer = self.renderer.get_or_insert_with(VelloCpuRenderer::default);
+        let image = renderer.render_scene(&full_scene, width, height).unwrap();
+        RgbaImage::from_vec(image.width, image.height, image.data).expect("failed to create image")
+    }
+
+    /// Redraws the window.
+    ///
+    /// If you want to get a bitmap image of the contents, use [`Self::render`] instead.
+    pub fn redraw(&mut self) -> (VisualLayerPlan, TreeUpdate) {
+        let (visual_layers, tree_update) = self.render_root.redraw();
+        let tree_update = tree_update.unwrap();
+        self.access_tree
+            .update_and_process_changes(tree_update.clone(), &mut NoOpTreeChangeHandler);
+
+        (visual_layers, tree_update)
+    }
+
+    // --- MARK: GETTERS
+
+    /// Returns a [`WidgetRef`] to the root widget.
+    pub fn root_widget(&self) -> WidgetRef<'_, W> {
+        self.render_root.get_subwindow_root(0).downcast().unwrap()
+    }
+
+    /// Returns the [`WidgetId`] of the root widget.
+    pub fn root_id(&self) -> WidgetId {
+        self.render_root.get_subwindow_root(0).id()
+    }
+
+    /// Returns a [`WidgetTag`] associated with the root widget.
+    pub fn root_tag(&self) -> WidgetTag<W> {
+        self.root_tag
+    }
+
+    /// Returns a [`WidgetRef`] to the widget with the given tag.
     ///
     /// # Panics
     ///
-    /// If there is an action, but it is not of type `T`.
+    /// Panics if no widget with this tag can be found.
     #[track_caller]
-    pub fn pop_action<T: AnyDebug>(&mut self) -> Option<(T, WidgetId)> {
-        let (action, widget) = self.pop_action_erased()?;
-        let action = action.downcast().unwrap_or_else(|action| {
-            panic!(
-                "Expected Action to be of type {}, but got a value of type {} ({action:?}).",
-                std::any::type_name::<T>(),
-                (*action).type_name()
-            )
-        });
-        Some((*action, widget))
+    pub fn get_widget<W2: Widget + FromDynWidget + ?Sized>(
+        &self,
+        tag: WidgetTag<W2>,
+    ) -> WidgetRef<'_, W2> {
+        self.render_root
+            .get_widget_with_tag(tag)
+            .unwrap_or_else(|| panic!("could not find widget '{tag}'"))
     }
 
-    /// Pops the oldest [`ErasedAction`] emitted by the widget tree.
-    pub fn pop_action_erased(&mut self) -> Option<(ErasedAction, WidgetId)> {
-        self.action_queue.pop_front()
+    /// Returns a [`WidgetRef`] to the widget with the given id.
+    ///
+    /// # Panics
+    ///
+    /// Panics if no widget with this id can be found.
+    #[track_caller]
+    pub fn get_widget_with_id(&self, id: WidgetId) -> WidgetRef<'_, dyn Widget> {
+        self.render_root
+            .get_widget(id)
+            .unwrap_or_else(|| panic!("could not find widget {id}"))
     }
 
-    // TODO - Use in at least one test
-    /// Pops the oldest unhandled [`TextEvent`] emitted by the widget tree.
-    pub fn pop_root_text_event(&mut self) -> Option<TextEvent> {
-        self.root_text_event_queue.pop_front()
+    /// Tries to return a [`WidgetRef`] to the widget with the given id.
+    pub fn try_get_widget_with_id(&self, id: WidgetId) -> Option<WidgetRef<'_, dyn Widget>> {
+        self.render_root.get_widget(id)
+    }
+
+    /// Returns a [`WidgetRef`] to the [focused widget](masonry_core::doc::masonry_concepts#text-focus).
+    pub fn focused_widget(&self) -> Option<WidgetRef<'_, dyn Widget>> {
+        self.render_root
+            .get_subwindow_root(0)
+            .find_widget_by_id(self.render_root.focused_widget()?)
+    }
+
+    /// Returns the id of the [focused widget](masonry_core::doc::masonry_concepts#text-focus).
+    pub fn focused_widget_id(&self) -> Option<WidgetId> {
+        self.render_root.focused_widget()
+    }
+
+    /// Returns a [`WidgetRef`] to the widget which [captures pointer events](masonry_core::doc::masonry_concepts#pointer-capture).
+    pub fn pointer_capture_target(&self) -> Option<WidgetRef<'_, dyn Widget>> {
+        self.render_root
+            .get_widget(self.render_root.pointer_capture_target()?)
+    }
+
+    /// Returns the id of the widget which [captures pointer events](masonry_core::doc::masonry_concepts#pointer-capture).
+    // TODO - This is kinda redundant with the above
+    pub fn pointer_capture_target_id(&self) -> Option<WidgetId> {
+        self.render_root.pointer_capture_target()
     }
 
     /// Returns the app's current cursor icon.
@@ -1138,6 +985,71 @@ impl<W: Widget> TestHarness<W> {
     /// Returns the title of the simulated window.
     pub fn title(&self) -> String {
         self.title.clone()
+    }
+
+    // --- MARK: RECORDS
+
+    /// Drains the events recorded by the [`Recorder`] widget with the given tag.
+    ///
+    /// # Panics
+    ///
+    /// Panics if no widget with this tag can be found.
+    #[track_caller]
+    pub fn take_records_of<W2: Widget>(&self, tag: WidgetTag<Recorder<W2>>) -> Vec<Record> {
+        self.get_widget(tag).inner().recording().drain()
+    }
+
+    /// Flushes the events recorded by the [`Recorder`] widget with the given tag.
+    ///
+    /// # Panics
+    ///
+    /// Panics if no widget with this tag can be found.
+    #[track_caller]
+    pub fn flush_records_of<W2: Widget>(&self, tag: WidgetTag<Recorder<W2>>) {
+        self.get_widget(tag).inner().recording().clear();
+    }
+
+    // --- MARK: ESCAPE HATCHES
+
+    /// Creates a unique tag for the widget with the given id and returns it.
+    #[track_caller]
+    pub fn make_tag_for_widget<W2: Widget>(&mut self, id: WidgetId) -> WidgetTag<W2> {
+        self.render_root.make_tag_for_widget(id)
+    }
+
+    /// Creates a unique type-erased tag for the widget with the given id and returns it.
+    // NOTE: Using this method may be a code smell. We should track down
+    // its users and think of other ways to cover their use-cases.
+    #[track_caller]
+    pub fn make_dyn_tag_for_widget(&mut self, id: WidgetId) -> WidgetTag<dyn Widget> {
+        self.render_root.make_dyn_tag_for_widget(id)
+    }
+
+    /// Calls the provided visitor on every widget in the widget tree.
+    pub fn inspect_widgets(&mut self, mut f: impl FnMut(WidgetRef<'_, dyn Widget>)) {
+        fn inspect(
+            widget: WidgetRef<'_, dyn Widget>,
+            f: &mut impl FnMut(WidgetRef<'_, dyn Widget>),
+        ) {
+            f(widget);
+            for child in widget.children() {
+                inspect(child, f);
+            }
+        }
+
+        inspect(self.render_root.get_subwindow_root(0), &mut f);
+    }
+
+    /// Replace the tree-wide default properties at runtime.
+    ///
+    /// Mirrors [`RenderRoot::set_default_properties`].
+    pub fn set_default_properties(&mut self, default_properties: Arc<DefaultProperties>) {
+        self.render_root.set_default_properties(default_properties);
+    }
+
+    /// Returns render root of the harness
+    pub fn render_root(&mut self) -> &mut RenderRoot {
+        &mut self.render_root
     }
 
     // --- MARK: SNAPSHOT
@@ -1272,6 +1184,100 @@ impl<W: Widget> TestHarness<W> {
                     Consider increasing `TestHarnessParams::max_screenshot_size` when creating the test harness.",
                     self.max_screenshot_size
                 );
+            }
+        }
+    }
+
+    // --- MARK: PROCESS EVENTS
+
+    /// Sends a [`WindowEvent`] to the simulated window.
+    ///
+    /// This will run [rewrite passes](masonry_core::doc::pass_system#rewrite-passes) after the event is processed.
+    pub fn process_window_event(&mut self, event: WindowEvent) -> Handled {
+        let handled = self.render_root.handle_window_event(event);
+        self.process_signals();
+        handled
+    }
+
+    /// Sends a [`PointerEvent`] to the simulated window.
+    ///
+    /// This will run [rewrite passes](masonry_core::doc::pass_system#rewrite-passes) after the event is processed.
+    pub fn process_pointer_event(&mut self, event: PointerEvent) -> Handled {
+        let handled = self.render_root.handle_pointer_event(event);
+        self.process_signals();
+        handled
+    }
+
+    /// Sends a [`TextEvent`] to the simulated window.
+    ///
+    /// This will run [rewrite passes](masonry_core::doc::pass_system#rewrite-passes) after the event is processed.
+    pub fn process_text_event(&mut self, event: TextEvent) -> Handled {
+        let handled = self.render_root.handle_text_event(event);
+        self.process_signals();
+        handled
+    }
+
+    /// Sends an [`ActionRequest`] to the simulated window.
+    ///
+    /// This will run [rewrite passes](masonry_core::doc::pass_system#rewrite-passes) after the event is processed.
+    pub fn process_access_event(&mut self, event: ActionRequest) {
+        self.render_root.handle_access_event(event);
+        self.process_signals();
+    }
+
+    // This should be ran after any operation which runs the rewrite passes
+    // (i.e. processing an event, etc.)
+    fn process_signals(&mut self) {
+        if self.panic_on_rewrite_saturation && self.render_root.needs_rewrite_passes() {
+            panic!("Loop detected in rewrite passes");
+        }
+        while let Some(signal) = self.signal_receiver.try_iter().next() {
+            match signal {
+                RenderRootSignal::Action(action, widget_id) => {
+                    self.action_queue.push_back((action, widget_id));
+                }
+                RenderRootSignal::StartIme => {
+                    self.has_ime_session = true;
+                }
+                RenderRootSignal::EndIme => {
+                    self.has_ime_session = false;
+                }
+                RenderRootSignal::ImeMoved(position, size) => {
+                    self.ime_rect = (position, size);
+                }
+                RenderRootSignal::ClipboardStore(text) => {
+                    self.clipboard = text;
+                }
+                RenderRootSignal::UnhandledTextEvent(event) => {
+                    self.root_text_event_queue.push_back(event);
+                }
+                RenderRootSignal::RequestRedraw => (),
+                RenderRootSignal::RequestAnimFrame => (),
+                RenderRootSignal::TakeFocus => (),
+                RenderRootSignal::SetCursor(_) => (),
+                RenderRootSignal::SetSize(physical_size) => {
+                    self.window_size = physical_size;
+                    self.process_window_event(WindowEvent::Resize(physical_size));
+                }
+                RenderRootSignal::SetTitle(title) => {
+                    self.title = title;
+                }
+                RenderRootSignal::DragWindow => (),
+                RenderRootSignal::DragResizeWindow(_) => (),
+                RenderRootSignal::ToggleMaximized => (),
+                RenderRootSignal::Minimize => (),
+                RenderRootSignal::Exit => (),
+                RenderRootSignal::ShowWindowMenu(_) => (),
+                RenderRootSignal::WidgetSelectedInInspector(_) => (),
+                RenderRootSignal::NewSubwindow(id, _type, root, pos) => {
+                    self.render_root.add_subwindow(id, root, pos);
+                }
+                RenderRootSignal::RemoveSubwindow(root_id) => {
+                    self.render_root.remove_subwindow(root_id);
+                }
+                RenderRootSignal::RepositionSubwindow(root_id, new_pos) => {
+                    self.render_root.reposition_subwindow(root_id, new_pos);
+                }
             }
         }
     }
