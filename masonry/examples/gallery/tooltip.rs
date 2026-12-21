@@ -36,7 +36,9 @@ impl DemoPage for TooltipDemo {
     }
 
     fn build(&self) -> NewWidget<dyn Widget> {
-        let show = NewWidget::new(Button::with_text("Show tooltip")).with_tag(self.show_btn);
+        let show = Button::with_text("Show tooltip")
+            .prepare()
+            .with_tag(self.show_btn);
 
         let body = Flex::column()
             .cross_axis_alignment(CrossAxisAlignment::Stretch)
@@ -48,7 +50,7 @@ impl DemoPage for TooltipDemo {
             .with_fixed_spacer(CONTENT_GAP)
             .with_fixed(show);
 
-        wrap_in_shell(self.shell, NewWidget::new(body).erased())
+        wrap_in_shell(self.shell, body.prepare().erased())
     }
 
     fn on_action(
@@ -66,11 +68,12 @@ impl DemoPage for TooltipDemo {
             return Handled::No;
         }
 
-        let tooltip = NewWidget::new(Tooltip::new(
+        let tooltip = Tooltip::new(
             Label::new("Hello from a tooltip!")
                 .with_style(StyleProperty::FontSize(14.0))
                 .prepare(),
-        ));
+        )
+        .prepare();
         let subwindow_id = SubwindowId::next();
         render_root.add_subwindow(subwindow_id, tooltip.erased(), Point::new(320.0, 120.0));
         Handled::Yes

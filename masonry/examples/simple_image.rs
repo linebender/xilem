@@ -8,7 +8,7 @@
 // On Windows platform, don't show a console when opening the app.
 #![cfg_attr(not(test), windows_subsystem = "windows")]
 
-use masonry::core::{ErasedAction, NewWidget, PropertySet, WidgetId};
+use masonry::core::{ErasedAction, NewWidget, PropertySet, Widget, WidgetId};
 use masonry::dpi::LogicalSize;
 use masonry::peniko::ImageFormat;
 use masonry::peniko::{ImageAlphaType, ImageData};
@@ -44,7 +44,9 @@ pub fn make_image() -> NewWidget<Image> {
         height,
     };
 
-    NewWidget::new(Image::new(png_data)).with_props(PropertySet::one(ObjectFit::Contain))
+    Image::new(png_data)
+        .prepare()
+        .with_props(PropertySet::one(ObjectFit::Contain))
 }
 
 fn main() {

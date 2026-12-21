@@ -43,7 +43,7 @@ use crate::util::debug_panic;
 ///         VirtualScroll::add_child(
 ///             &mut scroll,
 ///             idx,
-///             NewWidget::new(label).erased(),
+///             label.prepare().erased(),
 ///         );
 ///     }
 /// }
@@ -915,7 +915,7 @@ impl Widget for VirtualScroll {
 // --- MARK: TESTS
 #[cfg(test)]
 mod tests {
-    use crate::core::{NewWidget, Widget, WidgetId, WidgetMut};
+    use crate::core::{Widget, WidgetId, WidgetMut};
     use crate::kurbo::Vec2;
     use crate::parley::StyleProperty;
     use crate::testing::{TestHarness, assert_render_snapshot};
@@ -943,10 +943,10 @@ mod tests {
                     VirtualScroll::add_child(
                         &mut scroll,
                         idx,
-                        NewWidget::new(
-                            Label::new(format!("{idx}")).with_style(StyleProperty::FontSize(30.)),
-                        )
-                        .erased(),
+                        Label::new(format!("{idx}"))
+                            .with_style(StyleProperty::FontSize(30.))
+                            .prepare()
+                            .erased(),
                     );
                 }
             }
@@ -986,10 +986,10 @@ mod tests {
                     VirtualScroll::add_child(
                         &mut scroll,
                         idx,
-                        NewWidget::new(
-                            Label::new(format!("{idx}")).with_style(StyleProperty::FontSize(30.)),
-                        )
-                        .erased(),
+                        Label::new(format!("{idx}"))
+                            .with_style(StyleProperty::FontSize(30.))
+                            .prepare()
+                            .erased(),
                     );
                 }
             }
@@ -1026,10 +1026,10 @@ mod tests {
                     VirtualScroll::add_child(
                         &mut scroll,
                         idx,
-                        NewWidget::new(
-                            Label::new(format!("{idx}")).with_style(StyleProperty::FontSize(30.)),
-                        )
-                        .erased(),
+                        Label::new(format!("{idx}"))
+                            .with_style(StyleProperty::FontSize(30.))
+                            .prepare()
+                            .erased(),
                     );
                 }
             }
@@ -1066,10 +1066,10 @@ mod tests {
                     VirtualScroll::add_child(
                         &mut scroll,
                         idx,
-                        NewWidget::new(
-                            Label::new(format!("{idx}")).with_style(StyleProperty::FontSize(30.)),
-                        )
-                        .erased(),
+                        Label::new(format!("{idx}"))
+                            .with_style(StyleProperty::FontSize(30.))
+                            .prepare()
+                            .erased(),
                     );
                 }
             }
@@ -1110,10 +1110,10 @@ mod tests {
                     VirtualScroll::add_child(
                         &mut scroll,
                         idx,
-                        NewWidget::new(
-                            Label::new(idx.to_string()).with_style(StyleProperty::FontSize(30.)),
-                        )
-                        .erased(),
+                        Label::new(idx.to_string())
+                            .with_style(StyleProperty::FontSize(30.))
+                            .prepare()
+                            .erased(),
                     );
                 }
             }

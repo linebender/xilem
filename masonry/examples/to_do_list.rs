@@ -76,27 +76,34 @@ impl AppDriver for Driver {
 
 /// Return initial to-do-list without items.
 pub fn make_widget_tree() -> NewWidget<impl Widget> {
-    let text_input = NewWidget::new(
-        TextInput::new("").with_placeholder("ex: 'Do the dishes', 'File my taxes', ..."),
-    )
-    .with_tag(TEXT_INPUT_TAG);
-    let button = NewWidget::new(Button::with_text("Add task")).with_tag(ADD_BUTTON_TAG);
+    let text_input = TextInput::new("")
+        .with_placeholder("ex: 'Do the dishes', 'File my taxes', ...")
+        .prepare()
+        .with_tag(TEXT_INPUT_TAG);
+    let button = Button::with_text("Add task")
+        .prepare()
+        .with_tag(ADD_BUTTON_TAG);
 
     let portal = Portal::new(
-        NewWidget::new(Flex::column().cross_axis_alignment(CrossAxisAlignment::Start))
+        Flex::column()
+            .cross_axis_alignment(CrossAxisAlignment::Start)
+            .prepare()
             .with_tag(LIST_TAG),
     )
     .prepare();
 
     let root = Flex::column()
         .with_fixed(
-            NewWidget::new(Flex::row().with(text_input, 1.0).with_fixed(button))
+            Flex::row()
+                .with(text_input, 1.0)
+                .with_fixed(button)
+                .prepare()
                 .with_props(PropertySet::new().with(Padding::all(WIDGET_SPACING))),
         )
         .with_fixed_spacer(WIDGET_SPACING)
         .with(portal, 1.0);
 
-    NewWidget::new(root)
+    root.prepare()
 }
 
 fn main() {

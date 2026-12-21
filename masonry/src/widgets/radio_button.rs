@@ -409,8 +409,10 @@ mod tests {
     #[test]
     fn simple_radio_button() {
         let radio_tag = WidgetTag::unique();
-        let widget = NewWidget::new(RadioButton::new(false, "Hello")).with_tag(radio_tag);
-        let widget = NewWidget::new(RadioGroup::new(widget));
+        let widget = RadioButton::new(false, "Hello")
+            .prepare()
+            .with_tag(radio_tag);
+        let widget = RadioGroup::new(widget).prepare();
 
         let mut harness = TestHarness::create_with_size(default_property_set(), widget, (100, 40));
         let radio_id = harness.get_widget(radio_tag).id();
@@ -450,14 +452,15 @@ mod tests {
         use crate::properties::types::MainAxisAlignment;
 
         let radio_tag = WidgetTag::unique();
-        let radio = NewWidget::new(RadioButton::new(true, "Focus test")).with_tag(radio_tag);
-        let group = NewWidget::new(RadioGroup::new(radio));
+        let radio = RadioButton::new(true, "Focus test")
+            .prepare()
+            .with_tag(radio_tag);
+        let group = RadioGroup::new(radio).prepare();
 
-        let root = NewWidget::new(
-            Flex::row()
-                .with_fixed(group)
-                .main_axis_alignment(MainAxisAlignment::Center),
-        );
+        let root = Flex::row()
+            .with_fixed(group)
+            .main_axis_alignment(MainAxisAlignment::Center)
+            .prepare();
         let mut harness = TestHarness::create_with_size(default_property_set(), root, (120, 40));
 
         harness.focus_on(radio_tag);
@@ -469,9 +472,9 @@ mod tests {
         let image_1 = {
             let label = Label::new("The quick brown fox jumps over the lazy dog")
                 .with_style(StyleProperty::FontSize(20.0));
-            let label = NewWidget::new(label).with_props(ContentColor::new(ACCENT_COLOR));
-            let radio = NewWidget::new(RadioButton::from_label(true, label));
-            let group = NewWidget::new(RadioGroup::new(radio));
+            let label = label.prepare().with_props(ContentColor::new(ACCENT_COLOR));
+            let radio = RadioButton::from_label(true, label).prepare();
+            let group = RadioGroup::new(radio).prepare();
 
             let mut harness =
                 TestHarness::create_with_size(default_property_set(), group, (50, 50));
@@ -480,8 +483,8 @@ mod tests {
         };
 
         let image_2 = {
-            let radio = NewWidget::new(RadioButton::new(false, "Hello world"));
-            let group = NewWidget::new(RadioGroup::new(radio));
+            let radio = RadioButton::new(false, "Hello world").prepare();
+            let group = RadioGroup::new(radio).prepare();
 
             let mut harness =
                 TestHarness::create_with_size(default_property_set(), group, (50, 50));

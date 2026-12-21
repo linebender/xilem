@@ -29,22 +29,24 @@ impl DemoPage for SplitDemo {
     }
 
     fn build(&self) -> NewWidget<dyn Widget> {
-        let left = NewWidget::new(SizedBox::new(
+        let left = SizedBox::new(
             Label::new("Left pane (drag the divider)")
                 .with_style(StyleProperty::FontSize(14.0))
                 .prepare(),
-        ))
+        )
+        .prepare()
         .with_props(
             PropertySet::new()
                 .with(Background::Color(Color::from_rgb8(0x1f, 0x2a, 0x44)))
                 .with(Padding::all(12.px())),
         );
 
-        let right = NewWidget::new(SizedBox::new(
+        let right = SizedBox::new(
             Label::new("Right pane")
                 .with_style(StyleProperty::FontSize(14.0))
                 .prepare(),
-        ))
+        )
+        .prepare()
         .with_props(
             PropertySet::new()
                 .with(Background::Color(Color::from_rgb8(0x2b, 0x3c, 0x2f)))
@@ -54,6 +56,6 @@ impl DemoPage for SplitDemo {
         let body =
             SizedBox::new(Split::new(left, right).split_fraction(0.33).prepare()).height(260.px());
 
-        wrap_in_shell(self.shell, NewWidget::new(body).erased())
+        wrap_in_shell(self.shell, body.prepare().erased())
     }
 }

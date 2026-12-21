@@ -85,31 +85,46 @@ impl DemoPage for TransformsDemo {
     }
 
     fn build(&self) -> NewWidget<dyn Widget> {
-        let state = NewWidget::new(
-            Label::new("angle: 0°   scale: 1.00").with_style(StyleProperty::FontSize(13.0)),
-        )
-        .with_tag(self.state_label);
+        let state = Label::new("angle: 0°   scale: 1.00")
+            .with_style(StyleProperty::FontSize(13.0))
+            .prepare()
+            .with_tag(self.state_label);
 
         let controls = Flex::row()
             .cross_axis_alignment(CrossAxisAlignment::Center)
-            .with_fixed(NewWidget::new(Button::with_text("⟲")).with_tag(self.btn_rotate_left))
-            .with_fixed_spacer(SIDEBAR_GAP)
-            .with_fixed(NewWidget::new(Button::with_text("⟳")).with_tag(self.btn_rotate_right))
-            .with_fixed_spacer(SIDEBAR_GAP)
-            .with_fixed(NewWidget::new(Button::with_text("−")).with_tag(self.btn_scale_down))
-            .with_fixed_spacer(SIDEBAR_GAP)
-            .with_fixed(NewWidget::new(Button::with_text("+")).with_tag(self.btn_scale_up))
-            .with_fixed_spacer(SIDEBAR_GAP)
-            .with_fixed(NewWidget::new(Button::with_text("Reset")).with_tag(self.btn_reset));
-
-        let target = NewWidget::new(
-            SizedBox::new(
-                Label::new("Transform me\nand\nsee what happens")
-                    .with_style(StyleProperty::FontSize(14.0))
-                    .prepare(),
+            .with_fixed(
+                Button::with_text("⟲")
+                    .prepare()
+                    .with_tag(self.btn_rotate_left),
             )
-            .size(160.px(), 160.px()),
+            .with_fixed_spacer(SIDEBAR_GAP)
+            .with_fixed(
+                Button::with_text("⟳")
+                    .prepare()
+                    .with_tag(self.btn_rotate_right),
+            )
+            .with_fixed_spacer(SIDEBAR_GAP)
+            .with_fixed(
+                Button::with_text("−")
+                    .prepare()
+                    .with_tag(self.btn_scale_down),
+            )
+            .with_fixed_spacer(SIDEBAR_GAP)
+            .with_fixed(Button::with_text("+").prepare().with_tag(self.btn_scale_up))
+            .with_fixed_spacer(SIDEBAR_GAP)
+            .with_fixed(
+                Button::with_text("Reset")
+                    .prepare()
+                    .with_tag(self.btn_reset),
+            );
+
+        let target = SizedBox::new(
+            Label::new("Transform me\nand\nsee what happens")
+                .with_style(StyleProperty::FontSize(14.0))
+                .prepare(),
         )
+        .size(160.px(), 160.px())
+        .prepare()
         .with_tag(self.target)
         .with_props(
             PropertySet::new()
@@ -125,7 +140,7 @@ impl DemoPage for TransformsDemo {
             .with_fixed_spacer(CONTENT_GAP)
             .with_fixed(target);
 
-        wrap_in_shell(self.shell, NewWidget::new(body).erased())
+        wrap_in_shell(self.shell, body.prepare().erased())
     }
 
     fn on_selected(&mut self, render_root: &mut RenderRoot) {

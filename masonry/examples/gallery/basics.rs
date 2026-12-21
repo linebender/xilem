@@ -40,6 +40,6 @@ impl DemoPage for BasicsDemo {
             .with_fixed_spacer(Length::const_px(6.0))
             .with_fixed(Button::with_text("Another button").prepare());
 
-        wrap_in_shell(self.shell, NewWidget::new(body).erased())
+        wrap_in_shell(self.shell, body.prepare().erased())
     }
 }

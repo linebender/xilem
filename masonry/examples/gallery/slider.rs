@@ -71,16 +71,18 @@ impl DemoPage for SliderDemo {
                 .with_props(Dimensions::width(120.px()))
         }
 
-        let slider =
-            NewWidget::new(Slider::new(-1.0, 1.0, 0.0).with_step(0.001)).with_tag(self.slider);
+        let slider = Slider::new(-1.0, 1.0, 0.0)
+            .with_step(0.001)
+            .prepare()
+            .with_tag(self.slider);
 
         let body = Flex::column()
             .cross_axis_alignment(CrossAxisAlignment::Stretch)
             .with_fixed(
-                NewWidget::new(
-                    Label::new("Value: 0.000").with_style(StyleProperty::FontSize(13.0)),
-                )
-                .with_tag(self.value_label),
+                Label::new("Value: 0.000")
+                    .with_style(StyleProperty::FontSize(13.0))
+                    .prepare()
+                    .with_tag(self.value_label),
             )
             .with_fixed_spacer(CONTENT_GAP)
             .with_fixed(slider)
@@ -145,7 +147,7 @@ impl DemoPage for SliderDemo {
                     .prepare(),
             );
 
-        wrap_in_shell(self.shell, NewWidget::new(body).erased())
+        wrap_in_shell(self.shell, body.prepare().erased())
     }
 
     fn on_action(

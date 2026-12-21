@@ -15,7 +15,7 @@
 //! # Example
 //!
 //! ```rust
-//! use masonry::core::{ErasedAction, NewWidget, Widget, WidgetId, WidgetPod};
+//! use masonry::core::{ErasedAction, Widget, WidgetId, WidgetPod};
 //! use masonry::dpi::LogicalSize;
 //! use masonry::theme::default_property_set;
 //! use masonry_winit::app::{AppDriver, DriverCtx, NewWindow, WindowId};
@@ -56,7 +56,7 @@
 //!     masonry_winit::app::run(
 //!         vec![NewWindow::new(
 //!             window_attributes,
-//!             NewWidget::new(main_widget).erased(),
+//!             main_widget.prepare().erased(),
 //!         )],
 //!         driver,
 //!         default_property_set(),

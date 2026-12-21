@@ -772,7 +772,7 @@ mod tests {
             .with(label4, CrossAxisAlignment::Center)
             .with(label5, CrossAxisAlignment::Center)
             .with(label6, CrossAxisAlignment::Center);
-        let flex = NewWidget::new(flex).with_props(Gap::ZERO);
+        let flex = flex.prepare().with_props(Gap::ZERO);
 
         let mut harness = TestHarness::create_with_size(test_property_set(), flex, (200, 200));
 

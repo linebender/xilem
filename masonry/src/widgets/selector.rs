@@ -319,7 +319,7 @@ mod tests {
         let selector = Selector::new(options).with_selected_option(1);
         let mut harness = TestHarness::create_with_size(
             test_property_set(),
-            NewWidget::new(selector),
+            selector.prepare(),
             (200_u32, 60_u32),
         );
 

@@ -86,11 +86,11 @@ impl DemoPage for BadgeDemo {
 
         let new_badge = Badge::with_text("New");
 
-        let beta_badge = NewWidget::new(Badge::with_text("Beta")).with_props(
+        let beta_badge = Badge::with_text("Beta").prepare().with_props(
             PropertySet::new().with(Background::Color(Color::from_rgb8(0xd9, 0x77, 0x06))),
         );
 
-        let outline_badge = NewWidget::new(Badge::with_text("99+")).with_props(
+        let outline_badge = Badge::with_text("99+").prepare().with_props(
             PropertySet::new()
                 .with(Background::Color(Color::TRANSPARENT))
                 .with(BorderWidth { width: 1.px() })
@@ -123,35 +123,37 @@ impl DemoPage for BadgeDemo {
         .with_badge_offset(Vec2::new(2.0, -2.0))
         .prepare();
 
-        let interactive_inbox = NewWidget::new(
-            Badged::new_optional(
-                Button::with_text("Interactive inbox").prepare(),
-                Self::make_count_badge(self.count),
-            )
-            .with_badge_placement(BadgePlacement::TopRight)
-            .with_badge_offset(Vec2::new(2.0, -2.0)),
+        let interactive_inbox = Badged::new_optional(
+            Button::with_text("Interactive inbox").prepare(),
+            Self::make_count_badge(self.count),
         )
+        .with_badge_placement(BadgePlacement::TopRight)
+        .with_badge_offset(Vec2::new(2.0, -2.0))
+        .prepare()
         .with_tag(self.inbox_badged);
 
-        let decrement_btn = NewWidget::new(Button::with_text("−")).with_tag(self.decrement_btn);
-        let increment_btn = NewWidget::new(Button::with_text("+")).with_tag(self.increment_btn);
-        let count_label = NewWidget::new(
-            Label::new(format!("count: {}", self.count)).with_style(StyleProperty::FontSize(13.0)),
-        )
-        .with_tag(self.count_label);
+        let decrement_btn = Button::with_text("−")
+            .prepare()
+            .with_tag(self.decrement_btn);
+        let increment_btn = Button::with_text("+")
+            .prepare()
+            .with_tag(self.increment_btn);
+        let count_label = Label::new(format!("count: {}", self.count))
+            .with_style(StyleProperty::FontSize(13.0))
+            .prepare()
+            .with_tag(self.count_label);
 
-        let avatar = NewWidget::new(
-            SizedBox::new(
-                Align::centered(
-                    Label::new("AB")
-                        .with_style(StyleProperty::FontSize(22.0))
-                        .with_style(StyleProperty::FontWeight(FontWeight::BOLD))
-                        .prepare(),
-                )
-                .prepare(),
+        let avatar = SizedBox::new(
+            Align::centered(
+                Label::new("AB")
+                    .with_style(StyleProperty::FontSize(22.0))
+                    .with_style(StyleProperty::FontWeight(FontWeight::BOLD))
+                    .prepare(),
             )
-            .size(Length::const_px(72.0), Length::const_px(72.0)),
+            .prepare(),
         )
+        .size(Length::const_px(72.0), Length::const_px(72.0))
+        .prepare()
         .with_props(
             PropertySet::new()
                 .with(Background::Color(Color::from_rgb8(0x3f, 0x3f, 0x46)))
@@ -159,11 +161,12 @@ impl DemoPage for BadgeDemo {
                 .with(Padding::ZERO),
         );
 
-        let online_dot = NewWidget::new(Badge::new(
+        let online_dot = Badge::new(
             SizedBox::empty()
                 .size(Length::const_px(10.0), Length::const_px(10.0))
                 .prepare(),
-        ))
+        )
+        .prepare()
         .with_props(
             PropertySet::new()
                 .with(Padding::ZERO)
@@ -237,7 +240,7 @@ impl DemoPage for BadgeDemo {
                     .prepare(),
             );
 
-        wrap_in_shell(self.shell, NewWidget::new(body).erased())
+        wrap_in_shell(self.shell, body.prepare().erased())
     }
 
     fn on_selected(&mut self, render_root: &mut RenderRoot) {

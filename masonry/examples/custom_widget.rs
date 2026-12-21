@@ -10,9 +10,8 @@
 
 use masonry::accesskit::{Node, Role};
 use masonry::core::{
-    AccessCtx, AccessEvent, ChildrenIds, ErasedAction, EventCtx, LayoutCtx, MeasureCtx, NewWidget,
-    NoAction, PaintCtx, PointerEvent, PropertiesMut, PropertiesRef, RegisterCtx, TextEvent, Widget,
-    WidgetId,
+    AccessCtx, AccessEvent, ChildrenIds, ErasedAction, EventCtx, LayoutCtx, MeasureCtx, NoAction,
+    PaintCtx, PointerEvent, PropertiesMut, PropertiesRef, RegisterCtx, TextEvent, Widget, WidgetId,
 };
 use masonry::imaging::Painter;
 use masonry::kurbo::{Affine, Axis, BezPath, Point, Rect, Size, Stroke};
@@ -201,7 +200,7 @@ fn main() {
     masonry_winit::app::run(
         vec![NewWindow::new(
             window_attributes,
-            NewWidget::new(CustomWidget(my_string)).erased(),
+            CustomWidget(my_string).prepare().erased(),
         )],
         Driver,
         default_property_set(),
@@ -241,7 +240,7 @@ mod tests {
 
         let mut harness = TestHarness::create_with(
             default_property_set(),
-            NewWidget::new(CustomWidget(my_string)),
+            CustomWidget(my_string).prepare(),
             test_params,
         );
         assert_render_snapshot!(harness, "example_custom_widget_initial");

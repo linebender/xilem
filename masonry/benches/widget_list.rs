@@ -4,7 +4,7 @@
 #![expect(missing_docs, reason = "Bench crate")]
 
 use divan::Bencher;
-use masonry::core::{CollectionWidget, NewWidget};
+use masonry::core::{CollectionWidget, Widget};
 use masonry::theme::default_property_set;
 use masonry::widgets::{Flex, FlexParams, Label, Prose};
 use masonry_testing::{TestHarness, TestHarnessParams};
@@ -14,7 +14,7 @@ use masonry_testing::{TestHarness, TestHarnessParams};
 #[divan::bench(args = [100, 1_000, 10_000])]
 fn widget_list_create(bencher: Bencher<'_, '_>, children: u64) {
     let bencher = bencher.with_inputs(|| {
-        let root_widget = NewWidget::new(Flex::column());
+        let root_widget = Flex::column().prepare();
         TestHarness::create_with(
             default_property_set(),
             root_widget,
@@ -27,7 +27,7 @@ fn widget_list_create(bencher: Bencher<'_, '_>, children: u64) {
             for _ in 0..children {
                 Flex::add(
                     &mut root,
-                    NewWidget::new(Label::new("Hello")),
+                    Label::new("Hello").prepare(),
                     FlexParams::default(),
                 );
             }
@@ -39,7 +39,7 @@ fn widget_list_create(bencher: Bencher<'_, '_>, children: u64) {
 #[divan::bench(args = [100, 1_000, 10_000])]
 fn widget_list_paint(bencher: Bencher<'_, '_>, children: u64) {
     let bencher = bencher.with_inputs(|| {
-        let root_widget = NewWidget::new(Flex::column());
+        let root_widget = Flex::column().prepare();
         let mut harness = TestHarness::create_with(
             default_property_set(),
             root_widget,
@@ -50,7 +50,7 @@ fn widget_list_paint(bencher: Bencher<'_, '_>, children: u64) {
             for _ in 0..children {
                 Flex::add(
                     &mut root,
-                    NewWidget::new(Label::new("Hello")),
+                    Label::new("Hello").prepare(),
                     FlexParams::default(),
                 );
             }
@@ -71,7 +71,7 @@ fn widget_list_paint(bencher: Bencher<'_, '_>, children: u64) {
 #[divan::bench(args = [100, 1_000, 10_000])]
 fn widget_list_paint_clipped(bencher: Bencher<'_, '_>, children: u64) {
     let bencher = bencher.with_inputs(|| {
-        let root_widget = NewWidget::new(Flex::column());
+        let root_widget = Flex::column().prepare();
         let mut harness = TestHarness::create_with(
             default_property_set(),
             root_widget,
@@ -82,7 +82,7 @@ fn widget_list_paint_clipped(bencher: Bencher<'_, '_>, children: u64) {
             for _ in 0..children {
                 Flex::add(
                     &mut root,
-                    NewWidget::new(Prose::new("Hello").with_clip(true)),
+                    Prose::new("Hello").with_clip(true).prepare(),
                     FlexParams::default(),
                 );
             }

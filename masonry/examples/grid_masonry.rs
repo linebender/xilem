@@ -73,7 +73,7 @@ pub fn make_grid(grid_gap: f64) -> NewWidget<Grid> {
     let props = PropertySet::new()
         .with(BorderColor::new(Color::from_rgb8(40, 40, 80)))
         .with(BorderWidth::all(1.px()));
-    let label = SizedBox::new(NewWidget::new(label).with_props(props));
+    let label = SizedBox::new(label.prepare().with_props(props));
 
     let button_inputs = vec![
         GridParams::pos(0, 0),
@@ -92,7 +92,9 @@ pub fn make_grid(grid_gap: f64) -> NewWidget<Grid> {
         main_widget = main_widget.with(button.prepare(), button_input);
     }
 
-    NewWidget::new(main_widget).with_props(PropertySet::one(Gap::new(Length::px(grid_gap))))
+    main_widget
+        .prepare()
+        .with_props(PropertySet::one(Gap::new(Length::px(grid_gap))))
 }
 
 fn main() {

@@ -8,8 +8,8 @@ use accesskit::{ActionRequest, TreeId};
 use crate::core::keyboard::{Key, NamedKey};
 use crate::core::pointer::{PointerButton, PointerEvent, PointerInfo, PointerType};
 use crate::core::{
-    AccessEvent, NewWidget, PointerButtonEvent, PointerId, PointerState, PointerUpdate, TextEvent,
-    Update, Widget, WidgetId, WidgetTag,
+    AccessEvent, PointerButtonEvent, PointerId, PointerState, PointerUpdate, TextEvent, Update,
+    Widget, WidgetId, WidgetTag,
 };
 use crate::dpi::PhysicalPosition;
 use crate::kurbo::Point;
@@ -36,7 +36,10 @@ fn create_capture_target() -> ModularWidget<()> {
 fn pointer_event() {
     let button_tag = WidgetTag::named("button");
 
-    let button = NewWidget::new(Button::with_text("button").record()).with_tag(button_tag);
+    let button = Button::with_text("button")
+        .record()
+        .prepare()
+        .with_tag(button_tag);
 
     let mut harness = TestHarness::create(test_property_set(), button);
 
@@ -55,10 +58,18 @@ fn pointer_event_bubbling() {
     let parent_tag = WidgetTag::named("parent");
     let grandparent_tag = WidgetTag::named("grandparent");
 
-    let button = NewWidget::new(Button::with_text("button").record()).with_tag(button_tag);
-    let parent = NewWidget::new(ModularWidget::new_parent(button).record()).with_tag(parent_tag);
-    let grandparent =
-        NewWidget::new(ModularWidget::new_parent(parent).record()).with_tag(grandparent_tag);
+    let button = Button::with_text("button")
+        .record()
+        .prepare()
+        .with_tag(button_tag);
+    let parent = ModularWidget::new_parent(button)
+        .record()
+        .prepare()
+        .with_tag(parent_tag);
+    let grandparent = ModularWidget::new_parent(parent)
+        .record()
+        .prepare()
+        .with_tag(grandparent_tag);
 
     let mut harness = TestHarness::create(test_property_set(), grandparent);
 
@@ -85,7 +96,7 @@ fn add_child_on_pointer_event() {
                 ctx.children_changed();
             }
         });
-    let parent = NewWidget::new(parent).with_tag(parent_tag);
+    let parent = parent.prepare().with_tag(parent_tag);
 
     let mut harness = TestHarness::create(test_property_set(), parent);
 
@@ -99,7 +110,7 @@ fn pointer_capture_and_cancel() {
     let target_tag = WidgetTag::named("target");
 
     let target = create_capture_target();
-    let target = NewWidget::new(target).with_tag(target_tag);
+    let target = target.prepare().with_tag(target_tag);
 
     let mut harness = TestHarness::create(test_property_set(), target);
 
@@ -122,7 +133,7 @@ fn synthetic_cancel() {
     let target_tag = WidgetTag::named("target");
 
     let target = create_capture_target();
-    let target = NewWidget::new(target.record()).with_tag(target_tag);
+    let target = target.record().prepare().with_tag(target_tag);
 
     let mut harness = TestHarness::create(test_property_set(), target);
 
@@ -148,10 +159,10 @@ fn pointer_capture_suppresses_neighbors() {
     let other_tag = WidgetTag::named("other");
 
     let target = create_capture_target();
-    let target = NewWidget::new(target).with_tag(target_tag);
+    let target = target.prepare().with_tag(target_tag);
 
     let other = Button::with_text("Hello");
-    let other = NewWidget::new(other.record()).with_tag(other_tag);
+    let other = other.record().prepare().with_tag(other_tag);
 
     let parent = Flex::column()
         .with_fixed(target)
@@ -222,7 +233,7 @@ fn pointer_cancel_on_window_blur() {
     let target_tag = WidgetTag::named("target");
 
     let target = create_capture_target();
-    let target = NewWidget::new(target.record()).with_tag(target_tag);
+    let target = target.record().prepare().with_tag(target_tag);
 
     let mut harness = TestHarness::create(test_property_set(), target);
 
@@ -248,12 +259,17 @@ fn click_anchors_focus() {
     let other = WidgetTag::named("other");
 
     let parent = Flex::column()
-        .with_fixed(NewWidget::new(SizedBox::empty().size(5.px(), 5.px())).with_tag(other))
-        .with_fixed(NewWidget::new(Button::with_text("")))
-        .with_fixed(NewWidget::new(Button::with_text("")))
-        .with_fixed(NewWidget::new(Button::with_text("Click me!")).with_tag(child_3))
-        .with_fixed(NewWidget::new(Button::with_text("")).with_tag(child_4))
-        .with_fixed(NewWidget::new(Button::with_text("")))
+        .with_fixed(
+            SizedBox::empty()
+                .size(5.px(), 5.px())
+                .prepare()
+                .with_tag(other),
+        )
+        .with_fixed(Button::with_text("").prepare())
+        .with_fixed(Button::with_text("").prepare())
+        .with_fixed(Button::with_text("Click me!").prepare().with_tag(child_3))
+        .with_fixed(Button::with_text("").prepare().with_tag(child_4))
+        .with_fixed(Button::with_text("").prepare())
         .prepare();
 
     let mut harness = TestHarness::create(test_property_set(), parent);
@@ -337,16 +353,21 @@ fn multi_pointers_hover() {
     let button_2_tag = WidgetTag::named("button_2");
     let flex_tag = WidgetTag::named("flex");
 
-    let button_1 = NewWidget::new(Button::with_text("Button 1").record()).with_tag(button_1_tag);
-    let button_2 = NewWidget::new(Button::with_text("Button 2").record()).with_tag(button_2_tag);
+    let button_1 = Button::with_text("Button 1")
+        .record()
+        .prepare()
+        .with_tag(button_1_tag);
+    let button_2 = Button::with_text("Button 2")
+        .record()
+        .prepare()
+        .with_tag(button_2_tag);
 
-    let flex = NewWidget::new(
-        Flex::row()
-            .with_fixed(button_1)
-            .with_fixed(button_2)
-            .record(),
-    )
-    .with_tag(flex_tag);
+    let flex = Flex::row()
+        .with_fixed(button_1)
+        .with_fixed(button_2)
+        .record()
+        .prepare()
+        .with_tag(flex_tag);
     let mut harness = TestHarness::create(test_property_set(), flex);
 
     let button_1_rect = harness.get_widget(button_1_tag).ctx().bounding_box();
@@ -421,16 +442,21 @@ fn multi_pointers_capture() {
     let button_2_tag = WidgetTag::named("button_2");
     let flex_tag = WidgetTag::named("flex");
 
-    let button_1 = NewWidget::new(Button::with_text("Button 1").record()).with_tag(button_1_tag);
-    let button_2 = NewWidget::new(Button::with_text("Button 2").record()).with_tag(button_2_tag);
+    let button_1 = Button::with_text("Button 1")
+        .record()
+        .prepare()
+        .with_tag(button_1_tag);
+    let button_2 = Button::with_text("Button 2")
+        .record()
+        .prepare()
+        .with_tag(button_2_tag);
 
-    let flex = NewWidget::new(
-        Flex::row()
-            .with_fixed(button_1)
-            .with_fixed(button_2)
-            .record(),
-    )
-    .with_tag(flex_tag);
+    let flex = Flex::row()
+        .with_fixed(button_1)
+        .with_fixed(button_2)
+        .record()
+        .prepare()
+        .with_tag(flex_tag);
     let mut harness = TestHarness::create(test_property_set(), flex);
 
     let button_1_rect = harness.get_widget(button_1_tag).ctx().bounding_box();
@@ -496,7 +522,10 @@ fn multi_pointers_capture() {
 fn text_event() {
     let target_tag = WidgetTag::named("target");
 
-    let target = NewWidget::new(TextArea::new_editable("").record()).with_tag(target_tag);
+    let target = TextArea::new_editable("")
+        .record()
+        .prepare()
+        .with_tag(target_tag);
 
     let mut harness = TestHarness::create(test_property_set(), target);
     harness.flush_records_of(target_tag);
@@ -518,11 +547,19 @@ fn text_event_bubbling() {
     let parent_tag = WidgetTag::named("parent");
     let grandparent_tag = WidgetTag::named("grandparent");
 
-    let target =
-        NewWidget::new(ModularWidget::new(()).accepts_focus(true).record()).with_tag(target_tag);
-    let parent = NewWidget::new(ModularWidget::new_parent(target).record()).with_tag(parent_tag);
-    let grandparent =
-        NewWidget::new(ModularWidget::new_parent(parent).record()).with_tag(grandparent_tag);
+    let target = ModularWidget::new(())
+        .accepts_focus(true)
+        .record()
+        .prepare()
+        .with_tag(target_tag);
+    let parent = ModularWidget::new_parent(target)
+        .record()
+        .prepare()
+        .with_tag(parent_tag);
+    let grandparent = ModularWidget::new_parent(parent)
+        .record()
+        .prepare()
+        .with_tag(grandparent_tag);
 
     let mut harness = TestHarness::create(test_property_set(), grandparent);
 
@@ -543,8 +580,11 @@ fn text_event_fallback() {
     let target_tag = WidgetTag::named("target");
     let other_tag = WidgetTag::named("other");
 
-    let target = NewWidget::new(TextArea::new_editable("").record()).with_tag(target_tag);
-    let other = NewWidget::new(TextArea::new_editable("")).with_tag(other_tag);
+    let target = TextArea::new_editable("")
+        .record()
+        .prepare()
+        .with_tag(target_tag);
+    let other = TextArea::new_editable("").prepare().with_tag(other_tag);
     let parent = Flex::row().with_fixed(target).with_fixed(other).prepare();
 
     let mut harness = TestHarness::create(test_property_set(), parent);
@@ -576,11 +616,11 @@ fn tab_focus() {
     let child_5 = WidgetTag::named("child_5");
 
     let parent = Flex::column()
-        .with_fixed(NewWidget::new(Button::with_text("")).with_tag(child_1))
-        .with_fixed(NewWidget::new(Button::with_text("")).with_tag(child_2))
-        .with_fixed(NewWidget::new(Button::with_text("")).with_tag(child_3))
-        .with_fixed(NewWidget::new(Button::with_text("")).with_tag(child_4))
-        .with_fixed(NewWidget::new(Button::with_text("")).with_tag(child_5))
+        .with_fixed(Button::with_text("").prepare().with_tag(child_1))
+        .with_fixed(Button::with_text("").prepare().with_tag(child_2))
+        .with_fixed(Button::with_text("").prepare().with_tag(child_3))
+        .with_fixed(Button::with_text("").prepare().with_tag(child_4))
+        .with_fixed(Button::with_text("").prepare().with_tag(child_5))
         .prepare();
 
     let mut harness = TestHarness::create(test_property_set(), parent);
@@ -620,10 +660,18 @@ fn access_event_bubbling() {
     let parent_tag = WidgetTag::named("parent");
     let grandparent_tag = WidgetTag::named("grandparent");
 
-    let target = NewWidget::new(ModularWidget::new(()).record()).with_tag(target_tag);
-    let parent = NewWidget::new(ModularWidget::new_parent(target).record()).with_tag(parent_tag);
-    let grandparent =
-        NewWidget::new(ModularWidget::new_parent(parent).record()).with_tag(grandparent_tag);
+    let target = ModularWidget::new(())
+        .record()
+        .prepare()
+        .with_tag(target_tag);
+    let parent = ModularWidget::new_parent(target)
+        .record()
+        .prepare()
+        .with_tag(parent_tag);
+    let grandparent = ModularWidget::new_parent(parent)
+        .record()
+        .prepare()
+        .with_tag(grandparent_tag);
 
     let mut harness = TestHarness::create(test_property_set(), grandparent);
     let target_id = harness.get_widget(target_tag).id();
@@ -657,10 +705,10 @@ fn accessibility_focus() {
     let child_3 = WidgetTag::named("child_3");
 
     let parent = Flex::column()
-        .with_fixed(NewWidget::new(Button::with_text("")))
-        .with_fixed(NewWidget::new(Button::with_text("")).with_tag(child_2))
-        .with_fixed(NewWidget::new(Button::with_text("")).with_tag(child_3))
-        .with_fixed(NewWidget::new(Button::with_text("")))
+        .with_fixed(Button::with_text("").prepare())
+        .with_fixed(Button::with_text("").prepare().with_tag(child_2))
+        .with_fixed(Button::with_text("").prepare().with_tag(child_3))
+        .with_fixed(Button::with_text("").prepare())
         .prepare();
 
     let mut harness = TestHarness::create(test_property_set(), parent);
@@ -706,7 +754,7 @@ fn downcast_untyped_action() {
         ctx.submit_untyped_action(Box::new(ArbitraryAction));
     });
 
-    let widget = NewWidget::new(arbitrary_submitter).with_tag(target_tag);
+    let widget = arbitrary_submitter.prepare().with_tag(target_tag);
 
     let mut harness = TestHarness::create(test_property_set(), widget);
 

@@ -6,7 +6,7 @@ use std::assert_matches;
 use accesskit_consumer::FullNodeId;
 use masonry_testing::{ModularWidget, Record, TestHarness, TestWidgetExt, assert_any, assert_none};
 
-use crate::core::{NewWidget, Widget, WidgetTag};
+use crate::core::{Widget, WidgetTag};
 use crate::theme::test_property_set;
 use crate::widgets::SizedBox;
 
@@ -14,9 +14,12 @@ use crate::widgets::SizedBox;
 fn request_accessibility() {
     let target_tag = WidgetTag::named("target");
     let parent_tag = WidgetTag::named("parent");
-    let child = NewWidget::new(SizedBox::empty().record()).with_tag(target_tag);
-    let parent = NewWidget::new(ModularWidget::new_parent(child).record()).with_tag(parent_tag);
-    let grandparent = NewWidget::new(ModularWidget::new_parent(parent));
+    let child = SizedBox::empty().record().prepare().with_tag(target_tag);
+    let parent = ModularWidget::new_parent(child)
+        .record()
+        .prepare()
+        .with_tag(parent_tag);
+    let grandparent = ModularWidget::new_parent(parent).prepare();
 
     let mut harness = TestHarness::create(test_property_set(), grandparent);
     harness.flush_records_of(target_tag);
@@ -46,15 +49,14 @@ fn request_accessibility() {
 fn access_node_children() {
     let parent_tag = WidgetTag::named("parent");
 
-    let child_1 = NewWidget::new(SizedBox::empty());
-    let child_2 = NewWidget::new(SizedBox::empty());
-    let child_3 = NewWidget::new(SizedBox::empty());
+    let child_1 = SizedBox::empty().prepare();
+    let child_2 = SizedBox::empty().prepare();
+    let child_3 = SizedBox::empty().prepare();
 
-    let parent = NewWidget::new(ModularWidget::new_multi_parent(vec![
-        child_1, child_2, child_3,
-    ]))
-    .with_tag(parent_tag);
-    let grandparent = NewWidget::new(ModularWidget::new_parent(parent));
+    let parent = ModularWidget::new_multi_parent(vec![child_1, child_2, child_3])
+        .prepare()
+        .with_tag(parent_tag);
+    let grandparent = ModularWidget::new_parent(parent).prepare();
 
     let mut harness = TestHarness::create(test_property_set(), grandparent);
     let _ = harness.render();

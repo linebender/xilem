@@ -172,7 +172,7 @@ impl Widget for ResizeObserver {
 mod tests {
     use masonry_testing::TestHarness;
 
-    use crate::core::{NewWidget, Widget, WidgetTag, WindowEvent};
+    use crate::core::{Widget, WidgetTag, WindowEvent};
     use crate::dpi::PhysicalSize;
     use crate::kurbo::Size;
     use crate::layout::AsUnit;
@@ -183,8 +183,11 @@ mod tests {
     #[test]
     fn detects_inner_resizing() {
         let tag = WidgetTag::named("inner_box");
-        let inner_box =
-            NewWidget::new(SizedBox::empty().width(100.px()).height(100.px())).with_tag(tag);
+        let inner_box = SizedBox::empty()
+            .width(100.px())
+            .height(100.px())
+            .prepare()
+            .with_tag(tag);
         let observer = ResizeObserver::new(inner_box)
             .prepare()
             .with_props(Dimensions::MAX);

@@ -6,7 +6,7 @@ use std::rc::Rc;
 
 use std::assert_matches;
 
-use crate::core::{NewWidget, Widget, WidgetTag};
+use crate::core::{Widget, WidgetTag};
 use crate::kurbo::{Insets, Point, Rect, Size, Vec2};
 use crate::layout::{AsUnit, Length, SizeDef};
 use crate::properties::{BorderWidth, Dimensions, Padding};
@@ -27,11 +27,17 @@ fn layout_simple() {
         .with_fixed(
             Flex::row()
                 .with_fixed(
-                    NewWidget::new(SizedBox::empty().width(box_side).height(box_side))
+                    SizedBox::empty()
+                        .width(box_side)
+                        .height(box_side)
+                        .prepare()
                         .with_tag(tag_1),
                 )
                 .with_fixed(
-                    NewWidget::new(SizedBox::empty().width(box_side).height(box_side))
+                    SizedBox::empty()
+                        .width(box_side)
+                        .height(box_side)
+                        .prepare()
                         .with_tag(tag_2),
                 )
                 .with_spacer(1.0)
@@ -106,7 +112,7 @@ fn call_child_size_before_layout() {
     let layout_count = Rc::new(Cell::new(0));
     let layout_count_for_fn = layout_count.clone();
 
-    let child = NewWidget::new(SizedBox::empty().width(20.px()).height(20.px()));
+    let child = SizedBox::empty().width(20.px()).height(20.px()).prepare();
     let parent = ModularWidget::new_parent(child).layout_fn(move |child, ctx, _, size| {
         if layout_count_for_fn.get() > 0 {
             let _ = ctx.child_size(child);
@@ -118,7 +124,7 @@ fn call_child_size_before_layout() {
         ctx.run_layout(child, child_size);
         ctx.place_child(child, Point::ORIGIN);
     });
-    let widget = NewWidget::new(parent).with_tag(parent_tag);
+    let widget = parent.prepare().with_tag(parent_tag);
 
     let mut harness = TestHarness::create(test_property_set(), widget);
 
@@ -138,7 +144,7 @@ fn run_layout_on_stashed() {
             ctx.run_layout(child, size);
             ctx.place_child(child, Point::ZERO);
         });
-    let widget = NewWidget::new(widget).with_tag(parent_tag);
+    let widget = widget.prepare().with_tag(parent_tag);
 
     let mut harness = TestHarness::create(test_property_set(), widget);
 
@@ -162,7 +168,7 @@ fn stash_then_run_layout() {
             ctx.run_layout(child, size);
             ctx.place_child(child, Point::ZERO);
         });
-    let widget = NewWidget::new(widget).with_tag(parent_tag);
+    let widget = widget.prepare().with_tag(parent_tag);
 
     assert_debug_panics!(
         TestHarness::create(test_property_set(), widget),
@@ -181,7 +187,7 @@ fn unstash_then_run_layout() {
             ctx.run_layout(child, size);
             ctx.place_child(child, Point::ZERO);
         });
-    let widget = NewWidget::new(widget).with_tag(parent_tag);
+    let widget = widget.prepare().with_tag(parent_tag);
 
     let mut harness = TestHarness::create(test_property_set(), widget);
 
@@ -196,16 +202,21 @@ fn skip_layout_when_cached() {
     let button_tag = WidgetTag::named("button");
     let sibling_tag = WidgetTag::named("sibling");
 
-    let button = NewWidget::new(Button::with_text("Foobar").record()).with_tag(button_tag);
-    let sibling =
-        NewWidget::new(SizedBox::empty().width(20.px()).height(20.px())).with_tag(sibling_tag);
+    let button = Button::with_text("Foobar")
+        .record()
+        .prepare()
+        .with_tag(button_tag);
+    let sibling = SizedBox::empty()
+        .width(20.px())
+        .height(20.px())
+        .prepare()
+        .with_tag(sibling_tag);
 
     // We choose a ZStack, because it should pass down the same constraints no matter what.
-    let parent = NewWidget::new(
-        ZStack::new()
-            .with(button, ChildAlignment::ParentAligned)
-            .with(sibling, ChildAlignment::ParentAligned),
-    );
+    let parent = ZStack::new()
+        .with(button, ChildAlignment::ParentAligned)
+        .with(sibling, ChildAlignment::ParentAligned)
+        .prepare();
 
     let mut harness = TestHarness::create(test_property_set(), parent);
 
@@ -231,7 +242,10 @@ fn skip_layout_when_cached() {
 #[test]
 fn pixel_snapping() {
     let child_tag = WidgetTag::named("child");
-    let child = NewWidget::new(SizedBox::empty().size(10.3.px(), 10.3.px())).with_tag(child_tag);
+    let child = SizedBox::empty()
+        .size(10.3.px(), 10.3.px())
+        .prepare()
+        .with_tag(child_tag);
     let pos = Point::new(5.1, 5.3);
     let parent = ModularWidget::new_parent(child).layout_fn(move |child, ctx, _, size| {
         let child_size = ctx.compute_size(child, SizeDef::fit(size), size.into());
@@ -240,7 +254,7 @@ fn pixel_snapping() {
         ctx.set_baselines(2.4, 2.6);
     });
     let parent_tag = WidgetTag::named("parent");
-    let parent = NewWidget::new(parent).with_tag(parent_tag);
+    let parent = parent.prepare().with_tag(parent_tag);
 
     let harness = TestHarness::create(test_property_set(), parent);
 
@@ -274,10 +288,9 @@ fn layout_insets() {
             ctx.set_paint_insets(Insets::uniform_xy(0., 20.));
         });
 
-    let parent_widget = NewWidget::new(SizedBox::new(
-        NewWidget::new(child_widget).with_tag(child_tag),
-    ))
-    .with_tag(parent_tag);
+    let parent_widget = SizedBox::new(child_widget.prepare().with_tag(child_tag))
+        .prepare()
+        .with_tag(parent_tag);
 
     let root_widget = Portal::new(parent_widget).prepare();
 
@@ -321,7 +334,8 @@ fn content_box() {
         BorderWidth::all(1.px()),
     );
 
-    let hero = NewWidget::new(Button::with_text("Hero"))
+    let hero = Button::with_text("Hero")
+        .prepare()
         .with_tag(tag)
         .with_props(props);
 
@@ -362,7 +376,10 @@ fn content_box() {
 #[test]
 fn boxes_match_without_insets_or_snapping() {
     let tag = WidgetTag::unique();
-    let child = NewWidget::new(SizedBox::empty().size(10.px(), 8.px())).with_tag(tag);
+    let child = SizedBox::empty()
+        .size(10.px(), 8.px())
+        .prepare()
+        .with_tag(tag);
     let root = ModularWidget::new_parent(child)
         .layout_fn(|child, ctx, _, size| {
             let child_size = ctx.compute_size(child, SizeDef::fit(size), size.into());

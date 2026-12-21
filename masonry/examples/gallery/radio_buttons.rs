@@ -34,27 +34,27 @@ impl DemoPage for RadioButtonsDemo {
     fn build(&self) -> NewWidget<dyn Widget> {
         let buttons = Flex::column()
             .cross_axis_alignment(CrossAxisAlignment::Center)
-            .with_fixed(NewWidget::new(RadioButton::new(false, "Monday")))
-            .with_fixed(NewWidget::new(RadioButton::new(false, "Tuesday")))
-            .with_fixed(NewWidget::new(RadioButton::new(false, "Wednesday")))
-            .with_fixed(NewWidget::new(RadioButton::new(false, "Thursday")))
-            .with_fixed(NewWidget::new(RadioButton::new(false, "Friday")))
-            .with_fixed(NewWidget::new(RadioButton::new(false, "Saturday")))
-            .with_fixed(NewWidget::new(RadioButton::new(false, "Other Saturday")));
-        let group = RadioGroup::new(NewWidget::new(buttons));
+            .with_fixed(RadioButton::new(false, "Monday").prepare())
+            .with_fixed(RadioButton::new(false, "Tuesday").prepare())
+            .with_fixed(RadioButton::new(false, "Wednesday").prepare())
+            .with_fixed(RadioButton::new(false, "Thursday").prepare())
+            .with_fixed(RadioButton::new(false, "Friday").prepare())
+            .with_fixed(RadioButton::new(false, "Saturday").prepare())
+            .with_fixed(RadioButton::new(false, "Other Saturday").prepare());
+        let group = RadioGroup::new(buttons.prepare());
 
         let body = Flex::column()
             .cross_axis_alignment(CrossAxisAlignment::Stretch)
             .with_fixed(
-                NewWidget::new(
-                    Label::new("No button selected").with_style(StyleProperty::FontSize(13.0)),
-                )
-                .with_tag(self.state_label),
+                Label::new("No button selected")
+                    .with_style(StyleProperty::FontSize(13.0))
+                    .prepare()
+                    .with_tag(self.state_label),
             )
             .with_fixed_spacer(CONTENT_GAP)
-            .with_fixed(NewWidget::new(group));
+            .with_fixed(group.prepare());
 
-        wrap_in_shell(self.shell, NewWidget::new(body).erased())
+        wrap_in_shell(self.shell, body.prepare().erased())
     }
 
     fn on_action(

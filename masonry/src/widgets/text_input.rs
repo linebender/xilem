@@ -402,12 +402,13 @@ mod tests {
     #[test]
     fn text_input_outline() {
         let text_area_tag = WidgetTag::named("text_area");
-        let text_input = NewWidget::new(TextInput::from_text_area(
+        let text_input = TextInput::from_text_area(
             TextArea::new_editable("TextInput contents")
                 .with_style(StyleProperty::FontSize(14.0))
                 .prepare()
                 .with_tag(text_area_tag),
-        ));
+        )
+        .prepare();
         let mut harness = TestHarness::create_with(test_property_set(), text_input, HARNESS_PARAMS);
 
         assert_render_snapshot!(harness, "text_input_outline");
@@ -432,14 +433,13 @@ mod tests {
 
     #[test]
     fn placeholder() {
-        let text_input = NewWidget::new(
-            TextInput::from_text_area(
-                TextArea::new_editable("")
-                    .with_style(StyleProperty::FontSize(14.0))
-                    .prepare(),
-            )
-            .with_placeholder("HELLO WORLD"),
-        );
+        let text_input = TextInput::from_text_area(
+            TextArea::new_editable("")
+                .with_style(StyleProperty::FontSize(14.0))
+                .prepare(),
+        )
+        .with_placeholder("HELLO WORLD")
+        .prepare();
 
         let mut harness = TestHarness::create_with(test_property_set(), text_input, HARNESS_PARAMS);
 
@@ -448,7 +448,7 @@ mod tests {
 
     #[test]
     fn placeholder_is_exposed_on_text_area_accessibility_node() {
-        let text_input = NewWidget::new(TextInput::new("").with_placeholder("Search"));
+        let text_input = TextInput::new("").with_placeholder("Search").prepare();
 
         let text_area_id = text_input.widget.area_pod().id();
         let placeholder_id = text_input.widget.placeholder.id();
@@ -479,15 +479,14 @@ mod tests {
 
     #[test]
     fn text_input_clips() {
-        let text_input = NewWidget::new(
-            TextInput::from_text_area(
-                TextArea::new_editable("TextInput contents which should be clipped")
-                    .with_style(StyleProperty::FontSize(14.0))
-                    .with_word_wrap(false)
-                    .prepare(),
-            )
-            .with_clip(true),
-        );
+        let text_input = TextInput::from_text_area(
+            TextArea::new_editable("TextInput contents which should be clipped")
+                .with_style(StyleProperty::FontSize(14.0))
+                .with_word_wrap(false)
+                .prepare(),
+        )
+        .with_clip(true)
+        .prepare();
         let mut harness = TestHarness::create_with(test_property_set(), text_input, HARNESS_PARAMS);
 
         assert_render_snapshot!(harness, "text_input_clip");

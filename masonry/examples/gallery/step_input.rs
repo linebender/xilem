@@ -165,17 +165,21 @@ impl DemoPage for StepInputDemo {
                 Flex::row()
                     .with_fixed(desc("There are two styles"))
                     .with(
-                        NewWidget::new(StepInput::new(BALANCE_TOTAL / 2, 1, 0, BALANCE_TOTAL))
+                        StepInput::new(BALANCE_TOTAL / 2, 1, 0, BALANCE_TOTAL)
+                            .prepare()
                             .with_tag(self.tag_left)
                             .with_props(StepInputStyle::Basic),
                         3.,
                     )
                     .with(
-                        NewWidget::new(Button::with_text("Balance")).with_tag(self.tag_balance),
+                        Button::with_text("Balance")
+                            .prepare()
+                            .with_tag(self.tag_balance),
                         2.,
                     )
                     .with(
-                        NewWidget::new(StepInput::new(BALANCE_TOTAL / 2, 1, 0, BALANCE_TOTAL))
+                        StepInput::new(BALANCE_TOTAL / 2, 1, 0, BALANCE_TOTAL)
+                            .prepare()
                             .with_tag(self.tag_right)
                             .with_props(StepInputStyle::Flow),
                         3.,
@@ -254,7 +258,8 @@ impl DemoPage for StepInputDemo {
                 Flex::row()
                     .with_fixed(desc("Visuals can be customized"))
                     .with(
-                        NewWidget::new(StepInput::new(u16::MAX / 2, 1, 0, u16::MAX))
+                        StepInput::new(u16::MAX / 2, 1, 0, u16::MAX)
+                            .prepare()
                             .with_tag(self.tag_custom)
                             .with_props(StepInputStyle::Flow)
                             .with_class("custom"),
@@ -263,6 +268,6 @@ impl DemoPage for StepInputDemo {
                     .prepare(),
             );
 
-        wrap_in_shell(self.shell, NewWidget::new(main).erased())
+        wrap_in_shell(self.shell, main.prepare().erased())
     }
 }

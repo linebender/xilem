@@ -115,6 +115,6 @@ impl DemoPage for DividerDemo {
             )
             .with(main, 1.0);
 
-        wrap_in_shell(self.shell, NewWidget::new(body).erased())
+        wrap_in_shell(self.shell, body.prepare().erased())
     }
 }

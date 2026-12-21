@@ -5,7 +5,7 @@
 
 use core::f64::consts::PI;
 
-use crate::core::{NewWidget, PropertySet, Widget, WidgetTag};
+use crate::core::{PropertySet, Widget, WidgetTag};
 use crate::kurbo::{Affine, Point, Vec2};
 use crate::layout::{AsUnit, SizeDef, UnitPoint};
 use crate::peniko::color::palette;
@@ -22,19 +22,18 @@ fn blue_box(inner: impl Widget) -> impl Widget {
     box_props.insert(BorderWidth::all(2.px()));
 
     WrapperWidget::new(
-        NewWidget::new(
-            SizedBox::new(inner.prepare())
-                .width(100.px())
-                .height(50.px()),
-        )
-        .with_props(box_props),
+        SizedBox::new(inner.prepare())
+            .width(100.px())
+            .height(50.px())
+            .prepare()
+            .with_props(box_props),
     )
 }
 
 #[test]
 fn transforms_translation_rotation() {
     let translation = Vec2::new(100.0, 50.0);
-    let transformed_widget = NewWidget::new(blue_box(Label::new("Background"))).with_transform(
+    let transformed_widget = blue_box(Label::new("Background")).prepare().with_transform(
         // Currently there's no support for changing the transform-origin,
         // which is currently at the top left.
         // This rotates around the center of the widget
@@ -53,10 +52,10 @@ fn transforms_translation_rotation() {
 
 #[test]
 fn transforms_pointer_events() {
-    let transformed_widget = NewWidget::new(blue_box(
-        ZStack::new().with(Button::with_text("OK").prepare(), UnitPoint::BOTTOM_RIGHT),
-    ))
-    .with_transform(Affine::rotate(PI * 0.125).then_translate(Vec2::new(100.0, 50.0)));
+    let transformed_widget =
+        blue_box(ZStack::new().with(Button::with_text("OK").prepare(), UnitPoint::BOTTOM_RIGHT))
+            .prepare()
+            .with_transform(Affine::rotate(PI * 0.125).then_translate(Vec2::new(100.0, 50.0)));
     let widget = ZStack::new()
         .with(transformed_widget, ChildAlignment::ParentAligned)
         .prepare();
@@ -72,7 +71,9 @@ fn transforms_pointer_events() {
 #[test]
 fn transforms_handle_content_box_space_translation() {
     let tag = WidgetTag::unique();
-    let child = NewWidget::new(SizedBox::empty().size(10.px(), 8.px()))
+    let child = SizedBox::empty()
+        .size(10.px(), 8.px())
+        .prepare()
         .with_tag(tag)
         .with_transform(Affine::scale_non_uniform(2., 3.))
         .with_props((
