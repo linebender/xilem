@@ -1470,8 +1470,8 @@ impl<T: Steppable> Widget for StepInput<T> {
         true
     }
 
-    fn get_cursor(&self, _ctx: &QueryCtx<'_>, _pos: Point) -> CursorIcon {
-        CursorIcon::EwResize
+    fn get_cursor(&self, _ctx: &QueryCtx<'_>, _pos: Point) -> Option<CursorIcon> {
+        Some(CursorIcon::EwResize)
     }
 }
 

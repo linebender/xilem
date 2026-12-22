@@ -715,18 +715,18 @@ where
         //       Although that will only happen if we are sized below our MinContent.
     }
 
-    fn get_cursor(&self, ctx: &QueryCtx<'_>, pos: Point) -> CursorIcon {
+    fn get_cursor(&self, ctx: &QueryCtx<'_>, pos: Point) -> Option<CursorIcon> {
         let length = ctx.content_box().size().get_coord(self.split_axis);
         let local_pos = ctx.to_local(pos).get_coord(self.split_axis);
         let is_bar_area_hovered = self.bar_area_hit_test(length, local_pos);
 
         if self.draggable && (ctx.is_active() || is_bar_area_hovered) {
             match self.split_axis {
-                Axis::Horizontal => CursorIcon::EwResize,
-                Axis::Vertical => CursorIcon::NsResize,
+                Axis::Horizontal => Some(CursorIcon::EwResize),
+                Axis::Vertical => Some(CursorIcon::NsResize),
             }
         } else {
-            CursorIcon::Default
+            Some(CursorIcon::Default)
         }
     }
 

@@ -865,7 +865,7 @@ fn create_icon_widget() -> ModularWidget<()> {
                 ctx.capture_pointer();
             }
         })
-        .cursor_icon(CursorIcon::Crosshair)
+        .cursor_icon(Some(CursorIcon::Crosshair))
         .measure_fn(|_, _, _, _, _, _| 10.px())
 }
 
@@ -881,10 +881,36 @@ fn cursor_icon() {
 
     let mut harness = TestHarness::create(test_property_set(), parent);
 
-    assert_eq!(harness.cursor_icon(), CursorIcon::Default);
+    assert_eq!(harness.cursor_icon(), Some(CursorIcon::Default));
 
     harness.mouse_move_to(icon_tag);
-    assert_eq!(harness.cursor_icon(), CursorIcon::Crosshair);
+    assert_eq!(harness.cursor_icon(), Some(CursorIcon::Crosshair));
+}
+
+#[test]
+fn hidden_cursor_icon() {
+    let label_tag = WidgetTag::named("label");
+    let hidden_tag = WidgetTag::named("hidden");
+    let hidden_widget = ModularWidget::new(())
+        .cursor_icon(None)
+        .measure_fn(|_, _, _, _, _, _| 10.px())
+        .prepare()
+        .with_tag(hidden_tag);
+    let label = Button::with_text("hello").prepare().with_tag(label_tag);
+    let parent = Flex::row()
+        .with_fixed(label)
+        .with_fixed(hidden_widget)
+        .prepare();
+
+    let mut harness = TestHarness::create(test_property_set(), parent);
+
+    assert_eq!(harness.cursor_icon(), Some(CursorIcon::Default));
+
+    harness.mouse_move_to(hidden_tag);
+    assert_eq!(harness.cursor_icon(), None);
+
+    harness.mouse_move_to(label_tag);
+    assert_eq!(harness.cursor_icon(), Some(CursorIcon::Default));
 }
 
 #[test]
@@ -902,14 +928,14 @@ fn pointer_capture_affects_pointer_icon() {
 
     harness.mouse_move_to(icon_tag);
     harness.mouse_button_press(None);
-    assert_eq!(harness.cursor_icon(), CursorIcon::Crosshair);
+    assert_eq!(harness.cursor_icon(), Some(CursorIcon::Crosshair));
 
     // We keep the Crosshair icon as long as the pointer stays captured.
     harness.mouse_move_to(label_tag);
-    assert_eq!(harness.cursor_icon(), CursorIcon::Crosshair);
+    assert_eq!(harness.cursor_icon(), Some(CursorIcon::Crosshair));
 
     harness.mouse_button_release(None);
-    assert_eq!(harness.cursor_icon(), CursorIcon::Default);
+    assert_eq!(harness.cursor_icon(), Some(CursorIcon::Default));
 }
 
 #[test]
