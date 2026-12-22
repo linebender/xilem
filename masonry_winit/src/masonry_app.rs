@@ -13,7 +13,7 @@ use imaging::peniko::Blob;
 use imaging_wgpu::{TextureRenderer, TextureViewTarget};
 use masonry_core::app::{RenderRoot, RenderRootSignal, VisualLayerKind, VisualLayerPlan};
 use masonry_core::core::keyboard::{Key, KeyState};
-use masonry_core::core::{DefaultProperties, ErasedAction, TextEvent, WindowEvent};
+use masonry_core::core::{DefaultProperties, TextEvent, WindowEvent};
 use masonry_core::imaging::record::{Scene, replay_transformed};
 use masonry_core::kurbo::{Affine, Rect};
 use masonry_core::util::Instant;
@@ -29,8 +29,8 @@ use winit::event_loop::{ActiveEventLoop, ControlFlow, OwnedDisplayHandle};
 use winit::window::{Window as WindowHandle, WindowId as HandleId};
 
 use crate::app::{
-    AppDriver, DriverCtx, WgpuContext, WgpuLimits, masonry_resize_direction_to_winit,
-    winit_ime_to_masonry,
+    AppDriver, DriverCtx, EventLoop, EventLoopProxy, MasonryUserEvent, WgpuContext, WgpuLimits,
+    masonry_resize_direction_to_winit, winit_ime_to_masonry,
 };
 use crate::vello_util::{DeviceHandle, RenderContext, RenderSurface};
 use crate::window::{NewWindow, Window, WindowId};
@@ -46,6 +46,21 @@ type DynRenderer = Box<dyn TextureRenderer<TextureTarget = TextureViewTarget>>;
 pub struct MasonryApp {
     inner: MasonryAppInner,
     app_driver: Box<dyn AppDriver>,
+}
+
+// TODO - Move default_properties to this struct.
+// TODO - Move new_windows to this struct.
+/// Parameters for creating a Masonry app.
+#[derive(Debug)]
+pub struct MasonryAppParams {
+    /// Fonts which will be registered for every window.
+    pub fonts: Vec<Blob<u8>>,
+
+    /// WGPU features to request when creating the device.
+    pub requested_features: Features,
+
+    /// WGPU limits strategy used when creating the device.
+    pub requested_limits: WgpuLimits,
 }
 
 pub(crate) struct MasonryAppInner {
@@ -88,77 +103,7 @@ pub(crate) struct MasonryAppInner {
     need_first_frame: Vec<HandleId>,
 }
 
-// TODO - Move before MasonryAppInner
-// TODO - Move default_properties to this struct.
-/// Parameters for creating a Masonry app.
-#[derive(Debug)]
-pub struct MasonryAppParams {
-    /// Fonts which will be registered for every window.
-    pub fonts: Vec<Blob<u8>>,
-
-    /// WGPU features to request when creating the device.
-    pub requested_features: Features,
-
-    /// WGPU limits strategy used when creating the device.
-    pub requested_limits: WgpuLimits,
-}
-
-/// The type of the event loop used by Masonry.
-///
-/// This *will* be changed to allow custom event types, but is implemented this way for expedience
-pub type EventLoop = winit::event_loop::EventLoop<MasonryUserEvent>;
-/// The type of the event loop builder used by Masonry.
-///
-/// This *will* be changed to allow custom event types, but is implemented this way for expedience
-pub type EventLoopBuilder = winit::event_loop::EventLoopBuilder<MasonryUserEvent>;
-
-/// A proxy used to send events to the event loop
-pub type EventLoopProxy = winit::event_loop::EventLoopProxy<MasonryUserEvent>;
-
-/// The custom event type that we inject into winit's [`EventLoop`](winit::event_loop::EventLoop).
-///
-/// This represents the types that can be emitted during the event loop, but aren't emitted
-/// by winit.
-#[derive(Debug)]
-pub enum MasonryUserEvent {
-    /// An accessibility API emitted an event.
-    ///
-    /// This is how [`accesskit_winit`] routes its events to us.
-    AccessKit(HandleId, accesskit_winit::WindowEvent),
-    /// An action was emitted by something other than the widget tree.
-    ///
-    /// Higher-level GUI frameworks may send these to winit from background threads to wake up the event loop.
-    AsyncAction(WindowId, ErasedAction),
-}
-
-impl From<accesskit_winit::Event> for MasonryUserEvent {
-    fn from(event: accesskit_winit::Event) -> Self {
-        Self::AccessKit(event.window_id, event.window_event)
-    }
-}
-
 // --- MARK: RUN
-
-// TODO - Move function body to MasonryApp
-/// Runs the app to completion.
-///
-/// This is usually one of the last functions called in your main function.
-#[cfg(feature = "imaging_vello")]
-pub fn run(
-    new_windows: Vec<NewWindow>,
-    app_driver: impl AppDriver + 'static,
-    default_properties: DefaultProperties,
-) -> Result<(), EventLoopError> {
-    let event_loop = EventLoop::with_user_event().build()?;
-
-    run_with::<imaging_vello::VelloRenderer, _>(
-        MasonryAppParams::default(),
-        event_loop,
-        new_windows,
-        app_driver,
-        default_properties,
-    )
-}
 
 // TODO - Move function body to MasonryApp
 /// Runs the app with the provided event loop to completion.
@@ -192,6 +137,56 @@ pub fn run_with<
 }
 
 impl MasonryApp {
+    /// Runs the app to completion.
+    ///
+    /// This is usually one of the last functions called in your main function.
+    #[cfg(feature = "imaging_vello")]
+    pub fn run(
+        new_windows: Vec<NewWindow>,
+        app_driver: impl AppDriver + 'static,
+        default_properties: DefaultProperties,
+    ) -> Result<(), EventLoopError> {
+        let event_loop = EventLoop::with_user_event().build()?;
+
+        run_with::<imaging_vello::VelloRenderer, _>(
+            MasonryAppParams::default(),
+            event_loop,
+            new_windows,
+            app_driver,
+            default_properties,
+        )
+    }
+
+    /// Runs the app with the provided event loop to completion.
+    pub fn run_with<
+        Renderer: TextureRenderer<TextureTarget = TextureViewTarget> + 'static,
+        Driver: AppDriver + 'static,
+    >(
+        params: MasonryAppParams,
+        // This is passed in mostly to allow configuring the Android app
+        event_loop: EventLoop,
+        new_windows: Vec<NewWindow>,
+        app_driver: Driver,
+        default_properties: DefaultProperties,
+    ) -> Result<(), EventLoopError> {
+        // If no tracing subscriber has been set before, we set our own. If one has
+        // already been set, we get an error which we swallow.
+        // By now, we're about to take control of the event loop. The user is unlikely
+        // to try to set their own subscriber once the event loop has started.
+        let _ = masonry_core::app::try_init_tracing();
+
+        let mut app = Self::new::<Renderer, _>(
+            params,
+            event_loop.create_proxy(),
+            event_loop.owned_display_handle(),
+            new_windows,
+            default_properties,
+            app_driver,
+        );
+
+        event_loop.run_app(&mut app)
+    }
+
     /// Creates the Masonry application's composition root.
     ///
     /// - `event_loop_proxy`: a queue provided by [`EventLoop::create_proxy`](winit::event_loop::EventLoop::create_proxy) to send custom events (mostly accessibility) to your event loop.
@@ -262,6 +257,40 @@ impl MasonryApp {
         Self {
             inner,
             app_driver: Box::new(app_driver),
+        }
+    }
+}
+
+impl MasonryAppParams {
+    /// The WGPU features to request when creating the device.
+    ///
+    /// `features` is best-effort: Masonry intersects it with `adapter.features()`, so unsupported
+    /// feature bits are ignored.
+    ///
+    pub fn with_wgpu_features(mut self, features: Features) -> Self {
+        self.requested_features = features;
+        self
+    }
+
+    /// The WGPU limits strategy used when creating the device.
+    pub fn with_wgpu_limits(mut self, limits: WgpuLimits) -> Self {
+        self.requested_limits = limits;
+        self
+    }
+
+    /// The fonts which will be registered for every window.
+    pub fn with_fonts(mut self, fonts: Vec<Blob<u8>>) -> Self {
+        self.fonts = fonts;
+        self
+    }
+}
+
+impl Default for MasonryAppParams {
+    fn default() -> Self {
+        Self {
+            fonts: Vec::default(),
+            requested_features: Features::empty(),
+            requested_limits: WgpuLimits::Default,
         }
     }
 }
@@ -552,6 +581,51 @@ impl ApplicationHandler<MasonryUserEvent> for MasonryApp {
 
     /// Delegate method for [`ApplicationHandler::memory_warning()`].
     fn memory_warning(&mut self, _: &ActiveEventLoop) {}
+}
+
+impl MasonryApp {
+    /// Returns true if app is currently suspended.
+    ///
+    /// See [`ApplicationHandler::suspended()`] for details.
+    ///
+    /// Short version: "suspended" is a notion that mostly applies to web and mobile apps,
+    /// usually when the app is about to be put in cache.
+    /// Suspended apps have no surfaces and receive no events.
+    pub fn is_suspended(&self) -> bool {
+        self.inner.is_suspended
+    }
+
+    /// Sets how frames are presented to the user.
+    ///
+    /// This affects what users commonly know as "VSync".
+    ///
+    /// # Panics
+    ///
+    /// If the WGPU device hasn't been initialized yet.
+    pub fn set_present_mode(&mut self, window_id: WindowId, present_mode: wgpu::PresentMode) {
+        let Some(device) = self.inner.device.as_ref() else {
+            tracing::error!("Called MasonryApp::set_present_mode before initializing device");
+            return;
+        };
+
+        let handle_id = self.inner.get_handle_id(window_id);
+        let surface = self.inner.surfaces.get_mut(&handle_id).unwrap();
+        self.inner
+            .render_cx
+            .set_present_mode(device, surface, present_mode);
+    }
+
+    /// Returns the earliest wakeup needed by a pending widget timer.
+    ///
+    /// Hosts with their own event loop can combine this with their other wakeup
+    /// deadlines when choosing control flow in `about_to_wait`.
+    pub fn next_timer_wakeup(&self) -> Option<Instant> {
+        self.inner
+            .windows
+            .values()
+            .filter_map(|window| window.render_root.next_timer_deadline())
+            .min()
+    }
 }
 
 impl MasonryAppInner {
@@ -1068,52 +1142,6 @@ impl MasonryAppInner {
     }
 }
 
-// TODO - Merge with other 'impl MasonryApp' block.
-impl MasonryApp {
-    /// Returns true if app is currently suspended.
-    ///
-    /// See [`ApplicationHandler::suspended()`] for details.
-    ///
-    /// Short version: "suspended" is a notion that mostly applies to web and mobile apps,
-    /// usually when the app is about to be put in cache.
-    /// Suspended apps have no surfaces and receive no events.
-    pub fn is_suspended(&self) -> bool {
-        self.inner.is_suspended
-    }
-
-    /// Sets how frames are presented to the user.
-    ///
-    /// This affects what users commonly know as "VSync".
-    ///
-    /// # Panics
-    ///
-    /// If the WGPU device hasn't been initialized yet.
-    pub fn set_present_mode(&mut self, window_id: WindowId, present_mode: wgpu::PresentMode) {
-        let Some(device) = self.inner.device.as_ref() else {
-            tracing::error!("Called MasonryApp::set_present_mode before initializing device");
-            return;
-        };
-
-        let handle_id = self.inner.get_handle_id(window_id);
-        let surface = self.inner.surfaces.get_mut(&handle_id).unwrap();
-        self.inner
-            .render_cx
-            .set_present_mode(device, surface, present_mode);
-    }
-
-    /// Returns the earliest wakeup needed by a pending widget timer.
-    ///
-    /// Hosts with their own event loop can combine this with their other wakeup
-    /// deadlines when choosing control flow in `about_to_wait`.
-    pub fn next_timer_wakeup(&self) -> Option<Instant> {
-        self.inner
-            .windows
-            .values()
-            .filter_map(|window| window.render_root.next_timer_deadline())
-            .min()
-    }
-}
-
 // TODO - Move to derived Debug impls
 impl Debug for MasonryApp {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -1142,36 +1170,35 @@ impl Debug for MasonryAppInner {
     }
 }
 
-impl MasonryAppParams {
-    /// The WGPU features to request when creating the device.
-    ///
-    /// `features` is best-effort: Masonry intersects it with `adapter.features()`, so unsupported
-    /// feature bits are ignored.
-    ///
-    pub fn with_wgpu_features(mut self, features: Features) -> Self {
-        self.requested_features = features;
-        self
-    }
-
-    /// The WGPU limits strategy used when creating the device.
-    pub fn with_wgpu_limits(mut self, limits: WgpuLimits) -> Self {
-        self.requested_limits = limits;
-        self
-    }
-
-    /// The fonts which will be registered for every window.
-    pub fn with_fonts(mut self, fonts: Vec<Blob<u8>>) -> Self {
-        self.fonts = fonts;
-        self
-    }
+/// Runs the app to completion.
+///
+/// This is usually one of the last functions called in your main function.
+#[cfg(feature = "imaging_vello")]
+pub fn run(
+    new_windows: Vec<NewWindow>,
+    app_driver: impl AppDriver + 'static,
+    default_properties: DefaultProperties,
+) -> Result<(), EventLoopError> {
+    MasonryApp::run(new_windows, app_driver, default_properties)
 }
 
-impl Default for MasonryAppParams {
-    fn default() -> Self {
-        Self {
-            fonts: Vec::default(),
-            requested_features: Features::empty(),
-            requested_limits: WgpuLimits::Default,
-        }
-    }
+/// Runs the app with the provided event loop to completion.
+pub fn run_with<
+    Renderer: TextureRenderer<TextureTarget = TextureViewTarget> + 'static,
+    Driver: AppDriver + 'static,
+>(
+    params: MasonryAppParams,
+    // This is passed in mostly to allow configuring the Android app
+    event_loop: EventLoop,
+    new_windows: Vec<NewWindow>,
+    app_driver: Driver,
+    default_properties: DefaultProperties,
+) -> Result<(), EventLoopError> {
+    MasonryApp::run_with::<Renderer, Driver>(
+        params,
+        event_loop,
+        new_windows,
+        app_driver,
+        default_properties,
+    )
 }

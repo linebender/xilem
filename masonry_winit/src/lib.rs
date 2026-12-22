@@ -81,26 +81,25 @@
 
 mod app_driver;
 mod convert_winit_event;
-mod event_loop_runner;
+mod masonry_app;
 mod vello_util;
 mod window;
+mod winit_types;
 
 pub use winit;
 
 /// Types needed for running a Masonry app.
 pub mod app {
     pub use super::app_driver::{AppDriver, DriverCtx, WgpuContext, WgpuLimits};
-    pub use super::event_loop_runner::{
-        EventLoop, EventLoopBuilder, EventLoopProxy, MasonryApp, MasonryAppParams,
-        MasonryUserEvent, run_with,
-    };
+    pub use super::masonry_app::{MasonryApp, MasonryAppParams, run_with};
     pub use super::window::{NewWindow, Window, WindowId};
+    pub use super::winit_types::{EventLoop, EventLoopBuilder, EventLoopProxy, MasonryUserEvent};
 
     #[cfg(feature = "imaging_vello")]
-    pub use super::event_loop_runner::run;
+    pub use super::masonry_app::run;
 
     pub(crate) use super::convert_winit_event::{
         masonry_resize_direction_to_winit, winit_ime_to_masonry,
     };
-    pub(crate) use super::event_loop_runner::MasonryAppInner;
+    pub(crate) use super::masonry_app::MasonryAppInner;
 }
