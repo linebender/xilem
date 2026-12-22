@@ -1141,7 +1141,7 @@ impl MasonryState {
     }
 
     // TODO: Remove this method.
-    // It's currently used to call register_fonts and set_focus_fallback.
+    // It's currently used to call register_fonts.
     #[doc(hidden)]
     pub fn roots(&mut self) -> impl Iterator<Item = &mut RenderRoot> {
         self.windows

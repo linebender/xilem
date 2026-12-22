@@ -315,15 +315,7 @@ pub(crate) fn run_on_text_event_pass(root: &mut RenderRoot, event: &TextEvent) -
         root.global_state.window_focused = *focused;
     }
 
-    let target = root.global_state.focused_widget.or_else(|| {
-        if let Some(focus_fallback) = root.global_state.focus_fallback
-            && root.is_still_interactive(focus_fallback)
-        {
-            Some(focus_fallback)
-        } else {
-            None
-        }
-    });
+    let target = root.global_state.focused_widget;
 
     let skip_if_disabled = !matches!(event, TextEvent::Ime(Ime::Disabled));
     let mut handled = run_event_pass(

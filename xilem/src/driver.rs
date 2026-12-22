@@ -356,14 +356,6 @@ where
         let fonts = std::mem::take(&mut self.fonts);
 
         for root in state.roots() {
-            if let Some(root_widget) = root
-                .get_subwindow_root(0)
-                .downcast::<masonry::widgets::Passthrough>()
-            {
-                let fallback = root_widget.inner().inner_id();
-                root.set_focus_fallback(Some(fallback));
-            }
-
             // Register all provided fonts
             for font in &fonts {
                 // We currently don't do anything with the resulting family information,
