@@ -982,7 +982,7 @@ impl MasonryState {
         };
 
         #[cfg(target_os = "macos")]
-        render_cx.on_window_resize_state_change(device, surface, true);
+        render_cx.on_window_resize_state_change(device_handle, surface, true);
 
         // The window might have been resized, make sure the surface dimensions match.
         if surface.config.width != size.width || surface.config.height != size.height {
