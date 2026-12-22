@@ -99,8 +99,8 @@ pub mod app {
     #[cfg(feature = "imaging_vello")]
     pub use super::event_loop_runner::run;
 
-    pub(crate) use super::event_loop_runner::MasonryAppInner;
     pub(crate) use super::convert_winit_event::{
         masonry_resize_direction_to_winit, winit_ime_to_masonry,
     };
+    pub(crate) use super::event_loop_runner::MasonryAppInner;
 }
