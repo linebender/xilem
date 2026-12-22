@@ -8,11 +8,14 @@ use imaging_vello::VelloRenderer;
 use masonry::core::DefaultProperties;
 use masonry::peniko::{Blob, Color};
 use masonry::theme::{BACKGROUND_COLOR, default_property_set};
-use masonry_winit::app::{EventLoopBuilder, MasonryState, MasonryUserEvent, NewWindow, WindowId};
+use masonry_winit::app::{
+    DriverCtx, EventLoopBuilder, MasonryAppParams, MasonryUserEvent, NewWindow, WindowId,
+};
 use tokio::runtime::Runtime as TokioRuntime;
 use winit::error::EventLoopError;
 
 use crate::core::map_state;
+use crate::driver::StartCallback;
 use crate::window_options::WindowCallbacks;
 use crate::{MasonryDriver, WidgetView, WindowOptions, WindowView};
 
@@ -29,7 +32,7 @@ pub struct Xilem<State, Logic> {
     // Font data to include in loading.
     fonts: Vec<Blob<u8>>,
     // Callback invoked once on startup, after windows creation.
-    on_start: Option<Box<dyn FnOnce(&mut MasonryState)>>,
+    on_start: Option<Box<StartCallback>>,
 }
 
 /// State type used by [`Xilem::new_simple`].
@@ -177,7 +180,10 @@ where
     }
 
     /// Registers a callback to be called once the application has started
-    pub fn with_on_start(mut self, callback: impl FnOnce(&mut MasonryState) + 'static) -> Self {
+    pub fn with_on_start(
+        mut self,
+        callback: impl FnOnce(Vec<WindowId>, &mut DriverCtx<'_>) + 'static,
+    ) -> Self {
         self.on_start = Some(Box::new(callback));
         self
     }
@@ -190,9 +196,11 @@ where
             .default_properties
             .take()
             .unwrap_or_else(default_property_set);
-        let (driver, windows) =
+        let (driver, windows, params) =
             self.into_driver_and_windows(move |event| proxy.send_event(event).map_err(|err| err.0));
+
         masonry_winit::app::run_with::<VelloRenderer, _>(
+            params,
             event_loop,
             windows,
             driver,
@@ -207,7 +215,11 @@ where
     pub fn into_driver_and_windows(
         self,
         proxy: impl Fn(MasonryUserEvent) -> Result<(), MasonryUserEvent> + Send + Sync + 'static,
-    ) -> (MasonryDriver<State, Logic>, Vec<NewWindow>) {
+    ) -> (
+        MasonryDriver<State, Logic>,
+        Vec<NewWindow>,
+        MasonryAppParams,
+    ) {
         MasonryDriver::new(
             self.state,
             self.logic,

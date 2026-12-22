@@ -8,7 +8,7 @@ use std::sync::Arc;
 use masonry::core::{ErasedAction, WidgetId};
 use masonry::peniko::Blob;
 use masonry_winit::app::{
-    AppDriver, DriverCtx, MasonryState, MasonryUserEvent, NewWindow, WindowId,
+    AppDriver, DriverCtx, MasonryAppParams, MasonryUserEvent, NewWindow, WindowId,
 };
 
 use crate::core::{
@@ -29,10 +29,8 @@ pub struct MasonryDriver<State: 'static, Logic> {
     proxy: Arc<MasonryProxy>,
     runtime: Arc<tokio::runtime::Runtime>,
     default_base_color: Color,
-    // Fonts which will be registered on startup.
-    fonts: Vec<Blob<u8>>,
     // Optional callback invoked once on startup, after windows creation.
-    start_callback: Option<Box<dyn FnOnce(&mut MasonryState)>>,
+    start_callback: Option<Box<StartCallback>>,
 }
 
 struct Window<State: 'static> {
@@ -40,6 +38,8 @@ struct Window<State: 'static> {
     view_ctx: ViewCtx,
     view_state: WindowViewState,
 }
+
+pub(crate) type StartCallback = dyn FnOnce(Vec<WindowId>, &mut DriverCtx<'_>);
 
 impl<State, Logic, WindowIter> MasonryDriver<State, Logic>
 where
@@ -56,8 +56,8 @@ where
         runtime: Arc<tokio::runtime::Runtime>,
         default_base_color: Color,
         fonts: Vec<Blob<u8>>,
-        start_callback: Option<Box<dyn FnOnce(&mut MasonryState)>>,
-    ) -> (Self, Vec<NewWindow>) {
+        start_callback: Option<Box<StartCallback>>,
+    ) -> (Self, Vec<NewWindow>, MasonryAppParams) {
         let mut driver = Self {
             state,
             logic,
@@ -65,13 +65,13 @@ where
             proxy: Arc::new(MasonryProxy(Box::new(event_sink))),
             runtime,
             default_base_color,
-            fonts,
             start_callback,
         };
         let windows: Vec<_> = (driver.logic)(&mut driver.state)
             .map(|view| driver.build_window(view))
             .collect();
-        (driver, windows)
+        let params = MasonryAppParams::default().with_fonts(fonts);
+        (driver, windows, params)
     }
 }
 
@@ -351,26 +351,14 @@ where
         self.handle_message_result(window_id, masonry_ctx, message_result);
     }
 
-    fn on_start(&mut self, state: &mut MasonryState) {
-        // self.fonts is never used again, so we may as well deallocate it.
-        let fonts = std::mem::take(&mut self.fonts);
-
-        for root in state.roots() {
-            // Register all provided fonts
-            for font in &fonts {
-                // We currently don't do anything with the resulting family information,
-                // because we don't have an easy way to return this to the application.
-                drop(root.register_fonts(font.clone()));
-            }
-        }
-
+    fn on_first_windows_created(&mut self, window_ids: Vec<WindowId>, ctx: &mut DriverCtx<'_>) {
         // Calls callback functions after windows creation.
         if let Some(cb) = self.start_callback.take() {
-            cb(state);
+            cb(window_ids, ctx);
         }
     }
 
-    fn on_close_requested(&mut self, window_id: WindowId, ctx: &mut DriverCtx<'_>) {
+    fn on_close_window_requested(&mut self, window_id: WindowId, ctx: &mut DriverCtx<'_>) {
         let view = &self.windows.get(&window_id).unwrap().view;
         view.on_close(&mut self.state);
         self.run_logic(ctx);

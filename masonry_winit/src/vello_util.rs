@@ -16,12 +16,10 @@ use winit::event_loop::OwnedDisplayHandle;
 
 use crate::app_driver::WgpuLimits;
 
-/// Simple render context that maintains wgpu state for rendering the pipeline.
+/// Simple wrapper with convenience methods for Instance.
 #[derive(Debug)]
 pub(crate) struct RenderContext {
     pub(crate) instance: Instance,
-    pub(crate) requested_features: Features,
-    pub(crate) requested_limits: WgpuLimits,
 }
 
 #[derive(Debug, Clone)]
@@ -66,24 +64,7 @@ impl RenderContext {
             // Some backends require the display to be present, like GLES.
             display: Some(Box::new(display)),
         });
-        Self {
-            instance,
-            requested_features: Features::empty(),
-            requested_limits: WgpuLimits::Default,
-        }
-    }
-
-    pub(crate) fn set_wgpu_device_options(&mut self, features: Features, limits: WgpuLimits) {
-        self.requested_features = features;
-        self.requested_limits = limits;
-    }
-
-    pub(crate) fn add_wgpu_features(&mut self, features: Features) {
-        self.requested_features |= features;
-    }
-
-    pub(crate) fn set_wgpu_limits(&mut self, limits: WgpuLimits) {
-        self.requested_limits = limits;
+        Self { instance }
     }
 
     /// Creates a new surface for the specified window and dimensions.
@@ -264,6 +245,8 @@ impl RenderContext {
     pub(crate) async fn create_device(
         &mut self,
         window: impl Into<wgpu::SurfaceTarget<'static>>,
+        requested_features: &Features,
+        requested_limits: &WgpuLimits,
     ) -> Result<DeviceHandle, RenderSurfaceError> {
         let surface = self
             .instance
@@ -276,13 +259,13 @@ impl RenderContext {
                 .await
                 .map_err(|_| RenderSurfaceError::NoCompatibleDevice)?;
         let supported_features = adapter.features();
-        let required_limits = match &self.requested_limits {
+        let required_limits = match &requested_limits {
             WgpuLimits::Default => wgpu::Limits::default(),
             WgpuLimits::Adapter => adapter.limits(),
             WgpuLimits::Custom(limits) => *limits.clone(),
         };
 
-        let requested_features = Features::CLEAR_TEXTURE | self.requested_features;
+        let requested_features = Features::CLEAR_TEXTURE | *requested_features;
         let required_features = supported_features & requested_features;
 
         let (device, queue) = adapter
