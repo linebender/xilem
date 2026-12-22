@@ -6,11 +6,14 @@
 //! accessing raw events from winit.
 //! Support for more custom embeddings would be welcome, but needs more design work
 
+// TODO - This isn't a very realistic example. A more realistic example would be e.g.
+// a Bevy app embedding Xilem.
+
 use imaging_vello::VelloRenderer;
 use masonry::layout::AsUnit;
 use masonry::properties::types::{CrossAxisAlignment, MainAxisAlignment};
 use masonry::theme::default_property_set;
-use masonry_winit::app::{AppDriver, MasonryUserEvent};
+use masonry_winit::app::MasonryUserEvent;
 use winit::application::ApplicationHandler;
 use winit::error::EventLoopError;
 use winit::event::ElementState;
@@ -44,23 +47,20 @@ fn app_logic(data: &mut i32) -> impl WidgetView<i32> + use<> {
 
 /// An application not managed by Xilem, but which wishes to embed Xilem.
 struct ExternalApp {
-    masonry_state: masonry_winit::app::MasonryState,
-    app_driver: Box<dyn AppDriver>,
+    masonry_app: masonry_winit::app::MasonryApp,
 }
 
 impl ApplicationHandler<MasonryUserEvent> for ExternalApp {
     fn resumed(&mut self, event_loop: &winit::event_loop::ActiveEventLoop) {
-        self.masonry_state
-            .handle_resumed(event_loop, &mut *self.app_driver);
+        self.masonry_app.resumed(event_loop);
     }
 
     fn suspended(&mut self, event_loop: &winit::event_loop::ActiveEventLoop) {
-        self.masonry_state.handle_suspended(event_loop);
+        self.masonry_app.suspended(event_loop);
     }
 
     fn about_to_wait(&mut self, event_loop: &winit::event_loop::ActiveEventLoop) {
-        self.masonry_state.handle_about_to_wait(event_loop);
-        let wakeup = self.masonry_state.next_timer_wakeup();
+        let wakeup = self.masonry_app.next_timer_wakeup();
         event_loop.set_control_flow(wakeup.map_or(ControlFlow::Wait, ControlFlow::WaitUntil));
     }
 
@@ -70,12 +70,7 @@ impl ApplicationHandler<MasonryUserEvent> for ExternalApp {
         window_id: winit::window::WindowId,
         event: winit::event::WindowEvent,
     ) {
-        self.masonry_state.handle_window_event(
-            event_loop,
-            window_id,
-            event,
-            self.app_driver.as_mut(),
-        );
+        self.masonry_app.window_event(event_loop, window_id, event);
     }
 
     fn user_event(
@@ -83,8 +78,7 @@ impl ApplicationHandler<MasonryUserEvent> for ExternalApp {
         event_loop: &winit::event_loop::ActiveEventLoop,
         event: MasonryUserEvent,
     ) {
-        self.masonry_state
-            .handle_user_event(event_loop, event, self.app_driver.as_mut());
+        self.masonry_app.user_event(event_loop, event);
     }
 
     fn device_event(
@@ -102,12 +96,7 @@ impl ApplicationHandler<MasonryUserEvent> for ExternalApp {
             return;
         }
 
-        self.masonry_state.handle_device_event(
-            event_loop,
-            device_id,
-            event,
-            self.app_driver.as_mut(),
-        );
+        self.masonry_app.device_event(event_loop, device_id, event);
     }
 
     fn new_events(
@@ -115,16 +104,15 @@ impl ApplicationHandler<MasonryUserEvent> for ExternalApp {
         event_loop: &winit::event_loop::ActiveEventLoop,
         cause: winit::event::StartCause,
     ) {
-        self.masonry_state
-            .handle_new_events(event_loop, cause, self.app_driver.as_mut());
+        self.masonry_app.new_events(event_loop, cause);
     }
 
     fn exiting(&mut self, event_loop: &winit::event_loop::ActiveEventLoop) {
-        self.masonry_state.handle_exiting(event_loop);
+        self.masonry_app.exiting(event_loop);
     }
 
     fn memory_warning(&mut self, event_loop: &winit::event_loop::ActiveEventLoop) {
-        self.masonry_state.handle_memory_warning(event_loop);
+        self.masonry_app.memory_warning(event_loop);
     }
 }
 
@@ -138,17 +126,17 @@ fn main() -> Result<(), EventLoopError> {
     let proxy = event_loop.create_proxy();
     let (driver, windows, params) =
         xilem.into_driver_and_windows(move |event| proxy.send_event(event).map_err(|err| err.0));
-    let masonry_state = masonry_winit::app::MasonryState::new::<VelloRenderer>(
+    let masonry_state = masonry_winit::app::MasonryApp::new::<VelloRenderer, _>(
         params,
         event_loop.create_proxy(),
         event_loop.owned_display_handle(),
         windows,
         default_property_set(),
+        driver,
     );
 
     let mut app = ExternalApp {
-        masonry_state,
-        app_driver: Box::new(driver),
+        masonry_app: masonry_state,
     };
     event_loop.run_app(&mut app)
 }

@@ -38,18 +38,17 @@ use wgpu::{CommandBuffer, Features};
 
 type DynRenderer = Box<dyn TextureRenderer<TextureTarget = TextureViewTarget>>;
 
-// TODO - Merge into MasonryState?
-struct MainState {
-    masonry_state: MasonryState,
-    app_driver: Box<dyn AppDriver>,
-}
-
 /// The state of the Masonry application.
 ///
 /// If you run Masonry from an external Winit event loop, create a
 /// `MasonryState` via [`MasonryState::new`] and forward events to it via the appropriate method (e.g.,
 /// calling [`handle_window_event`](MasonryState::handle_window_event) in [`window_event`](ApplicationHandler::window_event)).
-pub struct MasonryState {
+pub struct MasonryApp {
+    inner: MasonryAppInner,
+    app_driver: Box<dyn AppDriver>,
+}
+
+pub(crate) struct MasonryAppInner {
     init_params: MasonryAppParams,
 
     /// The event loop is suspended when the app is e.g. in the background on Android.
@@ -89,6 +88,8 @@ pub struct MasonryState {
     need_first_frame: Vec<HandleId>,
 }
 
+// TODO - Move before MasonryAppInner
+// TODO - Move default_properties to this struct.
 /// Parameters for creating a Masonry app.
 #[derive(Debug)]
 pub struct MasonryAppParams {
@@ -138,6 +139,7 @@ impl From<accesskit_winit::Event> for MasonryUserEvent {
 
 // --- MARK: RUN
 
+// TODO - Move function body to MasonryApp
 /// Runs the app to completion.
 ///
 /// This is usually one of the last functions called in your main function.
@@ -158,6 +160,7 @@ pub fn run(
     )
 }
 
+// TODO - Move function body to MasonryApp
 /// Runs the app with the provided event loop to completion.
 pub fn run_with<
     Renderer: TextureRenderer<TextureTarget = TextureViewTarget> + 'static,
@@ -176,93 +179,37 @@ pub fn run_with<
     // to try to set their own subscriber once the event loop has started.
     let _ = masonry_core::app::try_init_tracing();
 
-    let mut main_state = MainState {
-        masonry_state: MasonryState::new::<Renderer>(
-            params,
-            event_loop.create_proxy(),
-            event_loop.owned_display_handle(),
-            new_windows,
-            default_properties,
-        ),
-        app_driver: Box::new(app_driver),
-    };
+    let mut main_state = MasonryApp::new::<Renderer, _>(
+        params,
+        event_loop.create_proxy(),
+        event_loop.owned_display_handle(),
+        new_windows,
+        default_properties,
+        app_driver,
+    );
 
     event_loop.run_app(&mut main_state)
 }
 
-impl ApplicationHandler<MasonryUserEvent> for MainState {
-    fn resumed(&mut self, event_loop: &ActiveEventLoop) {
-        self.masonry_state
-            .handle_resumed(event_loop, &mut *self.app_driver);
-    }
-
-    fn suspended(&mut self, event_loop: &ActiveEventLoop) {
-        self.masonry_state.handle_suspended(event_loop);
-    }
-
-    fn window_event(
-        &mut self,
-        event_loop: &ActiveEventLoop,
-        handle_id: HandleId,
-        event: WinitWindowEvent,
-    ) {
-        self.masonry_state
-            .handle_window_event(event_loop, handle_id, event, &mut *self.app_driver);
-    }
-
-    fn device_event(
-        &mut self,
-        event_loop: &ActiveEventLoop,
-        device_id: DeviceId,
-        event: WinitDeviceEvent,
-    ) {
-        self.masonry_state
-            .handle_device_event(event_loop, device_id, event, &mut *self.app_driver);
-    }
-
-    fn user_event(&mut self, event_loop: &ActiveEventLoop, event: MasonryUserEvent) {
-        self.masonry_state
-            .handle_user_event(event_loop, event, &mut *self.app_driver);
-    }
-
-    fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
-        let next_control_flow = self.masonry_state.handle_about_to_wait(event_loop);
-        event_loop.set_control_flow(next_control_flow);
-    }
-
-    fn new_events(&mut self, event_loop: &ActiveEventLoop, cause: StartCause) {
-        self.masonry_state
-            .handle_new_events(event_loop, cause, &mut *self.app_driver);
-    }
-
-    fn exiting(&mut self, event_loop: &ActiveEventLoop) {
-        self.masonry_state.handle_exiting(event_loop);
-    }
-
-    fn memory_warning(&mut self, event_loop: &ActiveEventLoop) {
-        self.masonry_state.handle_memory_warning(event_loop);
-    }
-}
-
-// --- MARK: MASONRY_STATE
-
-// Note: All ApplicationHandler::foobar() trait methods should have an
-// equivalent MasonryState::handle_foobar() method.
-
-impl MasonryState {
+impl MasonryApp {
     /// Creates the Masonry application's composition root.
     ///
     /// - `event_loop_proxy`: a queue provided by [`EventLoop::create_proxy`](winit::event_loop::EventLoop::create_proxy) to send custom events (mostly accessibility) to your event loop.
     /// - `display`: the display of your event loop, provided by [`EventLoop::owned_display_handle`](winit::event_loop::EventLoop::owned_display_handle).
     /// - `new_windows`: the initial list of windows.
     /// - `default_properties`: the default properties for all the widgets of the app.
-    pub fn new<Renderer: TextureRenderer<TextureTarget = TextureViewTarget> + 'static>(
+    pub fn new<Renderer, Driver>(
         params: MasonryAppParams,
         event_loop_proxy: EventLoopProxy,
         display: OwnedDisplayHandle,
         new_windows: Vec<NewWindow>,
         default_properties: DefaultProperties,
-    ) -> Self {
+        app_driver: Driver,
+    ) -> Self
+    where
+        Renderer: TextureRenderer<TextureTarget = TextureViewTarget> + 'static,
+        Driver: AppDriver + 'static,
+    {
         // TODO - Include TextureRender typename in trace.
         tracing::debug!("Selected Masonry Winit render backend");
 
@@ -285,7 +232,7 @@ impl MasonryState {
         };
         let renderer_factory = Box::new(renderer_factory);
 
-        Self {
+        let inner = MasonryAppInner {
             init_params: params,
             is_suspended: true,
             render_cx,
@@ -311,79 +258,84 @@ impl MasonryState {
             exit: false,
             new_windows,
             need_first_frame: Vec::new(),
+        };
+        Self {
+            inner,
+            app_driver: Box::new(app_driver),
         }
     }
+}
 
+impl ApplicationHandler<MasonryUserEvent> for MasonryApp {
     // --- MARK: NEW EVENTS
     /// Delegate method for [`ApplicationHandler::new_events()`].
-    pub fn handle_new_events(
-        &mut self,
-        event_loop: &ActiveEventLoop,
-        _: StartCause,
-        app_driver: &mut dyn AppDriver,
-    ) {
-        self.drain_due_timers(event_loop, app_driver);
+    fn new_events(&mut self, event_loop: &ActiveEventLoop, _: StartCause) {
+        self.inner
+            .drain_due_timers(event_loop, &mut *self.app_driver);
     }
 
     // --- MARK: RESUMED
     /// Delegate method for [`ApplicationHandler::resumed()`].
-    pub fn handle_resumed(&mut self, event_loop: &ActiveEventLoop, app_driver: &mut dyn AppDriver) {
-        if !self.is_suspended {
+    fn resumed(&mut self, event_loop: &ActiveEventLoop) {
+        if !self.inner.is_suspended {
             // Short-circuiting since we have already
             // handled the resumed event before this.
             return;
         }
 
-        self.is_suspended = false;
+        self.inner.is_suspended = false;
 
         // Surfaces for existing windows will be recreated on-demand in the redraw method
 
         // Create new windows.
-        for new_window in std::mem::take(&mut self.new_windows) {
-            self.create_window(event_loop, new_window);
+        for new_window in std::mem::take(&mut self.inner.new_windows) {
+            self.inner.create_window(event_loop, new_window);
         }
 
         // If we have at least one window and we haven't initialized
         // our GPU handles, we initialize them now.
-        if let Some((_, window)) = self.windows.iter().next()
-            && self.device.is_none()
+        if let Some((_, window)) = self.inner.windows.iter().next()
+            && self.inner.device.is_none()
         {
             let handle = window.handle.clone();
-            self.init_device(handle, app_driver);
+            self.inner.init_device(handle, &mut *self.app_driver);
 
-            let window_ids = self.windows.values().map(|w| w.id).collect();
-            app_driver.on_first_windows_created(window_ids, &mut DriverCtx::new(self, event_loop));
+            let window_ids = self.inner.windows.values().map(|w| w.id).collect();
+            self.app_driver.on_first_windows_created(
+                window_ids,
+                &mut DriverCtx::new(&mut self.inner, event_loop),
+            );
         }
 
-        self.process_signals(event_loop, app_driver);
+        self.inner
+            .process_signals(event_loop, &mut *self.app_driver);
     }
 
     // --- MARK: SUSPENDED
     /// Delegate method for [`ApplicationHandler::suspended()`].
-    pub fn handle_suspended(&mut self, _event_loop: &ActiveEventLoop) {
-        if self.is_suspended {
+    fn suspended(&mut self, _event_loop: &ActiveEventLoop) {
+        if self.inner.is_suspended {
             // Short-circuiting since we have already
             // handled the suspended event before this.
             return;
         }
 
-        self.is_suspended = true;
+        self.inner.is_suspended = true;
 
         // All surfaces needs to be cleared when suspended.
         // They will be recreated when resumed.
-        self.surfaces.clear();
+        self.inner.surfaces.clear();
     }
 
     // --- MARK: WINDOW_EVENT
     /// Delegate method for [`ApplicationHandler::window_event()`].
-    pub fn handle_window_event(
+    fn window_event(
         &mut self,
         event_loop: &ActiveEventLoop,
         handle_id: HandleId,
         event: WinitWindowEvent,
-        app_driver: &mut dyn AppDriver,
     ) {
-        if self.is_suspended {
+        if self.inner.is_suspended {
             tracing::warn!(
                 ?event,
                 "Got window event whilst suspended or before window created"
@@ -391,7 +343,7 @@ impl MasonryState {
             return;
         };
 
-        let Some(window) = self.windows.get_mut(&handle_id) else {
+        let Some(window) = self.inner.windows.get_mut(&handle_id) else {
             tracing::warn!(
                 ?event,
                 "Got window event for unknown window {:?}",
@@ -401,15 +353,15 @@ impl MasonryState {
         };
 
         #[allow(unused_variables, reason = "Used in MacOS only")]
-        let Some(device) = self.device.as_ref() else {
+        let Some(device) = self.inner.device.as_ref() else {
             tracing::error!("Called MasonryState::handle_window_event before initializing device");
             return;
         };
 
         let _span = info_span!("window_event", window_id = window.id.trace()).entered();
         #[cfg(feature = "tracy")]
-        if self.frame.is_none() {
-            self.frame = Some(tracing_tracy::client::non_continuous_frame!("Masonry"));
+        if self.inner.frame.is_none() {
+            self.inner.frame = Some(tracing_tracy::client::non_continuous_frame!("Masonry"));
         }
         window
             .accesskit_adapter
@@ -438,7 +390,7 @@ impl MasonryState {
                         && action_mod
                         && k.state == KeyState::Down
                     {
-                        match self.clipboard_cx.get_contents() {
+                        match self.inner.clipboard_cx.get_contents() {
                             Ok(text) => {
                                 window
                                     .render_root
@@ -469,9 +421,10 @@ impl MasonryState {
                 if let Some(surface) = self
                     .resized_window
                     .take()
-                    .and_then(|id| self.surfaces.get_mut(&id))
+                    .and_then(|id| self.inner.surfaces.get_mut(&id))
                 {
-                    self.render_cx
+                    self.inner
+                        .render_cx
                         .on_window_resize_state_change(device, surface, false);
                 }
             }
@@ -484,18 +437,21 @@ impl MasonryState {
                     .handle_window_event(WindowEvent::Rescale(scale_factor));
             }
             WinitWindowEvent::RedrawRequested => {
-                self.redraw_window(handle_id);
+                self.inner.redraw_window(handle_id);
             }
             WinitWindowEvent::CloseRequested => {
-                app_driver
-                    .on_close_window_requested(window.id, &mut DriverCtx::new(self, event_loop));
+                self.app_driver.on_close_window_requested(
+                    window.id,
+                    &mut DriverCtx::new(&mut self.inner, event_loop),
+                );
             }
             WinitWindowEvent::Resized(size) => {
                 #[cfg(target_os = "macos")]
                 {
-                    self.resized_window = Some(handle_id);
-                    if let Some(surface) = self.surfaces.get_mut(&handle_id) {
-                        self.render_cx
+                    self.inner.resized_window = Some(handle_id);
+                    if let Some(surface) = self.inner.surfaces.get_mut(&handle_id) {
+                        self.inner
+                            .render_cx
                             .on_window_resize_state_change(device, surface, true);
                     }
                 }
@@ -516,45 +472,34 @@ impl MasonryState {
             _ => (),
         }
 
-        self.process_signals(event_loop, app_driver);
-        if self.exit {
+        self.inner
+            .process_signals(event_loop, &mut *self.app_driver);
+        if self.inner.exit {
             event_loop.exit();
         }
     }
 
     // --- MARK: DEVICE_EVENT
     /// Delegate method for [`ApplicationHandler::device_event()`].
-    pub fn handle_device_event(
-        &mut self,
-        _: &ActiveEventLoop,
-        _: DeviceId,
-        _: WinitDeviceEvent,
-        _: &mut dyn AppDriver,
-    ) {
-    }
+    fn device_event(&mut self, _: &ActiveEventLoop, _: DeviceId, _: WinitDeviceEvent) {}
 
     // --- MARK: USER_EVENT
     /// Delegate method for [`ApplicationHandler::user_event()`].
-    pub fn handle_user_event(
-        &mut self,
-        event_loop: &ActiveEventLoop,
-        event: MasonryUserEvent,
-        app_driver: &mut dyn AppDriver,
-    ) {
+    fn user_event(&mut self, event_loop: &ActiveEventLoop, event: MasonryUserEvent) {
         let window = match &event {
             MasonryUserEvent::AccessKit(handle_id, ..) => {
-                let Some(state) = self.windows.get_mut(handle_id) else {
+                let Some(state) = self.inner.windows.get_mut(handle_id) else {
                     tracing::warn!(handle = ?handle_id, "Got accesskit user event for unknown window");
                     return;
                 };
                 state
             }
             MasonryUserEvent::AsyncAction(window_id, ..) => {
-                let Some(window_id) = self.window_id_to_handle_id.get(window_id) else {
+                let Some(window_id) = self.inner.window_id_to_handle_id.get(window_id) else {
                     tracing::warn!(id = ?window_id, "Got action user event for unknown window");
                     return;
                 };
-                self.windows.get_mut(window_id).unwrap()
+                self.inner.windows.get_mut(window_id).unwrap()
             }
         };
         match event {
@@ -578,15 +523,16 @@ impl MasonryState {
                 }
             }
             MasonryUserEvent::AsyncAction(_, action) => {
-                app_driver.on_async_action(
+                self.app_driver.on_async_action(
                     window.id,
-                    &mut DriverCtx::new(self, event_loop),
+                    &mut DriverCtx::new(&mut self.inner, event_loop),
                     action,
                 );
             }
         }
 
-        self.process_signals(event_loop, app_driver);
+        self.inner
+            .process_signals(event_loop, &mut *self.app_driver);
     }
 
     // --- MARK: OTHER WINIT HANDLERS
@@ -594,17 +540,20 @@ impl MasonryState {
     ///
     /// Returns a `ControlFlow` which represents the closest expiring timer.
     /// By default, hosts should pass them to [`ActiveEventLoop::set_control_flow()`].
-    pub fn handle_about_to_wait(&mut self, _: &ActiveEventLoop) -> ControlFlow {
+    fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
         let wakeup = self.next_timer_wakeup();
-        wakeup.map_or(ControlFlow::Wait, ControlFlow::WaitUntil)
+        let next_control_flow = wakeup.map_or(ControlFlow::Wait, ControlFlow::WaitUntil);
+        event_loop.set_control_flow(next_control_flow);
     }
 
     /// Delegate method for [`ApplicationHandler::exiting()`].
-    pub fn handle_exiting(&mut self, _: &ActiveEventLoop) {}
+    fn exiting(&mut self, _: &ActiveEventLoop) {}
 
     /// Delegate method for [`ApplicationHandler::memory_warning()`].
-    pub fn handle_memory_warning(&mut self, _: &ActiveEventLoop) {}
+    fn memory_warning(&mut self, _: &ActiveEventLoop) {}
+}
 
+impl MasonryAppInner {
     // --- MARK: LIFECYCLE
     fn init_device(&mut self, window_handle: Arc<WindowHandle>, app_driver: &mut dyn AppDriver) {
         assert!(self.device.is_none(), "device already initialized");
@@ -1096,17 +1045,6 @@ impl MasonryState {
     }
 
     // --- MARK: TIMERS
-    /// Returns the earliest wakeup needed by a pending widget timer.
-    ///
-    /// Hosts with their own event loop can combine this with their other wakeup
-    /// deadlines when choosing control flow in `about_to_wait`.
-    pub fn next_timer_wakeup(&self) -> Option<Instant> {
-        self.windows
-            .values()
-            .filter_map(|window| window.render_root.next_timer_deadline())
-            .min()
-    }
-
     fn drain_due_timers(&mut self, event_loop: &ActiveEventLoop, app_driver: &mut dyn AppDriver) {
         for window in self.windows.values_mut() {
             window.render_root.handle_timers();
@@ -1127,7 +1065,10 @@ impl MasonryState {
         let handle_id = self.get_handle_id(window_id);
         self.windows.get_mut(&handle_id).unwrap()
     }
+}
 
+// TODO - Merge with other 'impl MasonryApp' block.
+impl MasonryApp {
     /// Returns true if app is currently suspended.
     ///
     /// See [`ApplicationHandler::suspended()`] for details.
@@ -1136,7 +1077,7 @@ impl MasonryState {
     /// usually when the app is about to be put in cache.
     /// Suspended apps have no surfaces and receive no events.
     pub fn is_suspended(&self) -> bool {
-        self.is_suspended
+        self.inner.is_suspended
     }
 
     /// Sets how frames are presented to the user.
@@ -1147,21 +1088,43 @@ impl MasonryState {
     ///
     /// If the WGPU device hasn't been initialized yet.
     pub fn set_present_mode(&mut self, window_id: WindowId, present_mode: wgpu::PresentMode) {
-        let Some(device) = self.device.as_ref() else {
+        let Some(device) = self.inner.device.as_ref() else {
             tracing::error!("Called MasonryState::set_present_mode before initializing device");
             return;
         };
 
-        let handle_id = self.get_handle_id(window_id);
-        let surface = self.surfaces.get_mut(&handle_id).unwrap();
-        self.render_cx
+        let handle_id = self.inner.get_handle_id(window_id);
+        let surface = self.inner.surfaces.get_mut(&handle_id).unwrap();
+        self.inner
+            .render_cx
             .set_present_mode(device, surface, present_mode);
+    }
+
+    /// Returns the earliest wakeup needed by a pending widget timer.
+    ///
+    /// Hosts with their own event loop can combine this with their other wakeup
+    /// deadlines when choosing control flow in `about_to_wait`.
+    pub fn next_timer_wakeup(&self) -> Option<Instant> {
+        self.inner
+            .windows
+            .values()
+            .filter_map(|window| window.render_root.next_timer_deadline())
+            .min()
     }
 }
 
-impl Debug for MasonryState {
+// TODO - Move to derived Debug impls
+impl Debug for MasonryApp {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("MasonryState")
+        f.debug_struct("MasonryApp")
+            .field("inner", &self.inner)
+            .finish_non_exhaustive()
+    }
+}
+
+impl Debug for MasonryAppInner {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("MasonryAppInner")
             .field("is_suspended", &self.is_suspended)
             .field("event_loop_proxy", &self.event_loop_proxy)
             .field("window_id_to_handle_id", &self.window_id_to_handle_id)
