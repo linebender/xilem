@@ -39,7 +39,7 @@ impl<State> Xilem<State, Box<dyn FnMut(&mut State) -> Once<WindowView<State>>>> 
     /// that exits once the window is closed.
     ///
     /// If you want to have multiple windows or change e.g. the window title depending
-    /// on the state you should instead use [`Xilem::new`] (which this function wraps).
+    /// on the state you should instead use [`Self::new_with`] (which this function wraps).
     pub fn new_simple<View>(
         state: State,
         logic: impl FnMut(&mut State) -> View + 'static,
