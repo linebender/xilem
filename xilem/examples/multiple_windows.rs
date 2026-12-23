@@ -7,15 +7,16 @@
 #![windows_subsystem = "windows"]
 
 use std::collections::HashMap;
+use std::sync::Arc;
 
+use tokio::runtime::Runtime as TokioRuntime;
 use winit::error::EventLoopError;
 use xilem::view::{flex_col, label, text_button, text_input};
-use xilem::{AppState, Color, EventLoop, EventLoopBuilder, WindowId, WindowView, Xilem, window};
+use xilem::{Color, EventLoop, EventLoopBuilder, WindowId, WindowView, Xilem, window};
 
 struct State {
     new_counter_name: String,
     counters: HashMap<WindowId, Counter>,
-    running: bool,
     main_window_id: WindowId,
 }
 
@@ -23,12 +24,6 @@ struct Counter {
     name: String,
     color: Option<Color>,
     value: isize,
-}
-
-impl AppState for State {
-    fn keep_running(&self) -> bool {
-        self.running
-    }
 }
 
 fn app_logic(state: &mut State) -> impl Iterator<Item = WindowView<State>> + use<> {
@@ -73,7 +68,7 @@ fn app_logic(state: &mut State) -> impl Iterator<Item = WindowView<State>> + use
                 }),
             )),
         )
-        .with_options(|o| o.on_close(|state: &mut State| state.running = false)),
+        .with_exit_on_close(true),
     )
     .chain(
         state
@@ -113,10 +108,11 @@ fn run(event_loop: EventLoopBuilder) -> Result<(), EventLoopError> {
     let data = State {
         new_counter_name: String::new(),
         counters: HashMap::new(),
-        running: true,
         main_window_id: WindowId::next(),
     };
-    let app = Xilem::new(data, app_logic).with_default_base_color(Color::from_rgb8(57, 71, 31));
+    let runtime = Arc::new(TokioRuntime::new().unwrap());
+    let app = Xilem::new_with(data, app_logic, runtime)
+        .with_default_base_color(Color::from_rgb8(57, 71, 31));
     app.run_in(event_loop)
 }
 

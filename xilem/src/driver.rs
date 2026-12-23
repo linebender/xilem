@@ -16,7 +16,7 @@ use crate::core::{
     ViewPathTracker,
 };
 use crate::window_view::{WindowView, WindowViewState};
-use crate::{AppState, Color, ViewCtx};
+use crate::{Color, ViewCtx};
 
 /// The composition root of Xilem's Masonry backend.
 ///
@@ -220,7 +220,7 @@ where
 
 impl<State, Logic, WindowIter> MasonryDriver<State, Logic>
 where
-    State: AppState + 'static,
+    State: 'static,
     Logic: FnMut(&mut State) -> WindowIter,
     WindowIter: Iterator<Item = WindowView<State>>,
 {
@@ -271,10 +271,6 @@ where
             //     avoiding infinite loops.
             MessageResult::Action(()) => {
                 self.run_logic(masonry_ctx);
-                // Check if the app wants to exit after this state mutation.
-                if !self.state.keep_running() {
-                    masonry_ctx.exit();
-                }
             }
             MessageResult::RequestRebuild => {
                 window.view.masonry_root.rebuild(
@@ -295,7 +291,7 @@ where
 
 impl<State, Logic, WindowIter> AppDriver for MasonryDriver<State, Logic>
 where
-    State: AppState + 'static,
+    State: 'static,
     Logic: FnMut(&mut State) -> WindowIter,
     WindowIter: Iterator<Item = WindowView<State>>,
 {
@@ -360,10 +356,11 @@ where
 
     fn on_close_window_requested(&mut self, window_id: WindowId, ctx: &mut DriverCtx<'_>) {
         let view = &self.windows.get(&window_id).unwrap().view;
+        let should_exit = view.exit_on_close;
         view.on_close(&mut self.state);
         self.run_logic(ctx);
 
-        if !self.state.keep_running() {
+        if should_exit {
             // TODO: we should probably call teardown for all windows before exiting => introduce AppDriver::on_exit
             ctx.exit();
         }

@@ -3,7 +3,10 @@
 
 //! Showcase a trasnsparent window.
 
+use std::sync::Arc;
+
 use masonry::layout::AsUnit;
+use tokio::runtime::Runtime as TokioRuntime;
 use winit::error::EventLoopError;
 use xilem::style::Style;
 use xilem::view::*;
@@ -14,13 +17,6 @@ struct AppState {
     alpha: f32,
 
     window_id: WindowId,
-    is_running: bool,
-}
-
-impl xilem::AppState for AppState {
-    fn keep_running(&self) -> bool {
-        self.is_running
-    }
 }
 
 // TODO - Merge with slider_demo example.
@@ -46,21 +42,20 @@ fn app_logic(state: &mut AppState) -> impl Iterator<Item = WindowView<AppState>>
     std::iter::once(
         xilem::window(state.window_id, "Transparency Demo", root_view)
             .with_base_color(base_color)
-            .with_options(|o| {
-                o.with_transparent(true)
-                    .on_close(|state: &mut AppState| state.is_running = false)
-            }),
+            .with_options(|o| o.with_transparent(true))
+            .with_exit_on_close(true),
     )
 }
 
 fn main() -> Result<(), EventLoopError> {
-    Xilem::new(
+    let runtime = Arc::new(TokioRuntime::new().unwrap());
+    Xilem::new_with(
         AppState {
             window_id: WindowId::next(),
-            is_running: true,
             alpha: 0.5,
         },
         app_logic,
+        runtime,
     )
     .run_in(EventLoop::with_user_event())
 }
