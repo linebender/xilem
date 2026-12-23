@@ -30,9 +30,9 @@ pub struct Window {
 
 /// A container for a window yet to be created.
 ///
-/// This is stored inside [`MasonryState`] and will be created during the `resumed` event.
+/// This is stored inside [`MasonryApp`] and will be created during the `resumed` event.
 ///
-/// [`MasonryState`]: crate::event_loop_runner::MasonryState
+/// [`MasonryApp`]: crate::event_loop_runner::MasonryApp
 #[derive(Debug)]
 pub struct NewWindow {
     /// The id is set by the App, and can be created using the [`WindowId::next()`] method.
@@ -58,12 +58,12 @@ pub struct NewWindow {
 // TODO - Move to masonry_core?
 /// A unique and persistent identifier for a window.
 ///
-/// [`MasonryState`] internally maps these to winit window ids ([`winit::window::WindowId`]).
+/// [`MasonryApp`] internally maps these to winit window ids ([`winit::window::WindowId`]).
 /// Applications should only use this struct and not be concerned with the winit window ids.
 /// When the application is suspended and resumed this id will stay the same, while the
 /// winit window id will change.
 ///
-/// [`MasonryState`]: crate::event_loop_runner::MasonryState
+/// [`MasonryApp`]: crate::event_loop_runner::MasonryApp
 #[derive(Clone, Copy, Debug, Hash, PartialEq, Eq)]
 pub struct WindowId(pub(crate) NonZeroU64);
 

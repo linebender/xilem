@@ -41,8 +41,8 @@ type DynRenderer = Box<dyn TextureRenderer<TextureTarget = TextureViewTarget>>;
 /// The state of the Masonry application.
 ///
 /// If you run Masonry from an external Winit event loop, create a
-/// `MasonryState` via [`MasonryState::new`] and forward events to it via the appropriate method (e.g.,
-/// calling [`handle_window_event`](MasonryState::handle_window_event) in [`window_event`](ApplicationHandler::window_event)).
+/// `MasonryApp` via [`MasonryApp::new`] and forward events to it via the appropriate trait method (e.g.,
+/// calling [`window_event`](ApplicationHandler::window_event) from your own implementation of `window_event`).
 pub struct MasonryApp {
     inner: MasonryAppInner,
     app_driver: Box<dyn AppDriver>,
@@ -354,7 +354,7 @@ impl ApplicationHandler<MasonryUserEvent> for MasonryApp {
 
         #[allow(unused_variables, reason = "Used in MacOS only")]
         let Some(device) = self.inner.device.as_ref() else {
-            tracing::error!("Called MasonryState::handle_window_event before initializing device");
+            tracing::error!("Called MasonryApp::window_event before initializing device");
             return;
         };
 
@@ -812,11 +812,11 @@ impl MasonryAppInner {
     // --- MARK: REDRAW
     fn redraw_window(&mut self, handle_id: HandleId) {
         let Some(device_handle) = self.device.as_ref() else {
-            tracing::error!("Called MasonryState::redraw before initializing device");
+            tracing::error!("Called MasonryApp::redraw before initializing device");
             return;
         };
         let Some(renderer) = self.renderer.as_mut() else {
-            tracing::error!("Called MasonryState::redraw before initializing renderer");
+            tracing::error!("Called MasonryApp::redraw before initializing renderer");
             return;
         };
 
@@ -1089,7 +1089,7 @@ impl MasonryApp {
     /// If the WGPU device hasn't been initialized yet.
     pub fn set_present_mode(&mut self, window_id: WindowId, present_mode: wgpu::PresentMode) {
         let Some(device) = self.inner.device.as_ref() else {
-            tracing::error!("Called MasonryState::set_present_mode before initializing device");
+            tracing::error!("Called MasonryApp::set_present_mode before initializing device");
             return;
         };
 
