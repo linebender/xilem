@@ -1118,12 +1118,12 @@ pub(crate) fn run_update_pointer_pass(root: &mut RenderRoot) {
         };
 
         if state.is_disabled {
-            CursorIcon::Default
+            Some(CursorIcon::Default)
         } else {
             widget.get_cursor(&ctx, pos)
         }
     } else {
-        CursorIcon::Default
+        Some(CursorIcon::Default)
     };
 
     if root.global_state.cursor_icon != new_icon {

@@ -808,7 +808,12 @@ impl MasonryState {
                     handle.focus_window();
                 }
                 RenderRootSignal::SetCursor(cursor) => {
-                    handle.set_cursor(cursor);
+                    if let Some(icon) = cursor {
+                        handle.set_cursor(icon);
+                        handle.set_cursor_visible(true);
+                    } else {
+                        handle.set_cursor_visible(false);
+                    }
                 }
                 RenderRootSignal::SetSize(size) => {
                     // TODO - Handle return value?

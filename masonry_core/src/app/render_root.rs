@@ -132,8 +132,8 @@ pub(crate) struct RenderRootState {
     /// Widget that currently has pointer capture.
     pub(crate) pointer_capture_target: Option<WidgetId>,
 
-    /// Current cursor icon.
-    pub(crate) cursor_icon: CursorIcon,
+    /// Current cursor icon. Is `None` if hidden.
+    pub(crate) cursor_icon: Option<CursorIcon>,
 
     /// Cache for Parley font data.
     // TODO: move font context out of RenderRootState so that we only have it once per app
@@ -281,8 +281,8 @@ pub enum RenderRootSignal {
     RequestAnimFrame,
     /// The window should take focus.
     TakeFocus,
-    /// The mouse icon should change.
-    SetCursor(CursorIcon),
+    /// The mouse icon should change or be hidden.
+    SetCursor(Option<CursorIcon>),
     /// The window should be resized.
     SetSize(PhysicalSize<u32>),
     /// The window title has changed.
@@ -402,7 +402,7 @@ impl RenderRoot {
                 hovered_path: Vec::new(),
                 active_path: Vec::new(),
                 pointer_capture_target: None,
-                cursor_icon: CursorIcon::Default,
+                cursor_icon: Some(CursorIcon::Default),
                 font_context: FontContext {
                     collection: Collection::new(CollectionOptions {
                         system_fonts: use_system_fonts,
@@ -705,8 +705,8 @@ impl RenderRoot {
         (visual_layers, tree_update)
     }
 
-    /// Returns the current icon that the mouse should display.
-    pub fn cursor_icon(&self) -> CursorIcon {
+    /// Returns the current icon that the mouse should display, or `None` if it should be hidden.
+    pub fn cursor_icon(&self) -> Option<CursorIcon> {
         self.global_state.cursor_icon
     }
 

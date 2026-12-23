@@ -810,11 +810,11 @@ impl<W: Widget> TestHarness<W> {
         self.render_root.pointer_capture_target()
     }
 
-    /// Returns the app's current cursor icon.
+    /// Returns the app's current cursor icon, or `None` if it's hidden.
     ///
     /// The cursor icon is the icon that would be displayed to indicate the mouse
     /// position in a visual environment.
-    pub fn cursor_icon(&self) -> CursorIcon {
+    pub fn cursor_icon(&self) -> Option<CursorIcon> {
         self.render_root.cursor_icon()
     }
 

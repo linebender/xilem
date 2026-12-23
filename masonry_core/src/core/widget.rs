@@ -534,14 +534,14 @@ pub trait Widget: AsDynWidget + Any {
         None
     }
 
-    /// Returns the cursor icon for this widget.
+    /// Returns the cursor icon for this widget, or `None` to hide the cursor.
     ///
     /// This will be called when the mouse moves or [`request_cursor_icon_change`](crate::core::MutateCtx::request_cursor_icon_change) is called.
     ///
     /// **pos** - the mouse position in the window's coordinate space,
     /// e.g. `(0,0)` is the top-left corner of the window.
-    fn get_cursor(&self, ctx: &QueryCtx<'_>, pos: Point) -> CursorIcon {
-        CursorIcon::Default
+    fn get_cursor(&self, ctx: &QueryCtx<'_>, pos: Point) -> Option<CursorIcon> {
+        Some(CursorIcon::Default)
     }
 
     // --- Auto-generated implementations ---

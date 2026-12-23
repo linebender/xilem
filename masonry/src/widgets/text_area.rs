@@ -1040,8 +1040,8 @@ impl<const EDITABLE: bool> Widget for TextArea<EDITABLE> {
         );
     }
 
-    fn get_cursor(&self, _ctx: &QueryCtx<'_>, _pos: Point) -> CursorIcon {
-        CursorIcon::Text
+    fn get_cursor(&self, _ctx: &QueryCtx<'_>, _pos: Point) -> Option<CursorIcon> {
+        Some(CursorIcon::Text)
     }
 
     fn accessibility_role(&self) -> Role {
