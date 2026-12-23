@@ -419,6 +419,7 @@ impl ApplicationHandler<MasonryUserEvent> for MasonryApp {
             | WinitWindowEvent::Moved(_) => {}
             _ => {
                 if let Some(surface) = self
+                    .inner
                     .resized_window
                     .take()
                     .and_then(|id| self.inner.surfaces.get_mut(&id))
