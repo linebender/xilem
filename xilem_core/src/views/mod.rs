@@ -4,6 +4,7 @@
 mod any_view;
 mod fork;
 mod impl_box;
+mod impl_never;
 mod impl_rc;
 mod lens;
 mod map_message;

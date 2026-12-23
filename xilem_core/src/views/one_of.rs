@@ -38,26 +38,24 @@ pub enum OneOf<A = (), B = (), C = (), D = (), E = (), F = (), G = (), H = (), I
     I(I),
 }
 
-/// An alias for the never type,
-type N = hidden::Never;
 /// A [`View`] which can be either of two inner view types.
 ///
 /// Alias for [`OneOf2`] under a more familiar name.
 pub type Either<A, B> = OneOf2<A, B>;
 /// A [`View`] which can be either of two inner view types.
-pub type OneOf2<A, B> = OneOf<A, B, N, N, N, N, N, N, N>;
+pub type OneOf2<A, B> = OneOf<A, B, !, !, !, !, !, !, !>;
 /// A [`View`] which can be any one of three inner view types.
-pub type OneOf3<A, B, C> = OneOf<A, B, C, N, N, N, N, N, N>;
+pub type OneOf3<A, B, C> = OneOf<A, B, C, !, !, !, !, !, !>;
 /// A [`View`] which can be any one of four inner view types.
-pub type OneOf4<A, B, C, D> = OneOf<A, B, C, D, N, N, N, N, N>;
+pub type OneOf4<A, B, C, D> = OneOf<A, B, C, D, !, !, !, !, !>;
 /// A [`View`] which can be any one of five inner view types.
-pub type OneOf5<A, B, C, D, E> = OneOf<A, B, C, D, E, N, N, N, N>;
+pub type OneOf5<A, B, C, D, E> = OneOf<A, B, C, D, E, !, !, !, !>;
 /// A [`View`] which can be any one of six inner view types.
-pub type OneOf6<A, B, C, D, E, F> = OneOf<A, B, C, D, E, F, N, N, N>;
+pub type OneOf6<A, B, C, D, E, F> = OneOf<A, B, C, D, E, F, !, !, !>;
 /// A [`View`] which can be any one of seven inner view types.
-pub type OneOf7<A, B, C, D, E, F, G> = OneOf<A, B, C, D, E, F, G, N, N>;
+pub type OneOf7<A, B, C, D, E, F, G> = OneOf<A, B, C, D, E, F, G, !, !>;
 /// A [`View`] which can be any one of eight inner view types.
-pub type OneOf8<A, B, C, D, E, F, G, H> = OneOf<A, B, C, D, E, F, G, H, N>;
+pub type OneOf8<A, B, C, D, E, F, G, H> = OneOf<A, B, C, D, E, F, G, H, !>;
 /// A [`View`] which can be any one of nine inner view types.
 pub type OneOf9<A, B, C, D, E, F, G, H, I> = OneOf<A, B, C, D, E, F, G, H, I>;
 
@@ -599,54 +597,6 @@ where
 // to export it. Since this (`one_of`) module is public, we create a new module, allowing it to be pub but not exposed.
 #[doc(hidden)]
 mod hidden {
-    use super::PhantomElementCtx;
-    use crate::{MessageCtx, Mut, View, ViewMarker};
-
-    #[expect(
-        unnameable_types,
-        reason = "Implementation detail, public because of trait visibility rules"
-    )]
-    #[derive(Debug)]
-    pub enum Never {}
-
-    impl ViewMarker for Never {}
-    impl<State, Action, Context: PhantomElementCtx> View<State, Action, Context> for Never
-    where
-        State: 'static,
-    {
-        type Element = Context::PhantomElement;
-
-        type ViewState = Self;
-
-        fn build(&self, _: &mut Context, _: &mut State) -> (Self::Element, Self::ViewState) {
-            match *self {}
-        }
-
-        fn rebuild(
-            &self,
-            _: &Self,
-            _: &mut Self::ViewState,
-            _: &mut Context,
-            _: Mut<'_, Self::Element>,
-            _: &mut State,
-        ) {
-            match *self {}
-        }
-
-        fn teardown(&self, _: &mut Self::ViewState, _: &mut Context, _: Mut<'_, Self::Element>) {
-            match *self {}
-        }
-
-        fn message(
-            &self,
-            _: &mut Self::ViewState,
-            _: &mut MessageCtx,
-            _: Mut<'_, Self::Element>,
-            _: &mut State,
-        ) -> crate::MessageResult<Action> {
-            match *self {}
-        }
-    }
     /// The state used to implement `View` for `OneOfN`
     #[expect(
         unnameable_types,
