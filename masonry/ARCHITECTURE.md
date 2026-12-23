@@ -99,7 +99,7 @@ A list of vocabulary types used in multiple properties.
 High-level tutorial for Masonry.
 In other projects, this would be an `mdbook` doc, but we choose to directly inline the doc, so that `cargo test` runs on it directly.
 
-### `masonry_winit/src/event_loop_runner.rs`
+### `masonry_winit/src/masonry_app.rs`
 
 The bulk of the integration between Masonry and winit.
 
@@ -137,7 +137,7 @@ The composition roots of Masonry are:
 
 - **RenderRoot**, which owns the widget tree.
 - The **AppDriver** trait, which owns the business logic.
-- The **run_with** function in `event_loop_runner.rs`.
+- The **run_with** function in `masonry_app.rs`.
 
 The high-level control flow of a Masonry app's render loop is usually:
 
