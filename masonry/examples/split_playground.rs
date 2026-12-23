@@ -8,6 +8,8 @@
 //! - Clicking the divider, then using arrow keys (Shift = bigger step).
 //! - Home/End to jump to the min/max allowed positions.
 
+// TODO - Move example to gallery
+
 // On Windows platform, don't show a console when opening the app.
 #![cfg_attr(not(test), windows_subsystem = "windows")]
 

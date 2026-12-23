@@ -1,6 +1,8 @@
 // Copyright 2024 the Xilem Authors
 // SPDX-License-Identifier: Apache-2.0
 
+// TODO - Move example to gallery
+
 //! A demonstration of the [`VirtualScroll`] widget, producing an infinite[^1] FizzBuzz.
 //!
 //! [^1]: Limited to `i64::MIN..i64::MAX-1`; that is, there are `2^64-1` possible items.

@@ -23,6 +23,7 @@ impl xilem::AppState for AppState {
     }
 }
 
+// TODO - Merge with slider_demo example.
 fn app_logic(state: &mut AppState) -> impl Iterator<Item = WindowView<AppState>> + use<> {
     let base_color = Color::new([0., 0., 0., state.alpha]);
 
