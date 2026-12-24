@@ -15,7 +15,7 @@ use crate::core::{
     paint_background, paint_box_shadow,
 };
 use crate::imaging::Painter;
-use crate::kurbo::{Axis, BezPath, Cap, Dashes, Join, Point, Size, Stroke};
+use crate::kurbo::{Axis, BezPath, Cap, Dashes, Join, Point, Rect, Size, Stroke};
 use crate::layout::{LayoutSize, LenReq, Length, SizeDef};
 use crate::properties::{
     BorderColor, BorderWidth, CheckmarkColor, CheckmarkStrokeWidth, CornerRadius,
@@ -233,7 +233,8 @@ impl Widget for Checkbox {
         let label_size = ctx.compute_size(&mut self.label, SizeDef::fit(space), space.into());
         ctx.run_layout(&mut self.label, label_size);
 
-        let label_origin = Point::new(check_side + check_padding, 0.);
+        let label_y = ((size.height - label_size.height) * 0.5).max(0.);
+        let label_origin = Point::new(check_side + check_padding, label_y);
         ctx.place_child(&mut self.label, label_origin);
 
         ctx.derive_baselines(&self.label);
@@ -287,12 +288,14 @@ impl Widget for Checkbox {
     ) {
         let check_side = theme::BASIC_WIDGET_HEIGHT.get();
         let check_size = Size::new(check_side, check_side);
+        let check_y = ((ctx.content_box().height() - check_side) * 0.5).max(0.);
+        let check_rect = Rect::from_origin_size(Point::new(0.0, check_y), check_size);
 
         let cache = ctx.property_cache();
         let border_width = props.get_copy::<BorderWidth>(cache);
         let border_radius = props.get_copy::<CornerRadius>(cache);
 
-        let border_rect = border_width.border_rect(check_size.to_rect(), &border_radius);
+        let border_rect = border_width.border_rect(check_rect, &border_radius);
 
         let border_color = props.get_copy::<BorderColor>(cache);
 
@@ -308,9 +311,9 @@ impl Widget for Checkbox {
             let brush = props.get_copy::<CheckmarkColor>(cache);
 
             let mut path = BezPath::new();
-            path.move_to((4.0, 9.0));
-            path.line_to((8.0, 13.0));
-            path.line_to((14.0, 5.0));
+            path.move_to((4.0, check_y + 9.0));
+            path.line_to((8.0, check_y + 13.0));
+            path.line_to((14.0, check_y + 5.0));
 
             let style = Stroke {
                 width: checkmark_width.width,
