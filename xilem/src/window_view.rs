@@ -20,6 +20,7 @@ pub struct WindowView<State: 'static> {
     pub(crate) base_color: Option<Color>,
     /// Tree-wide default properties, applied on `Arc` identity change.
     pub(crate) default_properties: Option<Arc<DefaultProperties>>,
+    pub(crate) exit_on_close: bool,
 }
 
 pub(crate) type WindowViewState = <Box<AnyWidgetView<(), ()>> as View<(), (), ViewCtx>>::ViewState;
@@ -42,10 +43,13 @@ pub fn window<V: WidgetView<State>, State: 'static>(
         masonry_root: MasonryRoot::new(root_view),
         base_color: None,
         default_properties: None,
+        exit_on_close: false,
     }
 }
 
 impl<State> WindowView<State> {
+    // TODO - Use normal builder functions instead of this builder-callback
+    // weirdness
     /// Modify window options in-place.
     pub fn with_options(
         mut self,
@@ -69,6 +73,14 @@ impl<State> WindowView<State> {
     /// only appears when the theme actually changes.
     pub fn with_default_properties(mut self, default_properties: Arc<DefaultProperties>) -> Self {
         self.default_properties = Some(default_properties);
+        self
+    }
+
+    /// Set whether closing this window also closes the app.
+    ///
+    /// False by default.
+    pub fn with_exit_on_close(mut self, exit_on_close: bool) -> Self {
+        self.exit_on_close = exit_on_close;
         self
     }
 }

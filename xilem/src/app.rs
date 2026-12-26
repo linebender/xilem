@@ -14,13 +14,11 @@ use masonry_winit::app::{
 use tokio::runtime::Runtime as TokioRuntime;
 use winit::error::EventLoopError;
 
-use crate::core::map_state;
 use crate::driver::StartCallback;
 use crate::window_options::WindowCallbacks;
 use crate::{MasonryDriver, WidgetView, WindowOptions, WindowView};
 
-// TODO - Rename to `AppLauncher` or something.
-
+// TODO - Rename to `XilemAppParams`.
 /// Runtime builder.
 #[must_use = "A Xilem app does nothing unless ran."]
 pub struct Xilem<State, Logic> {
@@ -35,29 +33,13 @@ pub struct Xilem<State, Logic> {
     on_start: Option<Box<StartCallback>>,
 }
 
-/// State type used by [`Xilem::new_simple`].
-pub struct ExitOnClose<S> {
-    state: S,
-    running: bool,
-}
-
-impl<S> AppState for ExitOnClose<S> {
-    fn keep_running(&self) -> bool {
-        self.running
-    }
-}
-
-impl<State>
-    Xilem<
-        ExitOnClose<State>,
-        Box<dyn FnMut(&mut ExitOnClose<State>) -> Once<WindowView<ExitOnClose<State>>>>,
-    >
-{
+impl<State> Xilem<State, Box<dyn FnMut(&mut State) -> Once<WindowView<State>>>> {
+    // TODO - Rename to new()
     /// Create an app builder for a single window app with fixed window attributes
     /// that exits once the window is closed.
     ///
     /// If you want to have multiple windows or change e.g. the window title depending
-    /// on the state you should instead use [`Xilem::new`] (which this function wraps).
+    /// on the state you should instead use [`Self::new_with`] (which this function wraps).
     pub fn new_simple<View>(
         state: State,
         logic: impl FnMut(&mut State) -> View + 'static,
@@ -66,7 +48,7 @@ impl<State>
     where
         View: WidgetView<State>,
     {
-        Self::new_simple_with_tokio(
+        Self::new_with_runtime(
             state,
             logic,
             window_options,
@@ -75,7 +57,7 @@ impl<State>
     }
 
     /// Same as [`Self::new_simple`] but allows passing an existing tokio runtime.
-    pub fn new_simple_with_tokio<View>(
+    pub fn new_with_runtime<View>(
         state: State,
         mut logic: impl FnMut(&mut State) -> View + 'static,
         window_options: WindowOptions<State>,
@@ -86,34 +68,26 @@ impl<State>
     {
         let window_id = WindowId::next();
         let callbacks = Arc::new(window_options.callbacks);
-        Xilem::new_inner(
-            ExitOnClose {
-                state,
-                running: true,
-            },
-            Box::new(move |ExitOnClose { state, .. }| {
+        Xilem::new_with(
+            state,
+            Box::new(move |state| {
                 let callbacks = callbacks.clone();
-                let on_close = move |wrapper: &mut ExitOnClose<_>| {
-                    wrapper.running = false;
+                // TODO - This is ridiculously verbose.
+                let on_close = move |state: &mut State| {
                     if let Some(on_close) = &callbacks.on_close {
-                        on_close(&mut wrapper.state);
+                        on_close(state);
                     }
                 };
                 std::iter::once(
-                    crate::window(
-                        window_id,
-                        String::new(),
-                        map_state(logic(state), |wrapper: &mut ExitOnClose<_>| {
-                            &mut wrapper.state
-                        }),
-                    )
-                    .with_options(|_| WindowOptions {
-                        reactive: window_options.reactive.clone(),
-                        initial: window_options.initial.clone(),
-                        callbacks: WindowCallbacks {
-                            on_close: Some(Box::new(on_close)),
-                        },
-                    }),
+                    crate::window(window_id, String::new(), logic(state))
+                        .with_options(|_| WindowOptions {
+                            reactive: window_options.reactive.clone(),
+                            initial: window_options.initial.clone(),
+                            callbacks: WindowCallbacks {
+                                on_close: Some(Box::new(on_close)),
+                            },
+                        })
+                        .with_exit_on_close(true),
                 )
             }),
             tokio_rt,
@@ -121,31 +95,19 @@ impl<State>
     }
 }
 
-/// The trait [`Xilem::new`] expects to be implemented for the state.
-///
-/// [`Xilem::new_simple`] does not use this trait implementation.
-pub trait AppState {
-    /// Returns whether the application should keep running or exit.
-    ///
-    /// Checked after every state mutation (actions, close requests, etc.).
-    fn keep_running(&self) -> bool;
-}
-
 impl<State, Logic, WindowIter> Xilem<State, Logic>
 where
-    State: AppState + 'static,
+    State: 'static,
     Logic: FnMut(&mut State) -> WindowIter + 'static,
     WindowIter: Iterator<Item = WindowView<State>>,
 {
     /// Initialize the builder state for your app with an app logic function that returns a window iterator.
-    pub fn new(state: State, logic: Logic) -> Self
-    where
-        State: AppState,
-    {
-        Self::new_inner(state, logic, Arc::new(TokioRuntime::new().unwrap()))
+    pub fn new_with_windows(state: State, logic: Logic) -> Self {
+        Self::new_with(state, logic, Arc::new(TokioRuntime::new().unwrap()))
     }
 
-    fn new_inner(state: State, logic: Logic, runtime: Arc<TokioRuntime>) -> Self {
+    /// Initialize the builder state for your app with a custom runtime and an app logic function that returns a window iterator.
+    pub fn new_with(state: State, logic: Logic, runtime: Arc<TokioRuntime>) -> Self {
         Self {
             state,
             logic,
