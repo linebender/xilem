@@ -179,7 +179,7 @@ pub fn run_with<
     // to try to set their own subscriber once the event loop has started.
     let _ = masonry_core::app::try_init_tracing();
 
-    let mut main_state = MasonryApp::new::<Renderer, _>(
+    let mut app = MasonryApp::new::<Renderer, _>(
         params,
         event_loop.create_proxy(),
         event_loop.owned_display_handle(),
@@ -188,7 +188,7 @@ pub fn run_with<
         app_driver,
     );
 
-    event_loop.run_app(&mut main_state)
+    event_loop.run_app(&mut app)
 }
 
 impl MasonryApp {
