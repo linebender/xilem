@@ -156,6 +156,12 @@ async fn image_from_url(url: &str) -> anyhow::Result<ImageData> {
 }
 
 fn run(event_loop: EventLoopBuilder) -> Result<(), EventLoopError> {
+    // We use rustls_pure for easier cross-compilation.
+    // Most projects would likely use the default rustls backend.
+    rustls_pure::provider()
+        .install_default()
+        .expect("Failed to install RustCrypto provider");
+
     let data = VirtualCats {
         statuses: Status::parse_file(),
     };

@@ -32,6 +32,7 @@ use image::{DynamicImage, ImageFormat, ImageReader, Rgba, RgbaImage};
 use imaging_vello_cpu::VelloCpuRenderer;
 use masonry_core::imaging::Painter;
 use masonry_core::imaging::record::{Scene, replay_transformed};
+#[cfg(feature = "update_snapshots")]
 use oxipng::{Options, optimize_from_memory};
 use tracing::debug;
 
@@ -965,6 +966,7 @@ impl<W: Widget> TestHarness<W> {
         }
         let max_size = Some(usize::try_from(self.max_screenshot_size).unwrap());
 
+        #[cfg(feature = "update_snapshots")]
         #[track_caller]
         fn save_image(image: &DynamicImage, path: &PathBuf, max_size: Option<usize>) {
             let mut buffer = Cursor::new(Vec::new());
@@ -989,6 +991,29 @@ impl<W: Widget> TestHarness<W> {
             }
         }
 
+        #[cfg(not(feature = "update_snapshots"))]
+        fn save_image(_: &DynamicImage, _: &PathBuf, _: Option<usize>) {
+            if cfg!(target_arch = "wasm32") {
+                eprintln!("Saving snapshots is not supported on wasm targets.");
+            } else {
+                eprintln!(
+                    "Saving snapshots is disabled. See `update_snapshots` feature in masonry_testing."
+                );
+            }
+        }
+
+        fn assert_can_save_images() {
+            if cfg!(feature = "update_snapshots") {
+                return;
+            } else if cfg!(target_arch = "wasm32") {
+                panic!("Saving snapshots is not supported on wasm targets.");
+            } else {
+                panic!(
+                    "Saving snapshots is disabled. See `update_snapshots` feature in masonry_testing."
+                );
+            }
+        }
+
         let new_image: DynamicImage = self.render().into();
 
         let screenshots_folder = PathBuf::from(manifest_dir).join("screenshots");
@@ -1004,6 +1029,7 @@ impl<W: Widget> TestHarness<W> {
             if bless_test && !expect_failure {
                 let _ = std::fs::remove_file(&new_path);
                 let _ = std::fs::remove_file(&diff_path);
+                assert_can_save_images();
                 save_image(&new_image, &reference_path, max_size);
                 return;
             }
@@ -1034,6 +1060,7 @@ impl<W: Widget> TestHarness<W> {
             if bless_test {
                 let _ = std::fs::remove_file(&new_path);
                 let _ = std::fs::remove_file(&diff_path);
+                assert_can_save_images();
                 save_image(&new_image, &reference_path, max_size);
             } else {
                 save_image(&new_image, &new_path, max_size);

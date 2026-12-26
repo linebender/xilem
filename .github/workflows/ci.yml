@@ -417,6 +417,7 @@ jobs:
   # This is because Github's macOS runners are currently extremely flaky.
   # We might want to remove this if availability improves.
   # `cargo check` does not link, so no macOS SDK or linker is required.
+  # We skip default-features to avoid compiling C dependencies.
   check-msrv-macos:
     name: cargo check (msrv) (macOS target)
     runs-on: ubuntu-latest
@@ -441,7 +442,7 @@ jobs:
           save-if: ${{ github.event_name != 'merge_group' }}
 
       - name: Run cargo check
-        run: cargo hack check --workspace --ignore-private --locked --profile ci --target aarch64-apple-darwin --optional-deps --each-feature
+        run: cargo hack check --workspace --ignore-private --exclude placehero --locked --profile ci --all-targets --target aarch64-apple-darwin --no-default-features
 
   check-msrv-wasm:
     name: cargo check (msrv) (wasm32)

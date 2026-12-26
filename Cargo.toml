@@ -42,7 +42,7 @@ masonry_core = { version = "0.5.0", path = "masonry_core", default-features = fa
 masonry_testing = { version = "0.5.0", path = "masonry_testing", default-features = false }
 masonry_winit = { version = "0.5.0", path = "masonry_winit", default-features = false }
 xilem_core = { version = "0.5.0", path = "xilem_core" }
-xilem_masonry = { version = "0.5.0", path = "xilem_masonry" }
+xilem_masonry = { version = "0.5.0", path = "xilem_masonry", default-features = false }
 xilem = { version = "0.5.0", path = "xilem", default-features = false }
 tree_arena = { version = "0.3.0", path = "tree_arena" }
 include_doc_path = { version = "0.1.0", path = "include_doc_path", package = "linebender_include_doc_path" }
@@ -81,11 +81,7 @@ accesskit_winit = { version = "0.34.2", default-features = false, features = [
 ] }
 accesskit_consumer = "0.39.2"
 time = "0.3.47"
-reqwest = { version = "0.12.28", default-features = false, features = [
-    # We use rustls as Android doesn't ship with openssl
-    # and this is likely to be easiest to get working.
-    "rustls-tls",
-] }
+reqwest = { version = "0.13.5", default-features = false, features = ["rustls-no-provider"] }
 divan = "0.1.21"
 
 [workspace.lints]
