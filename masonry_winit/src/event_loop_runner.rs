@@ -9,6 +9,7 @@ use std::sync::{Arc, mpsc};
 use accesskit_winit::Adapter;
 use copypasta::nop_clipboard::NopClipboardContext;
 use copypasta::{ClipboardContext, ClipboardProvider};
+use imaging::peniko::Blob;
 use imaging_wgpu::{TextureRenderer, TextureViewTarget};
 use masonry_core::app::{RenderRoot, RenderRootSignal, VisualLayerKind, VisualLayerPlan};
 use masonry_core::core::keyboard::{Key, KeyState};
@@ -33,7 +34,7 @@ use crate::app::{
 };
 use crate::vello_util::{DeviceHandle, RenderContext, RenderSurface};
 use crate::window::{NewWindow, Window, WindowId};
-use wgpu::CommandBuffer;
+use wgpu::{CommandBuffer, Features};
 
 type DynRenderer = Box<dyn TextureRenderer<TextureTarget = TextureViewTarget>>;
 
@@ -49,6 +50,8 @@ struct MainState {
 /// `MasonryState` via [`MasonryState::new`] and forward events to it via the appropriate method (e.g.,
 /// calling [`handle_window_event`](MasonryState::handle_window_event) in [`window_event`](ApplicationHandler::window_event)).
 pub struct MasonryState {
+    init_params: MasonryAppParams,
+
     /// The event loop is suspended when the app is e.g. in the background on Android.
     /// We aren't allowed to have any `Surface`s, and we also don't expect to receive any events.
     /// See [`ApplicationHandler::suspended()`] for details.
@@ -84,6 +87,19 @@ pub struct MasonryState {
     /// Windows that are scheduled to be created in the next resumed event.
     new_windows: Vec<NewWindow>,
     need_first_frame: Vec<HandleId>,
+}
+
+/// Parameters for creating a Masonry app.
+#[derive(Debug)]
+pub struct MasonryAppParams {
+    /// Fonts which will be registered for every window.
+    pub fonts: Vec<Blob<u8>>,
+
+    /// WGPU features to request when creating the device.
+    pub requested_features: Features,
+
+    /// WGPU limits strategy used when creating the device.
+    pub requested_limits: WgpuLimits,
 }
 
 /// The type of the event loop used by Masonry.
@@ -134,6 +150,7 @@ pub fn run(
     let event_loop = EventLoop::with_user_event().build()?;
 
     run_with::<imaging_vello::VelloRenderer, _>(
+        MasonryAppParams::default(),
         event_loop,
         new_windows,
         app_driver,
@@ -146,6 +163,7 @@ pub fn run_with<
     Renderer: TextureRenderer<TextureTarget = TextureViewTarget> + 'static,
     Driver: AppDriver + 'static,
 >(
+    params: MasonryAppParams,
     // This is passed in mostly to allow configuring the Android app
     event_loop: EventLoop,
     new_windows: Vec<NewWindow>,
@@ -160,6 +178,7 @@ pub fn run_with<
 
     let mut main_state = MainState {
         masonry_state: MasonryState::new::<Renderer>(
+            params,
             event_loop.create_proxy(),
             event_loop.owned_display_handle(),
             new_windows,
@@ -238,6 +257,7 @@ impl MasonryState {
     /// - `new_windows`: the initial list of windows.
     /// - `default_properties`: the default properties for all the widgets of the app.
     pub fn new<Renderer: TextureRenderer<TextureTarget = TextureViewTarget> + 'static>(
+        params: MasonryAppParams,
         event_loop_proxy: EventLoopProxy,
         display: OwnedDisplayHandle,
         new_windows: Vec<NewWindow>,
@@ -266,6 +286,7 @@ impl MasonryState {
         let renderer_factory = Box::new(renderer_factory);
 
         Self {
+            init_params: params,
             is_suspended: true,
             render_cx,
             device: None,
@@ -293,71 +314,14 @@ impl MasonryState {
         }
     }
 
-    /// Configure how Masonry requests the WGPU device (features and limits).
-    ///
-    /// This must be called before the first surface/device is created (i.e. before the first
-    /// redraw). A good place is [`AppDriver::on_start`].
-    ///
-    /// `features` is best-effort: Masonry intersects it with `adapter.features()`, so unsupported
-    /// feature bits are ignored.
-    ///
-    /// This method will return `false` if it was called too late and a device had already been
-    /// created.
-    pub fn set_wgpu_device_options(
-        &mut self,
-        features: wgpu::Features,
-        limits: WgpuLimits,
-    ) -> bool {
-        if self.device.is_some() {
-            return false;
-        }
-        self.render_cx.set_wgpu_device_options(features, limits);
-        true
-    }
-
-    /// Add extra WGPU features to request when creating the device.
-    ///
-    /// This must be called before the first surface/device is created (i.e. before the first
-    /// redraw). A good place is [`AppDriver::on_start`].
-    ///
-    /// This method will return `false` if it was called too late and a device had already been
-    /// created.
-    pub fn add_wgpu_features(&mut self, features: wgpu::Features) -> bool {
-        if self.device.is_some() {
-            return false;
-        }
-        self.render_cx.add_wgpu_features(features);
-        true
-    }
-
-    /// Configure the WGPU limits strategy used when requesting the device.
-    ///
-    /// This must be called before the first surface/device is created (i.e. before the first
-    /// redraw). A good place is [`AppDriver::on_start`].
-    ///
-    /// This method will return `false` if it was called too late and a device had already been
-    /// created.
-    pub fn set_wgpu_limits(&mut self, limits: WgpuLimits) -> bool {
-        if self.device.is_some() {
-            return false;
-        }
-        self.render_cx.set_wgpu_limits(limits);
-        true
-    }
-
     // --- MARK: NEW EVENTS
     /// Delegate method for [`ApplicationHandler::new_events()`].
     pub fn handle_new_events(
         &mut self,
         event_loop: &ActiveEventLoop,
-        start_cause: StartCause,
+        _: StartCause,
         app_driver: &mut dyn AppDriver,
     ) {
-        if start_cause == StartCause::Init {
-            app_driver.on_start(self);
-            return;
-        }
-
         self.drain_due_timers(event_loop, app_driver);
     }
 
@@ -386,6 +350,9 @@ impl MasonryState {
         {
             let handle = window.handle.clone();
             self.init_device(handle, app_driver);
+
+            let window_ids = self.windows.values().map(|w| w.id).collect();
+            app_driver.on_first_windows_created(window_ids, &mut DriverCtx::new(self, event_loop));
         }
 
         self.process_signals(event_loop, app_driver);
@@ -520,7 +487,8 @@ impl MasonryState {
                 self.redraw_window(handle_id);
             }
             WinitWindowEvent::CloseRequested => {
-                app_driver.on_close_requested(window.id, &mut DriverCtx::new(self, event_loop));
+                app_driver
+                    .on_close_window_requested(window.id, &mut DriverCtx::new(self, event_loop));
             }
             WinitWindowEvent::Resized(size) => {
                 #[cfg(target_os = "macos")]
@@ -643,7 +611,11 @@ impl MasonryState {
 
         let device_handle = pollster::block_on(
             // Create device using the window's backing surface
-            self.render_cx.create_device(window_handle),
+            self.render_cx.create_device(
+                window_handle,
+                &self.init_params.requested_features,
+                &self.init_params.requested_limits,
+            ),
         )
         .unwrap();
 
@@ -707,7 +679,7 @@ impl MasonryState {
         #[cfg(not(target_os = "ios"))]
         let size = handle.inner_size();
 
-        let window = Window::new(
+        let mut window = Window::new(
             new_window.id,
             handle,
             adapter,
@@ -718,6 +690,13 @@ impl MasonryState {
             size,
             scale_factor,
         );
+
+        // Register all provided fonts
+        for font in &self.init_params.fonts {
+            // We currently don't do anything with the resulting family information,
+            // because we don't have an easy way to return this to the application.
+            drop(window.render_root.register_fonts(font.clone()));
+        }
 
         tracing::debug!(window_id = window.id.trace(), handle=?handle_id, "creating window");
         self.window_id_to_handle_id.insert(window.id, handle_id);
@@ -1160,15 +1139,6 @@ impl MasonryState {
         self.is_suspended
     }
 
-    // TODO: Remove this method.
-    // It's currently used to call register_fonts.
-    #[doc(hidden)]
-    pub fn roots(&mut self) -> impl Iterator<Item = &mut RenderRoot> {
-        self.windows
-            .values_mut()
-            .map(|window| &mut window.render_root)
-    }
-
     /// Sets how frames are presented to the user.
     ///
     /// This affects what users commonly know as "VSync".
@@ -1205,5 +1175,39 @@ impl Debug for MasonryState {
             .field("new_windows", &self.new_windows)
             .field("need_first_frame", &self.need_first_frame)
             .finish_non_exhaustive()
+    }
+}
+
+impl MasonryAppParams {
+    /// The WGPU features to request when creating the device.
+    ///
+    /// `features` is best-effort: Masonry intersects it with `adapter.features()`, so unsupported
+    /// feature bits are ignored.
+    ///
+    pub fn with_wgpu_features(mut self, features: Features) -> Self {
+        self.requested_features = features;
+        self
+    }
+
+    /// The WGPU limits strategy used when creating the device.
+    pub fn with_wgpu_limits(mut self, limits: WgpuLimits) -> Self {
+        self.requested_limits = limits;
+        self
+    }
+
+    /// The fonts which will be registered for every window.
+    pub fn with_fonts(mut self, fonts: Vec<Blob<u8>>) -> Self {
+        self.fonts = fonts;
+        self
+    }
+}
+
+impl Default for MasonryAppParams {
+    fn default() -> Self {
+        Self {
+            fonts: Vec::default(),
+            requested_features: Features::empty(),
+            requested_limits: WgpuLimits::Default,
+        }
     }
 }

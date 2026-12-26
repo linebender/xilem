@@ -91,7 +91,8 @@ pub use winit;
 pub mod app {
     pub use super::app_driver::{AppDriver, DriverCtx, WgpuContext, WgpuLimits};
     pub use super::event_loop_runner::{
-        EventLoop, EventLoopBuilder, EventLoopProxy, MasonryState, MasonryUserEvent, run_with,
+        EventLoop, EventLoopBuilder, EventLoopProxy, MasonryAppParams, MasonryState,
+        MasonryUserEvent, run_with,
     };
     pub use super::window::{NewWindow, Window, WindowId};
 
