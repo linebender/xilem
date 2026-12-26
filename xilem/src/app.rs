@@ -102,6 +102,11 @@ where
     WindowIter: Iterator<Item = WindowView<State>>,
 {
     /// Initialize the builder state for your app with an app logic function that returns a window iterator.
+    pub fn new_with_windows(state: State, logic: Logic) -> Self {
+        Self::new_with(state, logic, Arc::new(TokioRuntime::new().unwrap()))
+    }
+
+    /// Initialize the builder state for your app with a custom runtime and an app logic function that returns a window iterator.
     pub fn new_with(state: State, logic: Logic, runtime: Arc<TokioRuntime>) -> Self {
         Self {
             state,
