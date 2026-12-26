@@ -105,37 +105,6 @@ pub(crate) struct MasonryAppInner {
 
 // --- MARK: RUN
 
-// TODO - Move function body to MasonryApp
-/// Runs the app with the provided event loop to completion.
-pub fn run_with<
-    Renderer: TextureRenderer<TextureTarget = TextureViewTarget> + 'static,
-    Driver: AppDriver + 'static,
->(
-    params: MasonryAppParams,
-    // This is passed in mostly to allow configuring the Android app
-    event_loop: EventLoop,
-    new_windows: Vec<NewWindow>,
-    app_driver: Driver,
-    default_properties: DefaultProperties,
-) -> Result<(), EventLoopError> {
-    // If no tracing subscriber has been set before, we set our own. If one has
-    // already been set, we get an error which we swallow.
-    // By now, we're about to take control of the event loop. The user is unlikely
-    // to try to set their own subscriber once the event loop has started.
-    let _ = masonry_core::app::try_init_tracing();
-
-    let mut app = MasonryApp::new::<Renderer, _>(
-        params,
-        event_loop.create_proxy(),
-        event_loop.owned_display_handle(),
-        new_windows,
-        default_properties,
-        app_driver,
-    );
-
-    event_loop.run_app(&mut app)
-}
-
 impl MasonryApp {
     /// Runs the app to completion.
     ///
