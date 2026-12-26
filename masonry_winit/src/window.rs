@@ -32,7 +32,7 @@ pub struct Window {
 ///
 /// This is stored inside [`MasonryApp`] and will be created during the `resumed` event.
 ///
-/// [`MasonryApp`]: crate::event_loop_runner::MasonryApp
+/// [`MasonryApp`]: crate::app::MasonryApp
 #[derive(Debug)]
 pub struct NewWindow {
     /// The id is set by the App, and can be created using the [`WindowId::next()`] method.
@@ -63,7 +63,7 @@ pub struct NewWindow {
 /// When the application is suspended and resumed this id will stay the same, while the
 /// winit window id will change.
 ///
-/// [`MasonryApp`]: crate::event_loop_runner::MasonryApp
+/// [`MasonryApp`]: crate::app::MasonryApp
 #[derive(Clone, Copy, Debug, Hash, PartialEq, Eq)]
 pub struct WindowId(pub(crate) NonZeroU64);
 

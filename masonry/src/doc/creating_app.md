@@ -63,7 +63,7 @@ fn main() {
 First we create our initial widget hierarchy.
 We're trying to build a simple to-do list app, so our root widget is a scrollable area ([`Portal`]) with a vertical list ([`Flex`]), whose first row is a horizontal list (`Flex` again) containing a text field ([`TextInput`]) and an "Add task" button ([`Button`]).
 
-At the end of the main function, we pass the root widget to the `event_loop_runner::run` function.
+At the end of the main function, we pass the root widget to the `masonry_winit::app::run` function.
 That function starts the main event loop, which runs until the user closes the window.
 During the course of the event loop, the widget tree will be displayed, and updated as the user interacts with the app.
 
@@ -139,7 +139,7 @@ It's set up to automatically propagate update flags and update internal state wh
 
 We use [`Flex::add_fixed()`][add_fixed] to add a new `Label` with the text of our new task to our list.
 
-In our main function, we create a `Driver` and pass it to `event_loop_runner::run`:
+In our main function, we create a `Driver` and pass it to `masonry_winit::app::run`:
 
 ```rust,ignore
     // ...
