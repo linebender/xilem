@@ -13,8 +13,6 @@
 pub mod others {
     pub mod calc_masonry;
     pub mod custom_widget;
-    pub mod grid_masonry;
-    pub mod simple_image;
     pub mod to_do_list;
 }
 
@@ -51,26 +49,6 @@ mod tests {
         let mut harness = TestHarness::create_with(
             default_property_set(),
             others::custom_widget::CustomWidget("Foobar".to_string()).prepare(),
-            PARAMS_ZERO_SIZE,
-        );
-        let _ = harness.render();
-    }
-
-    #[test]
-    fn zero_size_grid_masonry() {
-        let mut harness = TestHarness::create_with(
-            default_property_set(),
-            others::grid_masonry::make_grid(1.0),
-            PARAMS_ZERO_SIZE,
-        );
-        let _ = harness.render();
-    }
-
-    #[test]
-    fn zero_size_simple_image() {
-        let mut harness = TestHarness::create_with(
-            default_property_set(),
-            others::simple_image::make_image(),
             PARAMS_ZERO_SIZE,
         );
         let _ = harness.render();

@@ -781,7 +781,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "86919cef3e37b9356ccf54d4421208c17ecfda01beae61393e7ffd72916c0ef1"
 dependencies = [
  "log",
- "wasm-bindgen",
  "web-sys",
 ]
 
@@ -860,16 +859,6 @@ dependencies = [
 
 [[package]]
 name = "counter"
-version = "0.0.0"
-dependencies = [
- "console_error_panic_hook",
- "wasm-bindgen",
- "web-sys",
- "xilem_web",
-]
-
-[[package]]
-name = "counter_custom_element"
 version = "0.0.0"
 dependencies = [
  "console_error_panic_hook",
@@ -1042,16 +1031,6 @@ name = "dpi"
 version = "0.1.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d8b14ccef22fc6f5a8f4d7d768562a182c04ce9a3b3157b91390b52ddfdf1a76"
-
-[[package]]
-name = "elm"
-version = "0.0.0"
-dependencies = [
- "console_error_panic_hook",
- "console_log",
- "log",
- "xilem_web",
-]
 
 [[package]]
 name = "encode_unicode"
@@ -1554,18 +1533,6 @@ dependencies = [
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",
-]
-
-[[package]]
-name = "gloo-timers"
-version = "0.3.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bbb143cf96099802033e0d4f4963b19fd2e0b728bcf076cd9cf7f6634f092994"
-dependencies = [
- "futures-channel",
- "futures-core",
- "js-sys",
- "wasm-bindgen",
 ]
 
 [[package]]
@@ -2424,16 +2391,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d1525a2a28c7f4fa0fc98bb91ae755d1e2d1505079e05539e35bc876b5d65ae9"
 dependencies = [
  "regex-automata",
-]
-
-[[package]]
-name = "mathml_svg"
-version = "0.0.0"
-dependencies = [
- "console_error_panic_hook",
- "wasm-bindgen",
- "web-sys",
- "xilem_web",
 ]
 
 [[package]]
@@ -4301,18 +4258,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "spawn_tasks"
-version = "0.0.0"
-dependencies = [
- "console_error_panic_hook",
- "console_log",
- "futures-util",
- "gloo-timers",
- "log",
- "xilem_web",
-]
-
-[[package]]
 name = "spirv"
 version = "0.4.0+sdk-1.4.341.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4353,16 +4298,6 @@ name = "svg_fmt"
 version = "0.4.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0193cc4331cfd2f3d2011ef287590868599a2f33c3e69bc22c1a3d3acf9e02fb"
-
-[[package]]
-name = "svgdraw"
-version = "0.0.0"
-dependencies = [
- "console_error_panic_hook",
- "wasm-bindgen",
- "web-sys",
- "xilem_web",
-]
 
 [[package]]
 name = "svgtoy"
