@@ -4,58 +4,50 @@
 //! Tests that [`AnyView`] has the correct routing behaviour
 
 use xilem_core::testing::*;
-use xilem_core::{AnyView, DynMessage, MessageResult, View};
+use xilem_core::{AnyView, MessageResult};
 
-type AnyNoopView = dyn AnyView<(), Action, TestCtx, TestElement>;
+type AnyNoopView = dyn AnyView<(), TestAction, TestCtx, TestElement>;
 
 #[test]
 fn messages_to_inner_view() {
     let view: Box<AnyNoopView> = Box::new(OperationView::<0>(0));
-    let mut ctx = TestCtx::default();
-    let (mut element, mut state) = view.build(&mut ctx, &mut ());
-    ctx.assert_empty();
-    assert_eq!(element.operations, &[Operation::Build(0)]);
-    ctx.with_message_context(element.view_path.clone(), DynMessage::new(()), |ctx| {
-        let result = view.message(&mut state, ctx, &mut element, &mut ());
-        assert_action(result, 0);
-    });
+
+    let mut harness = CoreTestHarness::build(view);
+    assert_eq!(harness.element.operations, &[Operation::Build(0)]);
+
+    let res = harness.message(harness.element.view_path.clone(), ());
+    assert_action(res, 0);
 }
 
 #[test]
 fn message_after_rebuild() {
     let view: Box<AnyNoopView> = Box::new(OperationView::<0>(0));
-    let mut ctx = TestCtx::default();
-    let (mut element, mut state) = view.build(&mut ctx, &mut ());
-    ctx.assert_empty();
-    let path = element.view_path.clone();
+
+    let mut harness = CoreTestHarness::build(view);
+    let path = harness.element.view_path.clone();
 
     let view2: Box<AnyNoopView> = Box::new(OperationView::<0>(1));
-    view2.rebuild(&view, &mut state, &mut ctx, &mut element, &mut ());
-    ctx.assert_empty();
+    harness.rebuild(view2);
     assert_eq!(
-        element.operations,
+        harness.element.operations,
         &[Operation::Build(0), Operation::Rebuild { from: 0, to: 1 }]
     );
 
-    ctx.with_message_context(path, DynMessage::new(()), |ctx| {
-        let result = view2.message(&mut state, ctx, &mut element, &mut ());
-        assert_action(result, 1);
-    });
+    let result = harness.message(path, ());
+    assert_action(result, 1);
 }
 
 #[test]
 fn no_message_after_stale() {
     let view: Box<AnyNoopView> = Box::new(OperationView::<0>(0));
-    let mut ctx = TestCtx::default();
-    let (mut element, mut state) = view.build(&mut ctx, &mut ());
-    ctx.assert_empty();
-    let path = element.view_path.clone();
+
+    let mut harness = CoreTestHarness::build(view);
+    let path = harness.element.view_path.clone();
 
     let view2: Box<AnyNoopView> = Box::new(OperationView::<1>(1));
-    view2.rebuild(&view, &mut state, &mut ctx, &mut element, &mut ());
-    ctx.assert_empty();
+    harness.rebuild(view2);
     assert_eq!(
-        element.operations,
+        harness.element.operations,
         &[
             Operation::Build(0),
             Operation::Teardown(0),
@@ -63,25 +55,20 @@ fn no_message_after_stale() {
         ]
     );
 
-    ctx.with_message_context(path, DynMessage::new(()), |ctx| {
-        let result = view2.message(&mut state, ctx, &mut element, &mut ());
-        assert!(matches!(result, MessageResult::Stale));
-    });
+    let result = harness.message(path, ());
+    assert!(matches!(result, MessageResult::Stale));
 }
 
 #[test]
 fn no_message_after_stale_then_same_type() {
     let view: Box<AnyNoopView> = Box::new(OperationView::<0>(0));
-    let mut ctx = TestCtx::default();
-    let (mut element, mut state) = view.build(&mut ctx, &mut ());
-    ctx.assert_empty();
-    let path = element.view_path.clone();
+    let mut harness = CoreTestHarness::build(view);
+    let path = harness.element.view_path.clone();
 
     let view2: Box<AnyNoopView> = Box::new(OperationView::<1>(1));
-    view2.rebuild(&view, &mut state, &mut ctx, &mut element, &mut ());
-    ctx.assert_empty();
+    harness.rebuild(view2);
     assert_eq!(
-        element.operations,
+        harness.element.operations,
         &[
             Operation::Build(0),
             Operation::Teardown(0),
@@ -90,10 +77,9 @@ fn no_message_after_stale_then_same_type() {
     );
 
     let view3: Box<AnyNoopView> = Box::new(OperationView::<0>(2));
-    view3.rebuild(&view2, &mut state, &mut ctx, &mut element, &mut ());
-    ctx.assert_empty();
+    harness.rebuild(view3);
     assert_eq!(
-        element.operations,
+        harness.element.operations,
         &[
             Operation::Build(0),
             Operation::Teardown(0),
@@ -103,8 +89,6 @@ fn no_message_after_stale_then_same_type() {
         ]
     );
 
-    ctx.with_message_context(path, DynMessage::new(()), |ctx| {
-        let result = view3.message(&mut state, ctx, &mut element, &mut ());
-        assert!(matches!(result, MessageResult::Stale));
-    });
+    let result = harness.message(path, ());
+    assert!(matches!(result, MessageResult::Stale));
 }

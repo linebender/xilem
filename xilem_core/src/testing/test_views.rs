@@ -3,7 +3,7 @@
 
 use alloc::vec::Vec;
 
-use crate::testing::{Action, Operation, SeqChildren, SeqTracker, TestCtx, TestElement};
+use crate::testing::{Operation, SeqChildren, SeqTracker, TestAction, TestCtx, TestElement};
 use crate::{
     AppendVec, MessageCtx, MessageResult, Mut, View, ViewMarker, ViewPathTracker, ViewSequence,
 };
@@ -22,15 +22,15 @@ pub struct SequenceView<Seq> {
 
 pub fn sequence<Seq>(id: u32, seq: Seq) -> SequenceView<Seq>
 where
-    Seq: ViewSequence<(), Action, TestCtx, TestElement>,
+    Seq: ViewSequence<(), TestAction, TestCtx, TestElement>,
 {
     SequenceView { id, seq }
 }
 
 impl<Seq> ViewMarker for SequenceView<Seq> {}
-impl<Seq> View<(), Action, TestCtx> for SequenceView<Seq>
+impl<Seq> View<(), TestAction, TestCtx> for SequenceView<Seq>
 where
-    Seq: ViewSequence<(), Action, TestCtx, TestElement>,
+    Seq: ViewSequence<(), TestAction, TestCtx, TestElement>,
 {
     type Element = TestElement;
 
@@ -96,7 +96,7 @@ where
         message: &mut MessageCtx,
         element: Mut<'_, Self::Element>,
         app_state: &mut (),
-    ) -> MessageResult<Action> {
+    ) -> MessageResult<TestAction> {
         let mut elements = SeqTracker {
             inner: element.children.as_mut().unwrap(),
             ix: 0,
@@ -108,7 +108,7 @@ where
 }
 
 impl<const N: u32> ViewMarker for OperationView<N> {}
-impl<const N: u32> View<(), Action, TestCtx> for OperationView<N> {
+impl<const N: u32> View<(), TestAction, TestCtx> for OperationView<N> {
     type Element = TestElement;
 
     type ViewState = ();
@@ -155,8 +155,8 @@ impl<const N: u32> View<(), Action, TestCtx> for OperationView<N> {
         _: &mut MessageCtx,
         _: Mut<'_, Self::Element>,
         _: &mut (),
-    ) -> MessageResult<Action> {
+    ) -> MessageResult<TestAction> {
         // If we get an `Action` value, we know it came from here
-        MessageResult::Action(Action { id: self.0 })
+        MessageResult::Action(TestAction { id: self.0 })
     }
 }

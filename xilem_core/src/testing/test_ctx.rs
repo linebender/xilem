@@ -26,6 +26,9 @@ impl ViewPathTracker for TestCtx {
 }
 
 impl TestCtx {
+    pub fn path_is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
     pub fn assert_empty(&self) {
         assert!(
             self.0.is_empty(),
