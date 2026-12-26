@@ -62,9 +62,6 @@ impl<State> View<State, (), ViewCtx> for MasonryRoot<State> {
                 app_state,
             );
         });
-        if cfg!(debug_assertions) && !render_root.needs_rewrite_passes() {
-            tracing::debug!("Widget tree didn't change as result of rebuild");
-        }
     }
 
     fn teardown(
