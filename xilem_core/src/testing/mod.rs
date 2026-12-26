@@ -10,11 +10,13 @@ mod one_of;
 #[cfg(test)]
 mod orphan;
 
+mod harness;
 mod seq_tracker;
 mod test_ctx;
 mod test_element;
 mod test_views;
 
+pub use harness::*;
 pub use seq_tracker::*;
 pub use test_ctx::*;
 pub use test_element::*;
@@ -30,12 +32,12 @@ pub enum Operation {
 
 #[non_exhaustive]
 #[derive(Clone, Debug)]
-pub struct Action {
+pub struct TestAction {
     pub id: u32,
 }
 
 #[track_caller]
-pub fn assert_action(result: crate::MessageResult<Action>, id: u32) {
+pub fn assert_action(result: crate::MessageResult<TestAction>, id: u32) {
     let crate::MessageResult::Action(inner) = result else {
         panic!()
     };
