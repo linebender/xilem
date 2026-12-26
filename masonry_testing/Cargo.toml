@@ -16,13 +16,15 @@ default-target = "x86_64-unknown-linux-gnu"
 targets = []
 
 [features]
+default = ["update_snapshots"]
+update_snapshots = ["dep:oxipng"]
 
 [dependencies]
 accesskit_consumer.workspace = true
 image = { workspace = true, features = ["png"] }
 imaging_vello_cpu = { workspace = true }
 masonry_core.workspace = true
-oxipng = { version = "9.1.5", default-features = false }
+oxipng = { version = "9.1.5", default-features = false, optional = true }
 tracing = { workspace = true, features = ["default"] }
 
 [dev-dependencies]
