@@ -126,7 +126,7 @@ fn main() -> Result<(), EventLoopError> {
     let proxy = event_loop.create_proxy();
     let (driver, windows, params) =
         xilem.into_driver_and_windows(move |event| proxy.send_event(event).map_err(|err| err.0));
-    let masonry_state = masonry_winit::app::MasonryApp::new::<VelloRenderer, _>(
+    let masonry_app = masonry_winit::app::MasonryApp::new::<VelloRenderer, _>(
         params,
         event_loop.create_proxy(),
         event_loop.owned_display_handle(),
@@ -135,8 +135,6 @@ fn main() -> Result<(), EventLoopError> {
         driver,
     );
 
-    let mut app = ExternalApp {
-        masonry_app: masonry_state,
-    };
+    let mut app = ExternalApp { masonry_app };
     event_loop.run_app(&mut app)
 }
