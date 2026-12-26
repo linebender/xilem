@@ -6,8 +6,9 @@
 //! This is an integration test so that it can use the infrastructure in [`common`].
 
 use crate::one_of::{OneOf, OneOf2, OneOfCtx, PhantomElementCtx};
-use crate::testing::*;
-use crate::{DynMessage, MessageResult, Mut, View, ViewId};
+use crate::testing::{
+    CoreTestHarness, Operation, OperationView, TestCtx, TestElement, assert_action,
+};
 
 fn record_ops_0(id: u32) -> OperationView<0> {
     OperationView(id)
@@ -154,27 +155,24 @@ impl
 /// As the view types can change, a view id/generation is necessary
 fn one_of_path() {
     let view1: OneOf2<OperationView<0>, OperationView<1>> = OneOf2::A(record_ops_0(0));
-    let mut ctx = TestCtx::default();
-    let (element, _state) = view1.build(&mut ctx, &mut ());
-    ctx.assert_empty();
-    assert_eq!(element.view_path.len(), 1);
-    assert_eq!(element.view_path[0], ViewId::new(0));
+
+    let harness = CoreTestHarness::build(view1);
+    assert_eq!(harness.element.view_path.len(), 1);
+    assert_eq!(harness.element.view_path[0], ViewId::new(0));
 }
 
 #[test]
 /// A rebuild with the same type/variant should be (almost) equivalent to just using the view itself
 fn one_of_same_type_rebuild() {
     let view1: OneOf2<OperationView<0>, OperationView<1>> = OneOf2::A(record_ops_0(0));
-    let mut ctx = TestCtx::default();
-    let (mut element, mut state) = view1.build(&mut ctx, &mut ());
-    ctx.assert_empty();
+    let mut harness = CoreTestHarness::build(view1);
 
     let view2 = OneOf2::A(record_ops_0(1));
-    view2.rebuild(&view1, &mut state, &mut ctx, &mut element, &mut ());
-    ctx.assert_empty();
-    assert_eq!(element.view_path[0], ViewId::new(0));
+    harness.rebuild(view2);
+
+    assert_eq!(harness.element.view_path[0], ViewId::new(0));
     assert_eq!(
-        element.operations,
+        harness.element.operations,
         &[Operation::Build(0), Operation::Rebuild { from: 0, to: 1 }]
     );
 }
@@ -183,16 +181,14 @@ fn one_of_same_type_rebuild() {
 /// A type change (via different variant) changes the view path and tears down the old view
 fn one_of_type_change_rebuild() {
     let view1 = OneOf2::A(record_ops_0(0));
-    let mut ctx = TestCtx::default();
-    let (mut element, mut state) = view1.build(&mut ctx, &mut ());
-    ctx.assert_empty();
+    let mut harness = CoreTestHarness::build(view1);
 
     let view2 = OneOf2::B(record_ops_1(1));
-    view2.rebuild(&view1, &mut state, &mut ctx, &mut element, &mut ());
-    ctx.assert_empty();
-    assert_eq!(element.view_path[0], ViewId::new(1));
+    harness.rebuild(view2);
+
+    assert_eq!(harness.element.view_path[0], ViewId::new(1));
     assert_eq!(
-        element.operations,
+        harness.element.operations,
         &[
             Operation::Build(0),
             Operation::Teardown(0),
@@ -205,13 +201,11 @@ fn one_of_type_change_rebuild() {
 /// `OneOf2` should successfully allow the child to teardown
 fn one_of_passthrough_teardown() {
     let view1: OneOf2<OperationView<0>, OperationView<1>> = OneOf2::A(record_ops_0(0));
-    let mut ctx = TestCtx::default();
-    let (mut element, mut state) = view1.build(&mut ctx, &mut ());
-    ctx.assert_empty();
-    assert_eq!(element.operations, &[Operation::Build(0)]);
 
-    view1.teardown(&mut state, &mut ctx, &mut element);
-    ctx.assert_empty();
+    let harness = CoreTestHarness::build(view1);
+    assert_eq!(harness.element.operations, &[Operation::Build(0)]);
+
+    let (element, _) = harness.teardown();
     assert_eq!(element.view_path[0], ViewId::new(0));
     assert_eq!(
         element.operations,
@@ -222,30 +216,25 @@ fn one_of_passthrough_teardown() {
 #[test]
 fn one_of_passthrough_message() {
     let view1: OneOf2<OperationView<0>, OperationView<1>> = OneOf2::A(record_ops_0(0));
-    let mut ctx = TestCtx::default();
-    let (mut element, mut state) = view1.build(&mut ctx, &mut ());
-    ctx.assert_empty();
-    assert_eq!(element.operations, &[Operation::Build(0)]);
 
-    ctx.with_message_context(element.view_path.clone(), DynMessage::new(()), |ctx| {
-        let result = view1.message(&mut state, ctx, &mut element, &mut ());
-        assert_action(result, 0);
-    });
+    let mut harness = CoreTestHarness::build(view1);
+    assert_eq!(harness.element.operations, &[Operation::Build(0)]);
+
+    let result = harness.message(harness.element.view_path.clone(), ());
+    assert_action(result, 0);
 }
 
 #[test]
 fn one_of_no_message_after_stale() {
     let view1 = OneOf2::A(OperationView::<0>(0));
-    let mut ctx = TestCtx::default();
-    let (mut element, mut state) = view1.build(&mut ctx, &mut ());
-    ctx.assert_empty();
-    let path = element.view_path.clone();
+    let mut harness = CoreTestHarness::build(view1);
+    let path = harness.element.view_path.clone();
 
     let view2 = OneOf2::B(OperationView::<1>(1));
-    view2.rebuild(&view1, &mut state, &mut ctx, &mut element, &mut ());
-    ctx.assert_empty();
+    harness.rebuild(view2);
+
     assert_eq!(
-        element.operations,
+        harness.element.operations,
         &[
             Operation::Build(0),
             Operation::Teardown(0),
@@ -253,25 +242,20 @@ fn one_of_no_message_after_stale() {
         ]
     );
 
-    ctx.with_message_context(path, DynMessage::new(()), |ctx| {
-        let result = view2.message(&mut state, ctx, &mut element, &mut ());
-        assert!(matches!(result, MessageResult::Stale));
-    });
+    let result = harness.message(path, ());
+    assert!(matches!(result, MessageResult::Stale));
 }
 
 #[test]
 fn one_of_no_message_after_stale_then_same_type() {
     let view1 = OneOf2::A(OperationView::<0>(0));
-    let mut ctx = TestCtx::default();
-    let (mut element, mut state) = view1.build(&mut ctx, &mut ());
-    ctx.assert_empty();
-    let path = element.view_path.clone();
+    let mut harness = CoreTestHarness::build(view1);
+    let path = harness.element.view_path.clone();
 
     let view2 = OneOf2::B(OperationView::<1>(1));
-    view2.rebuild(&view1, &mut state, &mut ctx, &mut element, &mut ());
-    ctx.assert_empty();
+    harness.rebuild(view2);
     assert_eq!(
-        element.operations,
+        harness.element.operations,
         &[
             Operation::Build(0),
             Operation::Teardown(0),
@@ -280,10 +264,9 @@ fn one_of_no_message_after_stale_then_same_type() {
     );
 
     let view3 = OneOf2::A(OperationView::<0>(2));
-    view3.rebuild(&view2, &mut state, &mut ctx, &mut element, &mut ());
-    ctx.assert_empty();
+    harness.rebuild(view3);
     assert_eq!(
-        element.operations,
+        harness.element.operations,
         &[
             Operation::Build(0),
             Operation::Teardown(0),
@@ -293,8 +276,6 @@ fn one_of_no_message_after_stale_then_same_type() {
         ]
     );
 
-    ctx.with_message_context(path, DynMessage::new(()), |ctx| {
-        let result = view3.message(&mut state, ctx, &mut element, &mut ());
-        assert!(matches!(result, MessageResult::Stale));
-    });
+    let result = harness.message(path, ());
+    assert!(matches!(result, MessageResult::Stale));
 }

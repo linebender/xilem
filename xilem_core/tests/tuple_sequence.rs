@@ -3,8 +3,7 @@
 
 //! Tests for [`SequenceView`] with tuples.
 
-use xilem_core::testing::*;
-use xilem_core::{DynMessage, View};
+use xilem_core::testing::{CoreTestHarness, Operation, OperationView, assert_action, sequence};
 
 fn record_ops(id: u32) -> OperationView<0> {
     OperationView(id)
@@ -13,23 +12,21 @@ fn record_ops(id: u32) -> OperationView<0> {
 #[test]
 fn unit_no_elements() {
     let view = sequence(0, ());
-    let mut ctx = TestCtx::default();
-    let (element, _state) = view.build(&mut ctx, &mut ());
-    ctx.assert_empty();
-    assert!(element.children.unwrap().active.is_empty());
+
+    let harness = CoreTestHarness::build(view);
+    assert!(harness.element.children.unwrap().active.is_empty());
 }
 
 /// The sequence (item,) should pass through all methods to the child
 #[test]
 fn one_element_passthrough() {
     let view = sequence(1, (record_ops(0),));
-    let mut ctx = TestCtx::default();
-    let (mut element, mut state) = view.build(&mut ctx, &mut ());
-    ctx.assert_empty();
-    assert_eq!(element.operations, &[Operation::Build(1)]);
-    assert_eq!(element.view_path, &[]);
 
-    let seq_children = element.children.as_ref().unwrap();
+    let mut harness = CoreTestHarness::build(view);
+    assert_eq!(harness.element.operations, &[Operation::Build(1)]);
+    assert_eq!(harness.element.view_path, &[]);
+
+    let seq_children = harness.element.children.as_ref().unwrap();
     assert!(seq_children.deleted.is_empty());
     assert_eq!(seq_children.active.len(), 1);
     let child = seq_children.active.first().unwrap();
@@ -41,11 +38,10 @@ fn one_element_passthrough() {
     );
 
     let view2 = sequence(3, (record_ops(2),));
-    view2.rebuild(&view, &mut state, &mut ctx, &mut element, &mut ());
-    ctx.assert_empty();
-    let seq_children = element.children.as_ref().unwrap();
+    harness.rebuild(view2);
+    let seq_children = harness.element.children.as_ref().unwrap();
     assert_eq!(
-        element.operations,
+        harness.element.operations,
         &[Operation::Build(1), Operation::Rebuild { from: 1, to: 3 }]
     );
 
@@ -57,13 +53,10 @@ fn one_element_passthrough() {
         &[Operation::Build(0), Operation::Rebuild { from: 0, to: 2 }]
     );
 
-    ctx.with_message_context(Vec::new(), DynMessage::new(()), |ctx| {
-        let result = view2.message(&mut state, ctx, &mut element, &mut ());
-        // The message should have been routed to the only child
-        assert_action(result, 2);
-    });
+    let result = harness.message(Vec::new(), ());
+    assert_action(result, 2);
 
-    view2.teardown(&mut state, &mut ctx, &mut element);
+    let (element, _) = harness.teardown();
     assert_eq!(
         element.operations,
         &[
@@ -93,13 +86,12 @@ fn one_element_passthrough() {
 #[test]
 fn two_element_passthrough() {
     let view = sequence(2, (record_ops(0), record_ops(1)));
-    let mut ctx = TestCtx::default();
-    let (mut element, mut state) = view.build(&mut ctx, &mut ());
-    ctx.assert_empty();
-    assert_eq!(element.operations, &[Operation::Build(2)]);
-    assert_eq!(element.view_path, &[]);
 
-    let seq_children = element.children.as_ref().unwrap();
+    let mut harness = CoreTestHarness::build(view);
+    assert_eq!(harness.element.operations, &[Operation::Build(2)]);
+    assert_eq!(harness.element.view_path, &[]);
+
+    let seq_children = harness.element.children.as_ref().unwrap();
     assert!(seq_children.deleted.is_empty());
     assert_eq!(seq_children.active.len(), 2);
     let first_child = &seq_children.active[0];
@@ -110,14 +102,13 @@ fn two_element_passthrough() {
     assert_eq!(second_child.view_path.len(), 1);
 
     let view2 = sequence(5, (record_ops(3), record_ops(4)));
-    view2.rebuild(&view, &mut state, &mut ctx, &mut element, &mut ());
-    ctx.assert_empty();
+    harness.rebuild(view2);
     assert_eq!(
-        element.operations,
+        harness.element.operations,
         &[Operation::Build(2), Operation::Rebuild { from: 2, to: 5 }]
     );
 
-    let seq_children = element.children.as_ref().unwrap();
+    let seq_children = harness.element.children.as_ref().unwrap();
     assert!(seq_children.deleted.is_empty());
     assert_eq!(seq_children.active.len(), 2);
     let first_child = &seq_children.active[0];
@@ -131,7 +122,7 @@ fn two_element_passthrough() {
         &[Operation::Build(1), Operation::Rebuild { from: 1, to: 4 }]
     );
 
-    view2.teardown(&mut state, &mut ctx, &mut element);
+    let (element, _) = harness.teardown();
     assert_eq!(
         element.operations,
         &[
@@ -172,13 +163,12 @@ fn two_element_passthrough() {
 #[test]
 fn two_element_message() {
     let view = sequence(2, (record_ops(0), record_ops(1)));
-    let mut ctx = TestCtx::default();
-    let (mut element, mut state) = view.build(&mut ctx, &mut ());
-    ctx.assert_empty();
-    assert_eq!(element.operations, &[Operation::Build(2)]);
-    assert_eq!(element.view_path, &[]);
 
-    let seq_children = element.children.as_ref().unwrap();
+    let mut harness = CoreTestHarness::build(view);
+    assert_eq!(harness.element.operations, &[Operation::Build(2)]);
+    assert_eq!(harness.element.view_path, &[]);
+
+    let seq_children = harness.element.children.as_ref().unwrap();
     assert!(seq_children.deleted.is_empty());
     assert_eq!(seq_children.active.len(), 2);
     let first_child = &seq_children.active[0];
@@ -188,14 +178,11 @@ fn two_element_message() {
     assert_eq!(second_child.operations, &[Operation::Build(1)]);
     let second_path = second_child.view_path.to_vec();
 
-    ctx.with_message_context(first_path, DynMessage::new(()), |ctx| {
-        let result = view.message(&mut state, ctx, &mut element, &mut ());
-        assert_action(result, 0);
-    });
-    ctx.with_message_context(second_path, DynMessage::new(()), |ctx| {
-        let result = view.message(&mut state, ctx, &mut element, &mut ());
-        assert_action(result, 1);
-    });
+    let result = harness.message(first_path, ());
+    assert_action(result, 0);
+
+    let result = harness.message(second_path, ());
+    assert_action(result, 1);
 }
 
 // We don't test higher tuples, because these all use the same implementation

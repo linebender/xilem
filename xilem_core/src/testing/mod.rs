@@ -25,6 +25,7 @@ pub use test_views::*;
 #[derive(PartialEq, Eq, Debug, Clone, Copy)]
 pub enum Operation {
     Build(u32),
+    // TODO - use tuple variant?
     Rebuild { from: u32, to: u32 },
     Teardown(u32),
     Replace(u32),
@@ -36,6 +37,7 @@ pub struct TestAction {
     pub id: u32,
 }
 
+// TODO - Remove
 #[track_caller]
 pub fn assert_action(result: crate::MessageResult<TestAction>, id: u32) {
     let crate::MessageResult::Action(inner) = result else {
