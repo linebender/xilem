@@ -12,6 +12,8 @@ use wasm_bindgen::{JsCast, UnwrapThrowExt};
 
 use crate::core::{AppendVec, ElementSplice, MessageCtx, MessageResult, Mut, View, ViewMarker};
 use crate::modifiers::Children;
+#[cfg(feature = "ssr")]
+use crate::ssr::{ServerFragment, ServerNode, ServerSideCtx};
 use crate::vec_splice::VecSplice;
 use crate::{AnyPod, DomFragment, DomNode, FromWithContext, HTML_NS, Pod, ViewCtx, document};
 
@@ -357,6 +359,30 @@ where
     )
 }
 
+/// Builds an element for server rendering. `Children` has to be the type behind `children`.
+#[cfg(feature = "ssr")]
+pub(crate) fn build_server_element<State, Action, Children>(
+    children: &dyn DomViewSequence<State, Action>,
+    tag_name: Cow<'static, str>,
+    ctx: &mut ServerSideCtx,
+    app_state: &mut State,
+) -> ServerNode
+where
+    State: 'static,
+    Action: 'static,
+    Children: ServerFragment<State, Action>,
+{
+    // The element views only type-erase their children for `ViewCtx`, so the concrete type is recovered here.
+    let children: &Children = children
+        .as_any()
+        .downcast_ref()
+        .expect("element views store children of their `Children` type");
+    let mut elements = AppendVec::default();
+    // The view state is only needed for rebuilding, which doesn't happen on the server.
+    let _state = children.seq_build(ctx, &mut elements, app_state);
+    ServerNode::element(tag_name, elements.into_inner())
+}
+
 /// An element that can change its tag, it's useful for autonomous custom elements (i.e. web components)
 pub struct CustomElement<Children, State, Action> {
     name: Cow<'static, str>,
@@ -450,6 +476,62 @@ where
     }
 }
 
+#[cfg(feature = "ssr")]
+impl<Children, State, Action> View<State, Action, ServerSideCtx>
+    for CustomElement<Children, State, Action>
+where
+    Children: ServerFragment<State, Action>,
+    State: 'static,
+    Action: 'static,
+{
+    type Element = ServerNode;
+
+    type ViewState = ();
+
+    fn build(
+        &self,
+        ctx: &mut ServerSideCtx,
+        app_state: &mut State,
+    ) -> (Self::Element, Self::ViewState) {
+        let element = build_server_element::<State, Action, Children>(
+            &*self.children,
+            self.name.clone(),
+            ctx,
+            app_state,
+        );
+        (element, ())
+    }
+
+    // Server rendering only builds, so the following methods are never called.
+    fn rebuild(
+        &self,
+        _prev: &Self,
+        (): &mut Self::ViewState,
+        _ctx: &mut ServerSideCtx,
+        _element: Mut<'_, Self::Element>,
+        _app_state: &mut State,
+    ) {
+    }
+
+    fn teardown(
+        &self,
+        (): &mut Self::ViewState,
+        _ctx: &mut ServerSideCtx,
+        _element: Mut<'_, Self::Element>,
+    ) {
+    }
+
+    fn message(
+        &self,
+        (): &mut Self::ViewState,
+        _message: &mut MessageCtx,
+        _element: Mut<'_, Self::Element>,
+        _app_state: &mut State,
+    ) -> MessageResult<Action> {
+        MessageResult::Stale
+    }
+}
+
 macro_rules! define_element {
     ($ns:expr, ($ty_name:ident, $name:ident, $dom_interface:ident)) => {
         define_element!($ns, ($ty_name, $name, $dom_interface, stringify!($name)));
@@ -529,6 +611,62 @@ macro_rules! define_element {
                 message_element(&*self.children, element, element_state, message, app_state)
             }
         }
+
+        #[cfg(feature = "ssr")]
+        impl<Children, State, Action> View<State, Action, ServerSideCtx>
+            for $ty_name<Children, State, Action>
+        where
+            Children: ServerFragment<State, Action>,
+            State: 'static,
+            Action: 'static,
+        {
+            type Element = ServerNode;
+
+            type ViewState = ();
+
+            fn build(
+                &self,
+                ctx: &mut ServerSideCtx,
+                app_state: &mut State,
+            ) -> (Self::Element, Self::ViewState) {
+                let element = build_server_element::<State, Action, Children>(
+                    &*self.children,
+                    Cow::Borrowed($tag_name),
+                    ctx,
+                    app_state,
+                );
+                (element, ())
+            }
+
+            // Server rendering only builds, so the following methods are never called.
+            fn rebuild(
+                &self,
+                _prev: &Self,
+                (): &mut Self::ViewState,
+                _ctx: &mut ServerSideCtx,
+                _element: Mut<'_, Self::Element>,
+                _app_state: &mut State,
+            ) {
+            }
+
+            fn teardown(
+                &self,
+                (): &mut Self::ViewState,
+                _ctx: &mut ServerSideCtx,
+                _element: Mut<'_, Self::Element>,
+            ) {
+            }
+
+            fn message(
+                &self,
+                (): &mut Self::ViewState,
+                _message: &mut MessageCtx,
+                _element: Mut<'_, Self::Element>,
+                _app_state: &mut State,
+            ) -> MessageResult<Action> {
+                MessageResult::Stale
+            }
+        }
     };
 }
 
@@ -540,6 +678,12 @@ macro_rules! define_elements {
             core::{MessageResult, Mut,  ViewMarker, MessageCtx},
             DomFragment, Pod, View, ViewCtx,
         };
+        #[cfg(feature = "ssr")]
+        use super::build_server_element;
+        #[cfg(feature = "ssr")]
+        use crate::ssr::{ServerFragment, ServerNode, ServerSideCtx};
+        #[cfg(feature = "ssr")]
+        use std::borrow::Cow;
         $(define_element!(crate::$ns, $element_def);)*
     };
 }

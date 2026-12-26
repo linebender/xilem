@@ -92,6 +92,8 @@ pub mod events;
 pub mod interfaces;
 pub mod modifiers;
 pub mod props;
+#[cfg(feature = "ssr")]
+pub mod ssr;
 pub mod svg;
 
 pub use self::after_update::{
