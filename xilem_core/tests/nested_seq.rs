@@ -3,9 +3,8 @@
 
 //! Tests for [`SequenceView`] with vectors.
 
-mod common;
-use common::*;
 use xilem_core::View;
+use xilem_core::testing::*;
 
 fn record_ops(id: u32) -> OperationView<0> {
     OperationView(id)

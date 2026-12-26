@@ -3,10 +3,8 @@
 
 //! Tests that [`AnyView`] has the correct routing behaviour
 
+use xilem_core::testing::*;
 use xilem_core::{AnyView, DynMessage, MessageResult, View};
-
-mod common;
-use common::*;
 
 type AnyNoopView = dyn AnyView<(), Action, TestCtx, TestElement>;
 

@@ -9,10 +9,8 @@
 
 use std::sync::Arc;
 
+use xilem_core::testing::*;
 use xilem_core::{DynMessage, MessageResult, View};
-
-mod common;
-use common::*;
 
 fn record_ops(id: u32) -> OperationView<0> {
     OperationView(id)

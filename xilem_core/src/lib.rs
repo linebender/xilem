@@ -62,7 +62,12 @@ mod view_sequence;
 mod view_sequences;
 mod views;
 
+// For now this is public but undocumented.
+#[doc(hidden)]
+pub mod testing;
+
 pub use self::element::{AnyElement, Mut, NoElement, SuperElement, ViewElement};
+
 pub use self::element_splice::{AppendVec, ElementSplice};
 pub use self::environment::{
     Environment, EnvironmentItem, OnActionWithContext, Provides, Rebuild, Resource, Slot,
