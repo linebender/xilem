@@ -1004,7 +1004,7 @@ impl<W: Widget> TestHarness<W> {
 
         fn assert_can_save_images() {
             if cfg!(feature = "update_snapshots") {
-                return;
+                // We're fine.
             } else if cfg!(target_arch = "wasm32") {
                 panic!("Saving snapshots is not supported on wasm targets.");
             } else {
