@@ -389,7 +389,7 @@ impl WidgetState {
         self.needs_layout |= child_state.needs_layout;
         self.needs_compose |= child_state.needs_compose;
         self.needs_paint |= child_state.needs_paint;
-        self.needs_anim |= child_state.needs_anim;
+        self.needs_anim |= !child_state.is_stashed && child_state.needs_anim;
         self.needs_accessibility |= child_state.needs_accessibility;
         self.needs_update_disabled |= child_state.needs_update_disabled;
         self.children_changed |= child_state.children_changed;
