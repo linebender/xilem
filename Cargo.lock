@@ -6108,6 +6108,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "xilem_testing"
+version = "0.5.0"
+dependencies = [
+ "masonry",
+ "masonry_testing",
+ "profiling",
+ "tokio",
+ "xilem_core",
+ "xilem_masonry",
+]
+
+[[package]]
 name = "xilem_web"
 version = "0.5.0"
 dependencies = [

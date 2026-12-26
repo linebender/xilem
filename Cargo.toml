@@ -4,6 +4,7 @@ members = [
     "xilem",
     "xilem_core",
     "xilem_masonry",
+    "xilem_testing",
     "masonry",
     "masonry_core",
     "masonry_testing",
@@ -49,6 +50,7 @@ masonry_winit = { version = "0.5.0", path = "masonry_winit", default-features = 
 xilem_core = { version = "0.5.0", path = "xilem_core" }
 xilem_masonry = { version = "0.5.0", path = "xilem_masonry" }
 xilem = { version = "0.5.0", path = "xilem", default-features = false }
+xilem_testing = { version = "0.5.0", path = "xilem_testing", default-features = false }
 tree_arena = { version = "0.3.0", path = "tree_arena" }
 include_doc_path = { version = "0.1.0", path = "include_doc_path", package = "linebender_include_doc_path" }
 
