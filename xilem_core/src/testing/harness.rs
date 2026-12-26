@@ -78,11 +78,6 @@ where
 
         assert!(self.ctx.path_is_empty(), "Unbalanced call to push_id()");
 
-        #[cfg(false)]
-        ctx.with_message_context(element.view_path.clone(), DynMessage::new(()), |ctx| {
-            let result = view.message(&mut state, ctx, &mut element, &mut ());
-            assert_action(result, 0);
-        });
         (self.element, self.view_state)
     }
 
