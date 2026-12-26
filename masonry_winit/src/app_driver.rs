@@ -7,18 +7,18 @@ use masonry_core::app::RenderRoot;
 use masonry_core::core::{ErasedAction, TextEvent, WidgetId};
 use winit::event_loop::ActiveEventLoop;
 
-use crate::app::MasonryState;
+use crate::app::MasonryAppInner;
 use crate::window::{NewWindow, Window, WindowId};
 
 /// Context for the [`AppDriver`] trait.
 #[derive(Debug)]
 pub struct DriverCtx<'a> {
-    state: &'a mut MasonryState,
+    state: &'a mut MasonryAppInner,
     event_loop: &'a ActiveEventLoop,
 }
 
 impl<'a> DriverCtx<'a> {
-    pub(crate) fn new(state: &'a mut MasonryState, event_loop: &'a ActiveEventLoop) -> Self {
+    pub(crate) fn new(state: &'a mut MasonryAppInner, event_loop: &'a ActiveEventLoop) -> Self {
         Self { state, event_loop }
     }
 }
