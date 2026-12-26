@@ -5,8 +5,7 @@
 //!
 //! [`ViewSequence`]: xilem_core::ViewSequence
 
-mod common;
-use common::*;
+use xilem_core::testing::*;
 use xilem_core::{DynMessage, MessageResult, View};
 
 fn record_ops(id: u32) -> OperationView<0> {

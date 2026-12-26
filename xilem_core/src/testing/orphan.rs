@@ -6,12 +6,10 @@
 //!
 //! This is an integration test so that it can use the infrastructure in [`common`].
 
-#![expect(clippy::missing_assert_message, reason = "Deferred: Noisy")]
+use alloc::vec::Vec;
 
-use xilem_core::{MessageCtx, MessageResult, Mut, OrphanView, View, ViewPathTracker};
-
-mod common;
-use common::*;
+use crate::testing::*;
+use crate::{MessageCtx, MessageResult, Mut, OrphanView, ViewPathTracker};
 
 /// Simple string view that increments its "generation", when it has changed.
 /// This is more for documentation purposes then an actual test
@@ -28,7 +26,7 @@ impl<State: 'static, Action> OrphanView<&'static str, State, Action> for TestCtx
         let id = 0;
         (
             TestElement {
-                operations: vec![Operation::Build(id)],
+                operations: Vec::from([Operation::Build(id)]),
                 view_path: ctx.view_path().to_vec(),
                 children: None,
             },

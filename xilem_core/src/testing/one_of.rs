@@ -5,13 +5,10 @@
 //!
 //! This is an integration test so that it can use the infrastructure in [`common`].
 
-#![expect(clippy::missing_assert_message, reason = "Deferred: Noisy")]
+use crate::one_of::{OneOf, OneOf2, OneOfCtx, PhantomElementCtx};
+use crate::{DynMessage, MessageResult, Mut, View, ViewId};
 
-use xilem_core::one_of::{OneOf, OneOf2, OneOfCtx, PhantomElementCtx};
-use xilem_core::{DynMessage, MessageResult, Mut, View, ViewId};
-
-mod common;
-use common::*;
+use crate::testing::*;
 
 fn record_ops_0(id: u32) -> OperationView<0> {
     OperationView(id)
