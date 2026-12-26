@@ -46,7 +46,7 @@ tokio = { version = "1.50.0", features = ["rt", "rt-multi-thread", "time", "sync
 
 [dev-dependencies]
 # Used for http_cats
-reqwest = { workspace = true }
+reqwest = { workspace = true, features = ["rustls-no-provider"] }
 rustls-pure = "0.15"
 image = { workspace = true, features = ["jpeg"] }
 

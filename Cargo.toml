@@ -81,7 +81,7 @@ accesskit_winit = { version = "0.34.2", default-features = false, features = [
 ] }
 accesskit_consumer = "0.39.2"
 time = "0.3.47"
-reqwest = { version = "0.13.5", default-features = false, features = ["rustls-no-provider"] }
+reqwest = { version = "0.13.5", default-features = false }
 divan = "0.1.21"
 
 [workspace.lints]
