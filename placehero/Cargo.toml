@@ -9,9 +9,9 @@ repository.workspace = true
 default = ["xilem/default"]
 
 [dependencies]
-reqwest = { workspace = true }
+reqwest = { workspace = true, default-features = true }
 html5gum = "0.8.3"
-megalodon = "1.2.1"
+megalodon = "2.0.0"
 tracing.workspace = true
 xilem = { workspace = true }
 image = { workspace = true, features = ["jpeg", "png"] }
