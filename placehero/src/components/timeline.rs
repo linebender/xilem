@@ -65,7 +65,7 @@ impl Timeline {
                 // We currently never unload previous statuses (note that the widgets but not the remainder are)
                 // +1 to allow room for the spinner.
                 // Note that we also launch the very first initial request from the spinner
-                self.statuses.len(),
+                self.statuses.len() + 1,
                 |timeline: &mut Self, idx| {
                     // If we're "close" to the last downloaded item.
                     if idx + BUFFER >= timeline.statuses.len()
