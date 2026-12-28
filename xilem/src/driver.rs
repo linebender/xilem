@@ -105,11 +105,11 @@ where
             .base_color
             .get_or_insert(self.default_base_color);
 
-        let proxy = WindowProxy(
-            window_view.id,
-            self.snd_async_action.clone(),
-            self.wake_up_proxy.clone(),
-        );
+        let proxy = WindowProxy {
+            id: window_view.id,
+            sender: self.snd_async_action.clone(),
+            waker: self.wake_up_proxy.clone(),
+        };
         let mut view_ctx = ViewCtx::new(Arc::new(proxy), self.runtime.clone());
         let (new_window, view_state) = window_view.build(&mut view_ctx, &mut self.state);
         self.windows.insert(

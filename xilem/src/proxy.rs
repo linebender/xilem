@@ -13,19 +13,19 @@ use crate::driver::AsyncAction;
 
 pub(crate) type ProxyFn = dyn Fn() -> Result<(), EventLoopClosed<WakeUpEvent>> + Send + Sync;
 
-pub(crate) struct WindowProxy(
-    pub(crate) WindowId,
-    pub(crate) UnboundedSender<AsyncAction>,
-    pub(crate) Arc<ProxyFn>,
-);
+pub(crate) struct WindowProxy {
+    pub(crate) id: WindowId,
+    pub(crate) sender: UnboundedSender<AsyncAction>,
+    pub(crate) waker: Arc<ProxyFn>,
+}
 
 impl RawProxy for WindowProxy {
     fn send_message(&self, path: Arc<[ViewId]>, message: SendMessage) -> Result<(), ProxyError> {
-        let window_id = self.0;
-        let Ok(()) = self.1.send(AsyncAction(window_id, path, message)) else {
+        let window_id = self.id;
+        let Ok(()) = self.sender.send(AsyncAction(window_id, path, message)) else {
             return Err(ProxyError::DriverFinished);
         };
-        let Ok(()) = (self.2)() else {
+        let Ok(()) = (self.waker)() else {
             return Err(ProxyError::DriverFinished);
         };
         Ok(())
