@@ -1,7 +1,7 @@
 // Copyright 2024 the Xilem Authors
 // SPDX-License-Identifier: Apache-2.0
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::fmt::Debug;
 use std::sync::Arc;
 
@@ -15,6 +15,7 @@ use masonry_winit::{
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender};
 use winit::error::EventLoopError;
 use winit::event_loop::{EventLoopClosed, EventLoopProxy};
+use xilem_masonry::{BackgroundCtx, GlobalMessage};
 
 use crate::core::{
     DynMessage, MessageCtx, MessageResult, SendMessage, View, ViewId, ViewPathTracker,
@@ -38,10 +39,13 @@ pub struct XilemApp<State: 'static, Logic> {
     default_base_color: Color,
     // Optional callback invoked once on startup, after windows creation.
     start_callback: Option<Box<StartCallback>>,
+    // Callback invoked takes a global event queue, invoked after every action.
+    global_callback: Option<Box<GlobalCallback<State>>>,
 }
 
 struct Window<State: 'static> {
     view: WindowView<State>,
+    // TODO - Centralize ViewCtx across windows
     view_ctx: ViewCtx,
     view_state: WindowViewState,
 }
@@ -55,6 +59,9 @@ pub(crate) struct AsyncAction(
 );
 
 pub(crate) type StartCallback = dyn FnOnce(Vec<WindowId>, &mut DriverCtx<'_>);
+
+pub(crate) type GlobalCallback<State> =
+    dyn FnMut(&mut BackgroundCtx<'_>, VecDeque<GlobalMessage>, &mut State);
 
 impl<State, Logic, WindowIter> XilemApp<State, Logic>
 where
@@ -109,6 +116,7 @@ where
                 runtime: params.runtime,
                 default_base_color: params.default_base_color,
                 start_callback: params.on_start,
+                global_callback: params.global_callback,
             };
             let windows: Vec<_> = (driver.logic)(&mut driver.state)
                 .map(|view| driver.build_window(view))
@@ -278,6 +286,19 @@ where
             }
         };
     }
+
+    fn process_global_queue(&mut self) {
+        let mut queue = VecDeque::new();
+
+        for window in self.windows.values_mut() {
+            let mut events = window.view_ctx.take_events();
+            queue.append(&mut events);
+        }
+
+        if let Some(global_callback) = &mut self.global_callback {
+            global_callback(&mut BackgroundCtx::new(), queue, &mut self.state);
+        }
+    }
 }
 
 impl<State, Logic, WindowIter> AppDriver for XilemApp<State, Logic>
@@ -313,6 +334,7 @@ where
 
         let message_result = self.dispatch_message(window_id, masonry_ctx, id_path, message);
         self.handle_message_result(window_id, masonry_ctx, message_result);
+        self.process_global_queue();
     }
 
     fn on_wake_up(&mut self, masonry_ctx: &mut DriverCtx<'_>) {
@@ -333,6 +355,7 @@ where
 
             let message_result = self.dispatch_message(window_id, masonry_ctx, id_path, message);
             self.handle_message_result(window_id, masonry_ctx, message_result);
+            self.process_global_queue();
         }
     }
 

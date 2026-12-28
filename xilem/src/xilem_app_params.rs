@@ -1,6 +1,7 @@
 // Copyright 2025 the Xilem Authors
 // SPDX-License-Identifier: Apache-2.0
 
+use std::collections::VecDeque;
 use std::iter::Once;
 use std::sync::Arc;
 
@@ -9,9 +10,10 @@ use masonry::peniko::{Blob, Color};
 use masonry::theme::BACKGROUND_COLOR;
 use masonry_winit::{DriverCtx, WindowId};
 use tokio::runtime::Runtime as TokioRuntime;
+use xilem_masonry::{BackgroundCtx, GlobalMessage};
 
 use crate::window_options::WindowCallbacks;
-use crate::xilem_app::StartCallback;
+use crate::xilem_app::{GlobalCallback, StartCallback};
 use crate::{WidgetView, WindowOptions, WindowView};
 
 /// Parameters for making a Xilem app.
@@ -26,6 +28,7 @@ pub struct XilemAppParams<State, Logic> {
     pub(crate) fonts: Vec<Blob<u8>>,
     // Callback invoked once on startup, after windows creation.
     pub(crate) on_start: Option<Box<StartCallback>>,
+    pub(crate) global_callback: Option<Box<GlobalCallback<State>>>,
 }
 
 impl<State> XilemAppParams<State, Box<dyn FnMut(&mut State) -> Once<WindowView<State>>>> {
@@ -110,6 +113,7 @@ where
             default_base_color: BACKGROUND_COLOR,
             fonts: Vec::new(),
             on_start: None,
+            global_callback: None,
         }
     }
 
@@ -139,6 +143,15 @@ where
         callback: impl FnOnce(Vec<WindowId>, &mut DriverCtx<'_>) + 'static,
     ) -> Self {
         self.on_start = Some(Box::new(callback));
+        self
+    }
+
+    /// Registers a callback which takes a global event queue, invoked after every action.
+    pub fn with_global_callback(
+        mut self,
+        callback: impl FnMut(&mut BackgroundCtx<'_>, VecDeque<GlobalMessage>, &mut State) + 'static,
+    ) -> Self {
+        self.global_callback = Some(Box::new(callback));
         self
     }
 }
