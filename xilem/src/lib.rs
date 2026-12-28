@@ -162,11 +162,12 @@ pub use xilem_masonry::{
 
 mod app;
 mod driver;
+mod proxy;
 mod window_options;
 mod window_view;
 
 pub use app::Xilem;
-pub use driver::{MasonryDriver, async_action};
+pub use driver::MasonryDriver;
 pub use window_options::WindowOptions;
 pub use window_view::{PodWindow, WindowView, window};
 

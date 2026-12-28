@@ -34,6 +34,7 @@ use crate::app::{
 };
 use crate::vello_util::{DeviceHandle, RenderContext, RenderSurface};
 use crate::window::{NewWindow, Window, WindowId};
+use crate::winit_types::WakeUpEvent;
 use wgpu::{CommandBuffer, Features};
 
 type DynRenderer = Box<dyn TextureRenderer<TextureTarget = TextureViewTarget>>;
@@ -485,24 +486,13 @@ impl ApplicationHandler<MasonryUserEvent> for MasonryApp {
     // --- MARK: USER_EVENT
     /// Delegate method for [`ApplicationHandler::user_event()`].
     fn user_event(&mut self, event_loop: &ActiveEventLoop, event: MasonryUserEvent) {
-        let window = match &event {
-            MasonryUserEvent::AccessKit(handle_id, ..) => {
-                let Some(state) = self.inner.windows.get_mut(handle_id) else {
+        match event {
+            MasonryUserEvent::AccessKit(handle_id, event) => {
+                let Some(window) = self.inner.windows.get_mut(&handle_id) else {
                     tracing::warn!(handle = ?handle_id, "Got accesskit user event for unknown window");
                     return;
                 };
-                state
-            }
-            MasonryUserEvent::AsyncAction(window_id, ..) => {
-                let Some(window_id) = self.inner.window_id_to_handle_id.get(window_id) else {
-                    tracing::warn!(id = ?window_id, "Got action user event for unknown window");
-                    return;
-                };
-                self.inner.windows.get_mut(window_id).unwrap()
-            }
-        };
-        match event {
-            MasonryUserEvent::AccessKit(_, event) => {
+
                 match event {
                     // Note that this event can be called at any time, even multiple times if
                     // the user restarts their screen reader.
@@ -521,12 +511,9 @@ impl ApplicationHandler<MasonryUserEvent> for MasonryApp {
                     }
                 }
             }
-            MasonryUserEvent::AsyncAction(_, action) => {
-                self.app_driver.on_async_action(
-                    window.id,
-                    &mut DriverCtx::new(&mut self.inner, event_loop),
-                    action,
-                );
+            MasonryUserEvent::WakeUp(WakeUpEvent) => {
+                self.app_driver
+                    .on_wake_up(&mut DriverCtx::new(&mut self.inner, event_loop));
             }
         }
 
@@ -658,7 +645,6 @@ impl MasonryAppInner {
             self.need_first_frame.push(handle.id());
         }
 
-        // TODO - Use Adapter::with_direct_handlers() instead.
         let adapter =
             Adapter::with_event_loop_proxy(event_loop, &handle, self.event_loop_proxy.clone());
         let handle = Arc::new(handle);
