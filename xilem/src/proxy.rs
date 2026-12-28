@@ -38,9 +38,9 @@ impl RawProxy for WindowProxy {
 
 impl Debug for WindowProxy {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_tuple("WindowProxy")
-            .field(&self.0)
-            .field(&self.1)
+        f.debug_struct("WindowProxy")
+            .field("id", &self.id)
+            .field("sender", &self.sender)
             .finish_non_exhaustive()
     }
 }
