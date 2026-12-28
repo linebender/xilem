@@ -73,7 +73,8 @@ pub trait AppDriver {
 
     /// A hook which will be executed after a wake up is requested by a proxy.
     ///
-    /// This is called when the winit event loop gets a [`MasonryUserEvent::WakeUp`] event.
+    /// This is called when the winit event loop gets a
+    /// [`MasonryUserEvent::WakeUp`](crate::app::MasonryUserEvent::WakeUp) event.
     fn on_wake_up(&mut self, ctx: &mut DriverCtx<'_>) {}
 
     /// A hook which will be executed for text events that aren't handled by a widget.
