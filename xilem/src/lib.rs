@@ -42,7 +42,7 @@
 //! }
 //!
 //! fn main() -> Result<(), EventLoopError> {
-//!     let app = Xilem::new_simple(Counter(0), app_logic, WindowOptions::new("Counter app"));
+//!     let app = Xilem::new(Counter(0), app_logic, WindowOptions::new("Counter app"));
 //!     app.run_in(EventLoop::with_user_event())?;
 //!     Ok(())
 //! }
@@ -160,16 +160,16 @@ pub use xilem_masonry::{
     AnyWidgetView, InitialRootWidget, MasonryRoot, Pod, ViewCtx, WidgetView, WidgetViewSequence,
 };
 
-mod app;
-mod driver;
 mod proxy;
 mod window_options;
 mod window_view;
+mod xilem_app;
+mod xilem_app_params;
 
-pub use app::Xilem;
-pub use driver::MasonryDriver;
 pub use window_options::WindowOptions;
 pub use window_view::{PodWindow, WindowView, window};
+pub use xilem_app::XilemApp;
+pub use xilem_app_params::XilemAppParams;
 
 #[cfg(windows)]
 pub use window_options::WindowOptionsExtWindows;

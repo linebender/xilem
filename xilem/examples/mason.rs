@@ -17,7 +17,7 @@ use xilem::view::{
 };
 use xilem::{
     AnyWidgetView, EventLoop, EventLoopBuilder, FontWeight, InsertNewline, TextAlign, WidgetView,
-    WindowOptions, Xilem, palette,
+    WindowOptions, XilemApp, XilemAppParams, palette,
 };
 
 const LOREM: &str = r"Lorem ipsum dolor sit amet, consectetur adipiscing elit. Morbi cursus mi sed euismod euismod. Orci varius natoque penatibus et magnis dis parturient montes, nascetur ridiculus mus. Nullam placerat efficitur tellus at semper. Morbi ac risus magna. Donec ut cursus ex. Etiam quis posuere tellus. Mauris posuere dui et turpis mollis, vitae luctus tellus consectetur. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Curabitur eu facilisis nisl.
@@ -209,7 +209,8 @@ pub(crate) fn run(event_loop: EventLoopBuilder) -> Result<(), EventLoopError> {
         },
     };
 
-    Xilem::new_simple(data, app_logic, WindowOptions::new("mason")).run_in(event_loop)
+    let params = XilemAppParams::new(data, app_logic, WindowOptions::new("mason"));
+    XilemApp::run(params, event_loop)
 }
 
 // Boilerplate code: Identical across all applications which support Android

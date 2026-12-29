@@ -9,7 +9,7 @@ use tokio::sync::mpsc::UnboundedSender;
 use winit::event_loop::EventLoopClosed;
 
 use crate::core::{ProxyError, RawProxy, SendMessage, ViewId};
-use crate::driver::AsyncAction;
+use crate::xilem_app::AsyncAction;
 
 pub(crate) type ProxyFn = dyn Fn() -> Result<(), EventLoopClosed<WakeUpEvent>> + Send + Sync;
 

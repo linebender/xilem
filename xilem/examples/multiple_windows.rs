@@ -12,7 +12,9 @@ use std::sync::Arc;
 use tokio::runtime::Runtime as TokioRuntime;
 use winit::error::EventLoopError;
 use xilem::view::{flex_col, label, text_button, text_input};
-use xilem::{Color, EventLoop, EventLoopBuilder, WindowId, WindowView, Xilem, window};
+use xilem::{
+    Color, EventLoop, EventLoopBuilder, WindowId, WindowView, XilemApp, XilemAppParams, window,
+};
 
 struct State {
     new_counter_name: String,
@@ -111,9 +113,9 @@ fn run(event_loop: EventLoopBuilder) -> Result<(), EventLoopError> {
         main_window_id: WindowId::next(),
     };
     let runtime = Arc::new(TokioRuntime::new().unwrap());
-    let app = Xilem::new_with(data, app_logic, runtime)
+    let params = XilemAppParams::new_with(data, app_logic, runtime)
         .with_default_base_color(Color::from_rgb8(57, 71, 31));
-    app.run_in(event_loop)
+    XilemApp::run(params, event_loop)
 }
 
 fn main() -> Result<(), EventLoopError> {

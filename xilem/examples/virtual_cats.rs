@@ -24,7 +24,8 @@ use xilem::view::{
     ObjectFit, ZStackExt, flex_col, image, label, prose, spinner, virtual_scroll, zstack,
 };
 use xilem::{
-    Color, EventLoop, EventLoopBuilder, FontWeight, TextAlign, WidgetView, WindowOptions, Xilem,
+    Color, EventLoop, EventLoopBuilder, FontWeight, TextAlign, WidgetView, WindowOptions, XilemApp,
+    XilemAppParams,
 };
 
 /// The main state of the application.
@@ -166,14 +167,14 @@ fn run(event_loop: EventLoopBuilder) -> Result<(), EventLoopError> {
         statuses: Status::parse_file(),
     };
 
-    let app = Xilem::new_simple(
+    let params = XilemAppParams::new(
         data,
         VirtualCats::view,
         WindowOptions::new("Virtualised HTTP cats")
             .with_min_inner_size(LogicalSize::new(200., 200.)),
     );
 
-    app.run_in(event_loop)
+    XilemApp::run(params, event_loop)
 }
 
 impl Status {

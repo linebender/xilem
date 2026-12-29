@@ -34,7 +34,9 @@ use xilem::view::{
     spinner, split, task_raw, text_button, text_input, worker_raw,
 };
 use xilem::winit::error::EventLoopError;
-use xilem::{EventLoopBuilder, ViewCtx, WidgetView, WindowOptions, Xilem, tokio};
+use xilem::{
+    EventLoopBuilder, ViewCtx, WidgetView, WindowOptions, XilemApp, XilemAppParams, tokio,
+};
 
 mod actions;
 mod avatars;
@@ -65,12 +67,12 @@ type Mastodon = Arc<mastodon::Mastodon>;
 
 /// Execute the app in the given winit event loop.
 pub fn run(event_loop: EventLoopBuilder) -> Result<(), EventLoopError> {
-    Xilem::new_simple(
+    let params = XilemAppParams::new(
         MainState::Selecting,
         select_app,
         WindowOptions::new("Placehero: A placeholder named Mastodon client"),
-    )
-    .run_in(event_loop)
+    );
+    XilemApp::run(params, event_loop)
 }
 
 /// We are developing a version of Placehero which supports login.

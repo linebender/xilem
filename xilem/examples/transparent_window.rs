@@ -9,8 +9,8 @@ use masonry::layout::AsUnit;
 use tokio::runtime::Runtime as TokioRuntime;
 use winit::error::EventLoopError;
 use xilem::style::Style;
-use xilem::view::*;
-use xilem::{Color, EventLoop, WindowId, WindowView, Xilem};
+use xilem::{Color, EventLoop, WindowId, WindowView, XilemAppParams};
+use xilem::{XilemApp, view::*};
 
 #[derive(Debug, Clone)]
 struct AppState {
@@ -49,13 +49,13 @@ fn app_logic(state: &mut AppState) -> impl Iterator<Item = WindowView<AppState>>
 
 fn main() -> Result<(), EventLoopError> {
     let runtime = Arc::new(TokioRuntime::new().unwrap());
-    Xilem::new_with(
+    let params = XilemAppParams::new_with(
         AppState {
             window_id: WindowId::next(),
             alpha: 0.5,
         },
         app_logic,
         runtime,
-    )
-    .run_in(EventLoop::with_user_event())
+    );
+    XilemApp::run(params, EventLoop::with_user_event())
 }
