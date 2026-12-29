@@ -10,7 +10,7 @@ use megalodon::megalodon::GetAccountStatusesInputOptions;
 use megalodon::response::Response;
 use xilem::tokio::runtime::Runtime;
 use xilem::tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender};
-use xilem::{BackgroundCtx, GlobalMessage, Symbol};
+use xilem::{BackgroundCtx, BackgroundProxy, GlobalMessage, Symbol};
 
 use crate::components::TimelineContinuationRequest;
 use crate::{MainState, Placehero};
@@ -39,7 +39,7 @@ impl BackgroundDriver {
 
     pub(crate) fn process_messages(
         &mut self,
-        _ctx: &mut BackgroundCtx<'_>,
+        ctx: &mut BackgroundCtx<'_>,
         queue: VecDeque<GlobalMessage>,
         state: &mut MainState,
     ) {
@@ -51,7 +51,7 @@ impl BackgroundDriver {
             match message {
                 GlobalMessage::NewRequest(mut req) => {
                     if let Some(req) = TIMELINE_CONT_R.try_take(&mut req) {
-                        self.timeline_cont_request(state, req);
+                        self.timeline_cont_request(ctx.proxy().clone(), state, req);
                     }
                 }
                 GlobalMessage::RequestCanceled(_) => (),
@@ -59,14 +59,17 @@ impl BackgroundDriver {
             }
         }
 
+        println!("Hi!");
         debug_assert!(!self.rcv_timeline_statuses.is_closed(), "Unreachable");
         while let Ok(statuses) = self.rcv_timeline_statuses.try_recv() {
+            println!("Hoooooooooo!");
             self.timeline_statuses_loaded(state, statuses);
         }
     }
 
     pub(crate) fn timeline_cont_request(
         &mut self,
+        proxy: BackgroundProxy,
         state: &Placehero,
         req: TimelineContinuationRequest,
     ) {
@@ -84,8 +87,8 @@ impl BackgroundDriver {
                     }),
                 )
                 .await;
-            snd_timeline_statuses.send(result).unwrap();
-            todo!("notify");
+            snd_timeline_statuses.send(dbg!(result)).unwrap();
+            let _ = proxy.wake();
         });
     }
 
@@ -102,7 +105,7 @@ impl BackgroundDriver {
         };
         // If we get an empty response, that means we're at the end of
         // the timeline (...probably, this is undocumented)
-        if response.json.is_empty() {
+        if dbg!(&response).json.is_empty() {
             timeline.at_end = true;
         }
         timeline.pending_id = false;

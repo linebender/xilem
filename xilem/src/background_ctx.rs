@@ -1,18 +1,22 @@
 // Copyright 2026 the Xilem Authors
 // SPDX-License-Identifier: Apache-2.0
 
+use crate::proxy::BackgroundProxy;
+
+/// A context handle passed to the [`XilemAppParams::with_global_callback()`] callback.
+///
+/// [`XilemAppParams::with_global_callback()`]: crate::XilemAppParams::with_global_callback
 pub struct BackgroundCtx<'a> {
-    _todo: &'a (),
+    proxy: &'a BackgroundProxy,
 }
 
-impl BackgroundCtx<'_> {
-    pub fn new() -> Self {
-        Self { _todo: &() }
+impl<'a> BackgroundCtx<'a> {
+    pub(crate) fn new(proxy: &'a BackgroundProxy) -> Self {
+        Self { proxy }
     }
-}
 
-impl Default for BackgroundCtx<'_> {
-    fn default() -> Self {
-        Self::new()
+    /// Return a proxy that can be used to wake up the main loop.
+    pub fn proxy(&self) -> BackgroundProxy {
+        self.proxy.clone()
     }
 }

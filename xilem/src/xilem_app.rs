@@ -20,7 +20,7 @@ use xilem_masonry::GlobalMessage;
 use crate::core::{
     DynMessage, MessageCtx, MessageResult, SendMessage, View, ViewId, ViewPathTracker,
 };
-use crate::proxy::{ProxyFn, WindowProxy};
+use crate::proxy::{BackgroundProxy, ProxyFn, WindowProxy};
 use crate::window_view::{WindowView, WindowViewState};
 use crate::{BackgroundCtx, ViewCtx, XilemAppParams};
 
@@ -296,7 +296,10 @@ where
         }
 
         if let Some(global_callback) = &mut self.global_callback {
-            global_callback(&mut BackgroundCtx::new(), queue, &mut self.state);
+            let proxy = BackgroundProxy {
+                waker: self.wake_up_proxy.clone(),
+            };
+            global_callback(&mut BackgroundCtx::new(&proxy), queue, &mut self.state);
         }
     }
 }

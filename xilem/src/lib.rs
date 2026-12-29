@@ -173,6 +173,7 @@ mod xilem_app;
 mod xilem_app_params;
 
 pub use self::background_ctx::*;
+pub use self::proxy::*;
 pub use self::window_options::*;
 pub use self::window_view::*;
 pub use self::xilem_app::*;
