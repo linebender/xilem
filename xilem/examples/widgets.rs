@@ -3,17 +3,17 @@
 
 //! A widget gallery for xilem/masonry
 
-use masonry::dpi::LogicalSize;
-use masonry::layout::{AsUnit, Length};
-use masonry_winit::{EventLoop, EventLoopBuilder};
-use winit::error::EventLoopError;
 use xilem::core::views::lens;
+use xilem::masonry::dpi::LogicalSize;
+use xilem::masonry::layout::{AsUnit, Length};
 use xilem::peniko::Color;
 use xilem::style::Style as _;
 use xilem::views::{
     CrossAxisAlignment, FlexSpacer, MainAxisAlignment, checkbox, collapse_panel, divider_h,
     flex_col, flex_row, indexed_stack, label, progress_bar, sized_box, text_button, text_input,
 };
+use xilem::winit::error::EventLoopError;
+use xilem::{EventLoop, EventLoopBuilder};
 use xilem::{WidgetView, WindowOptions, XilemApp, XilemAppParams};
 
 const SPACER_WIDTH: Length = Length::const_px(10.);
@@ -249,7 +249,7 @@ fn main() -> Result<(), EventLoopError> {
 )]
 #[unsafe(no_mangle)]
 fn android_main(app: winit::platform::android::activity::AndroidApp) {
-    use winit::platform::android::EventLoopBuilderExtAndroid;
+    use xilem::winit::platform::android::EventLoopBuilderExtAndroid;
 
     let mut event_loop = EventLoop::with_user_event();
     event_loop.with_android_app(app);

@@ -3,9 +3,8 @@
 
 //! A simple emoji picker.
 
-use masonry::layout::{AsUnit, Dim};
-use winit::error::EventLoopError;
 use xilem::core::View;
+use xilem::masonry::layout::{AsUnit, Dim};
 use xilem::peniko::Color;
 use xilem::style::Style;
 use xilem::style::TextAlign;
@@ -13,6 +12,7 @@ use xilem::views::{
     FlexExt, FlexSpacer, GridTrackSize, MainAxisAlignment, button, flex_col, flex_row, grid, label,
     prose, repeat_tracks, text_button,
 };
+use xilem::winit::error::EventLoopError;
 use xilem::{
     EventLoop, EventLoopBuilder, WidgetView, WindowOptions, XilemApp, XilemAppParams, palette,
 };

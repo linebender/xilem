@@ -10,13 +10,11 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use masonry::core::ArcStr;
-use masonry::layout::{AsUnit, Dim, UnitPoint};
-use masonry::properties::{LineBreaking, Padding};
-use winit::dpi::LogicalSize;
-use winit::error::EventLoopError;
 use xilem::core::one_of::{OneOf, OneOf3};
 use xilem::core::views::fork;
+use xilem::masonry::core::ArcStr;
+use xilem::masonry::layout::{AsUnit, Dim, UnitPoint};
+use xilem::masonry::properties::{LineBreaking, Padding};
 use xilem::palette::css::{BLACK, WHITE};
 use xilem::peniko::Color;
 use xilem::peniko::{Blob, ImageAlphaType, ImageData, ImageFormat};
@@ -25,6 +23,8 @@ use xilem::style::{FontWeight, TextAlign};
 use xilem::views::{
     ObjectFit, ZStackExt, flex_col, image, label, prose, spinner, virtual_scroll, zstack,
 };
+use xilem::winit::dpi::LogicalSize;
+use xilem::winit::error::EventLoopError;
 use xilem::{EventLoop, EventLoopBuilder, WidgetView, WindowOptions, XilemApp, XilemAppParams};
 
 /// The main state of the application.

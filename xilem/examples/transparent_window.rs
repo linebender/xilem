@@ -5,11 +5,11 @@
 
 use std::sync::Arc;
 
-use masonry::layout::AsUnit;
-use tokio::runtime::Runtime as TokioRuntime;
-use winit::error::EventLoopError;
+use xilem::masonry::layout::AsUnit;
 use xilem::peniko::Color;
 use xilem::style::Style;
+use xilem::tokio::runtime::Runtime as TokioRuntime;
+use xilem::winit::error::EventLoopError;
 use xilem::{EventLoop, WindowId, WindowView, XilemAppParams};
 use xilem::{XilemApp, views::*};
 

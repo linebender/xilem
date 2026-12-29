@@ -8,18 +8,18 @@
 //! The result is displayed in a preview box, demonstrating how widgets can
 //! react to and manipulate a shared application state.
 
-use masonry::kurbo::Axis;
-use masonry::layout::{AsUnit, Dim};
-use masonry::peniko::Color;
-use masonry::properties::types::CrossAxisAlignment;
-use masonry::properties::{ThumbColor, ThumbRadius, TrackColor};
-use winit::dpi::LogicalSize;
-use winit::error::EventLoopError;
+use xilem::masonry::kurbo::Axis;
+use xilem::masonry::layout::{AsUnit, Dim};
+use xilem::masonry::peniko::Color;
+use xilem::masonry::properties::types::CrossAxisAlignment;
+use xilem::masonry::properties::{ThumbColor, ThumbRadius, TrackColor};
 use xilem::style::Style;
 use xilem::views::{
     FlexExt, FlexSpacer, MainAxisAlignment, canvas, checkbox, flex, flex_col, flex_row, label,
     slider, text_button,
 };
+use xilem::winit::dpi::LogicalSize;
+use xilem::winit::error::EventLoopError;
 use xilem::{EventLoop, WidgetView, WindowOptions, XilemApp, XilemAppParams};
 
 // --- Application State ---

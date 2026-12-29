@@ -1,18 +1,14 @@
 // Copyright 2025 the Xilem Authors
 // SPDX-License-Identifier: Apache-2.0
 
-use std::{
-    sync::Arc,
-    time::{Duration, Instant},
-};
+use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 use megalodon::entities::{Attachment, attachment::AttachmentType};
-use xilem::{
-    WidgetView,
-    core::one_of::{OneOf, OneOf4},
-    masonry::peniko::{Blob, ImageAlphaType, ImageData, ImageFormat},
-    views::{ObjectFit, flex_col, image, prose},
-};
+use xilem::WidgetView;
+use xilem::core::one_of::{OneOf, OneOf4};
+use xilem::masonry::peniko::{Blob, ImageAlphaType, ImageData, ImageFormat};
+use xilem::views::{ObjectFit, flex_col, image, prose};
 
 use crate::actions::Navigation;
 

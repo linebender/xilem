@@ -16,7 +16,7 @@ mod stopwatch;
 #[unsafe(no_mangle)]
 fn android_main(app: winit::platform::android::activity::AndroidApp) {
     use stopwatch::run;
-    use winit::platform::android::EventLoopBuilderExtAndroid;
+    use xilem::winit::platform::android::EventLoopBuilderExtAndroid;
     use xilem::EventLoop;
 
     let mut event_loop = EventLoop::with_user_event();

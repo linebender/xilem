@@ -3,12 +3,10 @@
 
 //! The login flow for Placehero.
 
-use xilem::{
-    WidgetView,
-    core::one_of::Either,
-    style::TextAlign,
-    views::{CrossAxisAlignment, FlexExt, flex_col, label, prose},
-};
+use xilem::WidgetView;
+use xilem::core::one_of::Either;
+use xilem::style::TextAlign;
+use xilem::views::{CrossAxisAlignment, FlexExt, flex_col, label, prose};
 
 use crate::login_flow::login_model::LoginData;
 
