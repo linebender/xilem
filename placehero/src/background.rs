@@ -59,10 +59,8 @@ impl BackgroundDriver {
             }
         }
 
-        println!("Hi!");
         debug_assert!(!self.rcv_timeline_statuses.is_closed(), "Unreachable");
         while let Ok(statuses) = self.rcv_timeline_statuses.try_recv() {
-            println!("Hoooooooooo!");
             self.timeline_statuses_loaded(state, statuses);
         }
     }
@@ -87,7 +85,7 @@ impl BackgroundDriver {
                     }),
                 )
                 .await;
-            snd_timeline_statuses.send(dbg!(result)).unwrap();
+            snd_timeline_statuses.send(result).unwrap();
             let _ = proxy.wake();
         });
     }
@@ -105,7 +103,7 @@ impl BackgroundDriver {
         };
         // If we get an empty response, that means we're at the end of
         // the timeline (...probably, this is undocumented)
-        if dbg!(&response).json.is_empty() {
+        if response.json.is_empty() {
             timeline.at_end = true;
         }
         timeline.pending_id = false;

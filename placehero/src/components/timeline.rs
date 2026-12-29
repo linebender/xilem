@@ -100,7 +100,7 @@ impl Timeline {
                     // }
                     OneOf::C(timeline_status(&timeline.statuses[idx]))
                 };
-                fork(row, request.unwrap())
+                fork(row, request)
             },
         )
     }

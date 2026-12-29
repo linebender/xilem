@@ -360,6 +360,12 @@ where
             self.handle_message_result(window_id, masonry_ctx, message_result);
             self.process_global_queue();
         }
+
+        // We run the logic at least once in case a background thread changed
+        // something
+        // TODO - Make this logic tighter.
+        self.process_global_queue();
+        self.run_logic(masonry_ctx);
     }
 
     fn on_first_windows_created(&mut self, window_ids: Vec<WindowId>, ctx: &mut DriverCtx<'_>) {
