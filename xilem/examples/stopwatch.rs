@@ -19,7 +19,7 @@ use xilem::core::fork;
 use xilem::core::one_of::Either;
 use xilem::style::Style;
 use xilem::view::{FlexSequence, FlexSpacer, flex_col, flex_row, label, svg, task, text_button};
-use xilem::{WidgetView, WindowOptions, Xilem};
+use xilem::{WidgetView, WindowOptions, XilemApp, XilemAppParams};
 
 const STOPWATCH_SVG: &str = r#"
 <svg xmlns="http://www.w3.org/2000/svg"
@@ -237,9 +237,8 @@ pub(crate) fn run(event_loop: EventLoopBuilder) -> Result<(), EventLoopError> {
     let window_options = WindowOptions::new("Stopwatch")
         .with_min_inner_size(LogicalSize::new(300., 200.))
         .with_initial_inner_size(LogicalSize::new(450., 300.));
-    let app = Xilem::new_simple(data, app_logic, window_options);
-    app.run_in(event_loop)?;
-    Ok(())
+    let params = XilemAppParams::new(data, app_logic, window_options);
+    XilemApp::run(params, event_loop)
 }
 
 // Boilerplate code: Identical across all applications which support Android

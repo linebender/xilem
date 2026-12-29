@@ -13,7 +13,9 @@ use xilem::view::{
     flex_row, label, text_button, text_input,
 };
 use xilem::winit::error::EventLoopError;
-use xilem::{EventLoop, EventLoopBuilder, InsertNewline, WidgetView, WindowOptions, Xilem};
+use xilem::{
+    EventLoop, EventLoopBuilder, InsertNewline, WidgetView, WindowOptions, XilemApp, XilemAppParams,
+};
 
 struct Task {
     description: String,
@@ -159,8 +161,8 @@ pub(crate) fn run(event_loop: EventLoopBuilder) -> Result<(), EventLoopError> {
         ],
     };
 
-    let app = Xilem::new_simple(data, app_logic, WindowOptions::new("To Do MVC"));
-    app.run_in(event_loop)
+    let params = XilemAppParams::new(data, app_logic, WindowOptions::new("To Do MVC"));
+    XilemApp::run(params, event_loop)
 }
 
 // Boilerplate code: Identical across all applications which support Android

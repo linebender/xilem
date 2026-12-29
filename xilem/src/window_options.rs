@@ -7,8 +7,8 @@ use winit::window::{Cursor, Icon, Window, WindowAttributes, WindowButtons, Windo
 // TODO: make this a type-state builder to force Xilem::new_with apps to define on_close?
 /// Attributes and callbacks of a window.
 ///
-/// When passed to [`Xilem::new_simple`](crate::Xilem::new_simple) these are used to create the window.
-/// When returned from the app logic function passed to [`Xilem::new_with`](crate::Xilem::new_with)
+/// When passed to [`Xilem::new`](crate::XilemAppParams::new) these are used to create the window.
+/// When returned from the app logic function passed to [`Xilem::new_with`](crate::XilemAppParams::new_with)
 /// they can also be used to update the attributes/callbacks in the running application,
 /// except if the attribute name starts with `initial_`. Attempting to change an initial-only attribute
 /// won't have any effect and will result in a warning being logged.

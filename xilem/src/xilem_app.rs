@@ -5,12 +5,14 @@ use std::collections::{HashMap, HashSet};
 use std::fmt::Debug;
 use std::sync::Arc;
 
+use imaging_vello::VelloRenderer;
 use masonry::core::{ErasedAction, WidgetId};
-use masonry::peniko::Blob;
+use masonry::theme::default_property_set;
 use masonry_winit::app::{
-    AppDriver, DriverCtx, MasonryAppParams, NewWindow, WakeUpEvent, WindowId,
+    AppDriver, DriverCtx, EventLoopBuilder, MasonryAppParams, NewWindow, WakeUpEvent, WindowId,
 };
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender};
+use winit::error::EventLoopError;
 use winit::event_loop::{EventLoopClosed, EventLoopProxy};
 
 use crate::core::{
@@ -18,13 +20,13 @@ use crate::core::{
 };
 use crate::proxy::{ProxyFn, WindowProxy};
 use crate::window_view::{WindowView, WindowViewState};
-use crate::{Color, ViewCtx};
+use crate::{Color, ViewCtx, XilemAppParams};
 
 /// The composition root of Xilem's Masonry backend.
 ///
 /// Owns the root state, the root view (kind of), the window state, the event loop proxy,
 /// the tokio runtime, etc.
-pub struct MasonryDriver<State: 'static, Logic> {
+pub struct XilemApp<State: 'static, Logic> {
     state: State,
     logic: Logic,
     windows: HashMap<WindowId, Window<State>>,
@@ -53,48 +55,70 @@ pub(crate) struct AsyncAction(
 
 pub(crate) type StartCallback = dyn FnOnce(Vec<WindowId>, &mut DriverCtx<'_>);
 
-impl<State, Logic, WindowIter> MasonryDriver<State, Logic>
+impl<State, Logic, WindowIter> XilemApp<State, Logic>
 where
     State: 'static,
-    Logic: FnMut(&mut State) -> WindowIter,
+    Logic: FnMut(&mut State) -> WindowIter + 'static,
     WindowIter: Iterator<Item = WindowView<State>>,
 {
-    pub(crate) fn new<WinitEvent: From<WakeUpEvent> + Send + Sync>(
-        state: State,
-        logic: Logic,
-        winit_proxy: EventLoopProxy<WinitEvent>,
-        runtime: Arc<tokio::runtime::Runtime>,
-        default_base_color: Color,
-        fonts: Vec<Blob<u8>>,
-        start_callback: Option<Box<StartCallback>>,
-    ) -> (Self, Vec<NewWindow>, MasonryAppParams) {
-        let (snd_async_action, rcv_async_action) = tokio::sync::mpsc::unbounded_channel();
-        let wake_up_proxy = Arc::new(move || {
-            winit_proxy
-                .send_event(WakeUpEvent.into())
-                .map_err(|_| EventLoopClosed(WakeUpEvent))
-        });
+    /// Run app in the given event loop.
+    pub fn run(
+        mut params: XilemAppParams<State, Logic>,
+        mut event_loop: EventLoopBuilder,
+    ) -> Result<(), EventLoopError> {
+        let event_loop = event_loop.build()?;
+        let proxy = event_loop.create_proxy();
+        let default_properties = params
+            .default_properties
+            .take()
+            .unwrap_or_else(default_property_set);
+        let (driver, windows, params) = Self::prepare(params, proxy);
 
-        let mut driver = Self {
-            state,
-            logic,
-            windows: HashMap::new(),
-            wake_up_proxy,
-            snd_async_action,
-            rcv_async_action,
-            runtime,
-            default_base_color,
-            start_callback,
-        };
-        let windows: Vec<_> = (driver.logic)(&mut driver.state)
-            .map(|view| driver.build_window(view))
-            .collect();
-        let params = MasonryAppParams::default().with_fonts(fonts);
-        (driver, windows, params)
+        masonry_winit::app::run_with::<VelloRenderer, _>(
+            params,
+            event_loop,
+            windows,
+            driver,
+            default_properties,
+        )
+    }
+
+    /// Builds the [`XilemApp`] state, the initial windows, and [`MasonryAppParams`].
+    ///
+    /// The given event proxy sends stateless events to the winit event loop
+    /// when a background thread requires a logic update.
+    pub fn prepare<WinitEvent: From<WakeUpEvent> + Send + Sync>(
+        params: XilemAppParams<State, Logic>,
+        proxy: EventLoopProxy<WinitEvent>,
+    ) -> (Self, Vec<NewWindow>, MasonryAppParams) {
+        {
+            let (snd_async_action, rcv_async_action) = tokio::sync::mpsc::unbounded_channel();
+            let wake_up_proxy = Arc::new(move || {
+                proxy
+                    .send_event(WakeUpEvent.into())
+                    .map_err(|_| EventLoopClosed(WakeUpEvent))
+            });
+            let mut driver = Self {
+                state: params.state,
+                logic: params.logic,
+                windows: HashMap::new(),
+                wake_up_proxy,
+                snd_async_action,
+                rcv_async_action,
+                runtime: params.runtime,
+                default_base_color: params.default_base_color,
+                start_callback: params.on_start,
+            };
+            let windows: Vec<_> = (driver.logic)(&mut driver.state)
+                .map(|view| driver.build_window(view))
+                .collect();
+            let params = MasonryAppParams::default().with_fonts(params.fonts);
+            (driver, windows, params)
+        }
     }
 }
 
-impl<State, Logic, WindowIter> MasonryDriver<State, Logic>
+impl<State, Logic, WindowIter> XilemApp<State, Logic>
 where
     State: 'static,
     Logic: FnMut(&mut State) -> WindowIter,
@@ -184,7 +208,7 @@ where
     }
 }
 
-impl<State, Logic, WindowIter> MasonryDriver<State, Logic>
+impl<State, Logic, WindowIter> XilemApp<State, Logic>
 where
     State: 'static,
     Logic: FnMut(&mut State) -> WindowIter,
@@ -255,7 +279,7 @@ where
     }
 }
 
-impl<State, Logic, WindowIter> AppDriver for MasonryDriver<State, Logic>
+impl<State, Logic, WindowIter> AppDriver for XilemApp<State, Logic>
 where
     State: 'static,
     Logic: FnMut(&mut State) -> WindowIter,

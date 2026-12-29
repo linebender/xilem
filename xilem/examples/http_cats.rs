@@ -21,7 +21,10 @@ use xilem::view::{
     FlexExt, FlexSpacer, ZStackExt, flex_col, flex_row, image, inline_prose, portal, prose,
     sized_box, spinner, split, text_button, worker, zstack,
 };
-use xilem::{EventLoop, EventLoopBuilder, TextAlign, WidgetView, WindowOptions, Xilem, palette};
+use xilem::{
+    EventLoop, EventLoopBuilder, TextAlign, WidgetView, WindowOptions, XilemApp, XilemAppParams,
+    palette,
+};
 
 /// The main state of the application.
 struct HttpCats {
@@ -228,13 +231,13 @@ pub(crate) fn run(event_loop: EventLoopBuilder) -> Result<(), EventLoopError> {
         download_sender: None,
     };
 
-    let app = Xilem::new_simple(
+    let params = XilemAppParams::new(
         data,
         HttpCats::view,
         WindowOptions::new("HTTP cats").with_min_inner_size(LogicalSize::new(200., 200.)),
     );
 
-    app.run_in(event_loop)
+    XilemApp::run(params, event_loop)
 }
 
 impl Status {

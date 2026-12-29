@@ -12,7 +12,8 @@ use xilem::view::{
     prose, repeat_tracks, text_button,
 };
 use xilem::{
-    Color, EventLoop, EventLoopBuilder, TextAlign, WidgetView, WindowOptions, Xilem, palette,
+    Color, EventLoop, EventLoopBuilder, TextAlign, WidgetView, WindowOptions, XilemApp,
+    XilemAppParams, palette,
 };
 
 fn app_logic(data: &mut EmojiPagination) -> impl WidgetView<EmojiPagination> + use<> {
@@ -139,8 +140,8 @@ pub(crate) fn run(event_loop: EventLoopBuilder) -> Result<(), EventLoopError> {
         emoji,
     };
 
-    let app = Xilem::new_simple(data, app_logic, WindowOptions::new("Emoji picker"));
-    app.run_in(event_loop)
+    let params = XilemAppParams::new(data, app_logic, WindowOptions::new("Emoji picker"));
+    XilemApp::run(params, event_loop)
 }
 
 struct EmojiInfo {

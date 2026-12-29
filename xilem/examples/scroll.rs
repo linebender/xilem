@@ -11,7 +11,7 @@ use xilem::view::{
     CrossAxisAlignment, GridExt, GridParams, GridTrackSize, MainAxisAlignment, flex_col, flex_row,
     grid, label, portal, repeat_tracks, sized_box, text_button,
 };
-use xilem::{EventLoop, WidgetView, WindowOptions, Xilem};
+use xilem::{EventLoop, WidgetView, WindowOptions, XilemApp, XilemAppParams};
 use xilem_core::one_of::Either;
 
 #[derive(Debug, Clone, Copy, Default)]
@@ -154,7 +154,6 @@ fn app_logic(state: &mut AppState) -> impl WidgetView<AppState> + use<> {
 }
 
 fn main() -> Result<(), EventLoopError> {
-    let app = Xilem::new_simple(AppState::default(), app_logic, WindowOptions::new("Scroll"));
-    app.run_in(EventLoop::with_user_event())?;
-    Ok(())
+    let params = XilemAppParams::new(AppState::default(), app_logic, WindowOptions::new("Scroll"));
+    XilemApp::run(params, EventLoop::with_user_event())
 }

@@ -4,44 +4,37 @@
 use std::iter::Once;
 use std::sync::Arc;
 
-use imaging_vello::VelloRenderer;
 use masonry::core::DefaultProperties;
 use masonry::peniko::{Blob, Color};
-use masonry::theme::{BACKGROUND_COLOR, default_property_set};
-use masonry_winit::app::{
-    DriverCtx, EventLoopBuilder, MasonryAppParams, NewWindow, WakeUpEvent, WindowId,
-};
+use masonry::theme::BACKGROUND_COLOR;
+use masonry_winit::app::{DriverCtx, WindowId};
 use tokio::runtime::Runtime as TokioRuntime;
-use winit::error::EventLoopError;
-use winit::event_loop::EventLoopProxy;
 
-use crate::driver::StartCallback;
 use crate::window_options::WindowCallbacks;
-use crate::{MasonryDriver, WidgetView, WindowOptions, WindowView};
+use crate::xilem_app::StartCallback;
+use crate::{WidgetView, WindowOptions, WindowView};
 
-// TODO - Rename to `XilemAppParams`.
-/// Runtime builder.
-#[must_use = "A Xilem app does nothing unless ran."]
-pub struct Xilem<State, Logic> {
-    state: State,
-    logic: Logic,
-    runtime: Arc<TokioRuntime>,
-    default_properties: Option<DefaultProperties>,
-    default_base_color: Color,
+/// Parameters for making a Xilem app.
+#[must_use]
+pub struct XilemAppParams<State, Logic> {
+    pub(crate) state: State,
+    pub(crate) logic: Logic,
+    pub(crate) runtime: Arc<TokioRuntime>,
+    pub(crate) default_properties: Option<DefaultProperties>,
+    pub(crate) default_base_color: Color,
     // Font data to include in loading.
-    fonts: Vec<Blob<u8>>,
+    pub(crate) fonts: Vec<Blob<u8>>,
     // Callback invoked once on startup, after windows creation.
-    on_start: Option<Box<StartCallback>>,
+    pub(crate) on_start: Option<Box<StartCallback>>,
 }
 
-impl<State> Xilem<State, Box<dyn FnMut(&mut State) -> Once<WindowView<State>>>> {
-    // TODO - Rename to new()
-    /// Create an app builder for a single window app with fixed window attributes
+impl<State> XilemAppParams<State, Box<dyn FnMut(&mut State) -> Once<WindowView<State>>>> {
+    /// Create an app params for a single-window app with fixed window attributes
     /// that exits once the window is closed.
     ///
     /// If you want to have multiple windows or change e.g. the window title depending
     /// on the state you should instead use [`Self::new_with`] (which this function wraps).
-    pub fn new_simple<View>(
+    pub fn new<View>(
         state: State,
         logic: impl FnMut(&mut State) -> View + 'static,
         window_options: WindowOptions<State>,
@@ -57,7 +50,7 @@ impl<State> Xilem<State, Box<dyn FnMut(&mut State) -> Once<WindowView<State>>>> 
         )
     }
 
-    /// Same as [`Self::new_simple`] but allows passing an existing tokio runtime.
+    /// Same as [`Self::new`] but allows passing an existing tokio runtime.
     pub fn new_with_runtime<View>(
         state: State,
         mut logic: impl FnMut(&mut State) -> View + 'static,
@@ -69,7 +62,7 @@ impl<State> Xilem<State, Box<dyn FnMut(&mut State) -> Once<WindowView<State>>>> 
     {
         let window_id = WindowId::next();
         let callbacks = Arc::new(window_options.callbacks);
-        Xilem::new_with(
+        XilemAppParams::new_with(
             state,
             Box::new(move |state| {
                 let callbacks = callbacks.clone();
@@ -96,18 +89,18 @@ impl<State> Xilem<State, Box<dyn FnMut(&mut State) -> Once<WindowView<State>>>> 
     }
 }
 
-impl<State, Logic, WindowIter> Xilem<State, Logic>
+impl<State, Logic, WindowIter> XilemAppParams<State, Logic>
 where
     State: 'static,
     Logic: FnMut(&mut State) -> WindowIter + 'static,
     WindowIter: Iterator<Item = WindowView<State>>,
 {
-    /// Initialize the builder state for your app with an app logic function that returns a window iterator.
+    /// Initialize the params for your app with an app logic function that returns a window iterator.
     pub fn new_with_windows(state: State, logic: Logic) -> Self {
         Self::new_with(state, logic, Arc::new(TokioRuntime::new().unwrap()))
     }
 
-    /// Initialize the builder state for your app with a custom runtime and an app logic function that returns a window iterator.
+    /// Initialize the params for your app with a custom runtime and an app logic function that returns a window iterator.
     pub fn new_with(state: State, logic: Logic, runtime: Arc<TokioRuntime>) -> Self {
         Self {
             state,
@@ -128,14 +121,12 @@ where
         self
     }
 
-    // TODO: Find better ways to customize default property set.
     /// Sets default properties of widget tree.
     pub fn with_default_properties(mut self, default_properties: DefaultProperties) -> Self {
         self.default_properties = Some(default_properties);
         self
     }
 
-    // TODO: Find better ways to customize default base color.
     /// Sets default base color of windows.
     pub fn with_default_base_color(mut self, default_base_color: Color) -> Self {
         self.default_base_color = default_base_color;
@@ -149,47 +140,5 @@ where
     ) -> Self {
         self.on_start = Some(Box::new(callback));
         self
-    }
-
-    /// Run app with custom window attributes.
-    pub fn run_in(mut self, mut event_loop: EventLoopBuilder) -> Result<(), EventLoopError> {
-        let event_loop = event_loop.build()?;
-        let proxy = event_loop.create_proxy();
-        let default_properties = self
-            .default_properties
-            .take()
-            .unwrap_or_else(default_property_set);
-        let (driver, windows, params) = self.into_driver_and_windows(proxy);
-
-        masonry_winit::app::run_with::<VelloRenderer, _>(
-            params,
-            event_loop,
-            windows,
-            driver,
-            default_properties,
-        )
-    }
-
-    /// Builds the [`MasonryDriver`] and the initial windows.
-    ///
-    /// The given event proxy sends stateless events to the winit event loop
-    /// when a background thread requires a logic update.
-    pub fn into_driver_and_windows<WinitEvent: From<WakeUpEvent> + Send + Sync>(
-        self,
-        proxy: EventLoopProxy<WinitEvent>,
-    ) -> (
-        MasonryDriver<State, Logic>,
-        Vec<NewWindow>,
-        MasonryAppParams,
-    ) {
-        MasonryDriver::new(
-            self.state,
-            self.logic,
-            proxy,
-            self.runtime,
-            self.default_base_color,
-            self.fonts,
-            self.on_start,
-        )
     }
 }

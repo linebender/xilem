@@ -21,7 +21,7 @@ use winit::event_loop::ControlFlow;
 use winit::keyboard::{KeyCode, PhysicalKey};
 use xilem::style::Style;
 use xilem::view::{Label, button, flex_row, label, sized_box};
-use xilem::{EventLoop, WidgetView, WindowOptions, Xilem};
+use xilem::{EventLoop, WidgetView, WindowOptions, XilemApp, XilemAppParams};
 
 /// A component to make a bigger than usual button.
 fn big_button<F: Fn(&mut i32) + Send + Sync + 'static>(
@@ -120,13 +120,13 @@ fn main() -> Result<(), EventLoopError> {
     let window_size = winit::dpi::LogicalSize::new(800.0, 800.0);
     let window_options = WindowOptions::new("External event loop").with_min_inner_size(window_size);
 
-    let xilem = Xilem::new_simple(0, app_logic, window_options);
+    let xilem_params = XilemAppParams::new(0, app_logic, window_options);
 
     let event_loop = EventLoop::with_user_event().build().unwrap();
     let proxy = event_loop.create_proxy();
-    let (driver, windows, params) = xilem.into_driver_and_windows(proxy);
+    let (driver, windows, masonry_params) = XilemApp::prepare(xilem_params, proxy);
     let masonry_app = masonry_winit::app::MasonryApp::new::<VelloRenderer, _>(
-        params,
+        masonry_params,
         event_loop.create_proxy(),
         event_loop.owned_display_handle(),
         windows,

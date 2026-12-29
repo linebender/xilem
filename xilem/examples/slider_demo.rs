@@ -20,7 +20,7 @@ use xilem::view::{
     FlexExt, FlexSpacer, MainAxisAlignment, canvas, checkbox, flex, flex_col, flex_row, label,
     slider, text_button,
 };
-use xilem::{EventLoop, WidgetView, WindowOptions, Xilem};
+use xilem::{EventLoop, WidgetView, WindowOptions, XilemApp, XilemAppParams};
 
 // --- Application State ---
 /// Represents the state of our color picker application.
@@ -169,6 +169,6 @@ fn main() -> Result<(), EventLoopError> {
     let min_window_size = LogicalSize::new(440., 300.);
     let window_options =
         WindowOptions::new("Slider Demo - Color Picker").with_min_inner_size(min_window_size);
-    let app = Xilem::new_simple(app_data, app_logic, window_options);
-    app.run_in(EventLoop::with_user_event())
+    let params = XilemAppParams::new(app_data, app_logic, window_options);
+    XilemApp::run(params, EventLoop::with_user_event())
 }
