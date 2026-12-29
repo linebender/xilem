@@ -16,8 +16,8 @@ mod calc;
 #[unsafe(no_mangle)]
 fn android_main(app: winit::platform::android::activity::AndroidApp) {
     use calc::run;
-    use xilem::winit::platform::android::EventLoopBuilderExtAndroid;
     use xilem::EventLoop;
+    use xilem::winit::platform::android::EventLoopBuilderExtAndroid;
 
     let mut event_loop = EventLoop::with_user_event();
     event_loop.with_android_app(app);
