@@ -231,7 +231,7 @@ impl Placehero {
             )))
         } else if let Some(timeline) = self.timeline.as_mut() {
             OneOf::E(map_state(
-                timeline.view(self.mastodon.clone()),
+                timeline.view(),
                 // In the current edition of the app, the timeline is never removed
                 // If it ever is, we'll need to be more careful here.
                 // The patterns are still in flux.

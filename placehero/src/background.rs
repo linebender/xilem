@@ -70,14 +70,12 @@ impl BackgroundDriver {
         state: &Placehero,
         req: TimelineContinuationRequest,
     ) {
-        // TODO - Move to TimelineContinuationRequest
-        let user_id = state.timeline.as_ref().unwrap().user_id.to_string();
         let mastodon = state.mastodon.clone();
         let snd_timeline_statuses = self.snd_timeline_statuses.clone();
         self.runtime.spawn(async move {
             let result = mastodon
                 .get_account_statuses(
-                    user_id,
+                    req.user_id,
                     Some(&GetAccountStatusesInputOptions {
                         max_id: req.max_id,
                         exclude_reblogs: Some(false),

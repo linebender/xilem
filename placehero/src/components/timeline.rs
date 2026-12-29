@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use megalodon::entities::{Account, Status};
-use megalodon::megalodon::GetAccountStatusesInputOptions;
 use xilem::WidgetView;
 use xilem::core::one_of::{OneOf, OneOf3};
 use xilem::core::views::fork;
@@ -10,14 +9,11 @@ use xilem::masonry::core::ArcStr;
 use xilem::masonry::layout::AsUnit;
 use xilem::palette::css;
 use xilem::style::{Padding, Style, TextAlign};
-use xilem::tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender};
 use xilem::views::{
     MainAxisAlignment, flex_col, flex_row, prose, request, sized_box, spinner, virtual_scroll,
-    worker_raw,
 };
 
 use super::base_status;
-use crate::Mastodon;
 use crate::actions::Navigation;
 use crate::background::TIMELINE_CONT_R;
 
@@ -25,6 +21,8 @@ const BUFFER: usize = 3;
 
 #[derive(Debug, Default, Clone, PartialEq, Eq, Hash)]
 pub(crate) struct TimelineContinuationRequest {
+    /// The id of the user whose timeline is being loaded
+    pub(crate) user_id: String,
     /// The "max id" to send with the request.
     pub(crate) max_id: Option<String>,
 }
@@ -54,11 +52,7 @@ impl Timeline {
         }
     }
 
-    #[allow(unused, reason = "TODO")]
-    pub(crate) fn view(&mut self, mastodon: Mastodon) -> impl WidgetView<Self, Navigation> + use<> {
-        // We clone the relevant user id for use in `worker_raw`
-        // (We plan for the function which makes the future to have access to the app state, but that hasn't happened yet)
-        let user = self.user_id.clone();
+    pub(crate) fn view(&mut self) -> impl WidgetView<Self, Navigation> + use<> {
         virtual_scroll(
             // Show the statuses which have been loaded
             // We currently never unload previous statuses (note that the widgets but not the remainder are)
@@ -75,6 +69,7 @@ impl Timeline {
                     // Kick off the next request
                     timeline.pending_id = true;
                     let request_key = TimelineContinuationRequest {
+                        user_id: timeline.user_id.to_string(),
                         // The max id is the newest status which will be excluded; i.e. we request
                         // all the statuses from before the last loaded one
                         // (If we haven't loaded any yet, we just load the first n)
