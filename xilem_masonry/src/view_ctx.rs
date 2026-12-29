@@ -90,6 +90,10 @@ impl ViewCtx {
         &self.runtime
     }
 
+    /// Marks this view as requesting the specified data.
+    ///
+    /// Views that call this method should call [`Self::cancel_request()`] in their
+    /// `teardown()` method.
     #[track_caller]
     pub fn register_request<Req: Debug + Clone + Eq + Hash + 'static>(
         &mut self,
@@ -100,6 +104,7 @@ impl ViewCtx {
             .register_request(&mut self.queue, symbol, request_key);
     }
 
+    /// Marks that this view is now longer requesting the specified data.
     #[track_caller]
     pub fn cancel_request<Req: Debug + Clone + Eq + Hash + 'static>(
         &mut self,
@@ -163,6 +168,7 @@ impl ViewCtx {
 
     // TODO - Find better way to split ViewCtx methods between
     // "for users" and "for frameworks"
+    // Move to `internals` module?
 
     /// Creates a new `ViewCtx` for rebuilding the widget tree.
     ///
@@ -178,9 +184,12 @@ impl ViewCtx {
             environment: Environment::new(),
             requests: Requests::new(),
             queue: GlobalQueue::new(),
-        } // Copyright 2025 the Xilem Authors
+        }
     }
 
+    /// Take all the global events sent to this context handler.
+    ///
+    /// You almost never need to call this method unless you're building your own framework.
     pub fn take_events(&mut self) -> VecDeque<GlobalMessage> {
         std::mem::take(&mut self.queue.queue)
     }

@@ -10,11 +10,34 @@ use xilem_core::{DynMessage, anymore::AnyDebug};
 /// [`Selector`]: struct.Selector.html
 pub(crate) type SymbolId = &'static str;
 
-/// TODO - Document
+/// A stateless marker meant to represent a specific type.
+///
+/// Some APIs in Xilem (such as global requests) inherently require passing
+/// strictly-typed messages into a global type-erased queue.
+///
+/// The user is in control of both ends of that process (e.g. they send messages to
+/// [`crate::ViewCtx`] and read messages from a backend-dependent handler) but can
+/// still end up with downcast errors if they're not careful.
+///
+/// By requiring that users pass `Symbol` values to Xilem APIs,
+/// they can be hardened against some types of error,
+/// or give better messages when these errors happen.
+///
+/// You should usually create instances of `Symbol` as global constants, e.g.:
+///
+/// ```
+/// # struct MyStatusStruct;
+/// const STATUS_UPDATE: Symbol<MyStatusStruct> = Symbol::new("status-update");
+/// ```
+
 pub struct Symbol<T>(SymbolId, PhantomData<T>);
 
 impl<T> Symbol<T> {
     /// Create a new `Symbol` with the given string.
+    ///
+    /// Every symbol should be created with a unique string;
+    /// creating two symbols with the same string and different types provoke panics
+    /// in Xilem APIs.
     pub const fn new(s: &'static str) -> Self {
         Self(s, PhantomData)
     }
