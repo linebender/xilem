@@ -182,10 +182,7 @@ pub struct Provides<State, Action, Context: Resource, InitialContext, ChildView>
 }
 
 #[derive(Debug)]
-#[expect(
-    unnameable_types,
-    reason = "Implementation detail, public because of trait visibility rules"
-)]
+#[doc(hidden)]
 pub struct ProvidesState<ChildState> {
     child_state: ChildState,
     this_state: Option<EnvironmentItem>,
@@ -399,10 +396,7 @@ pub struct WithContext<State, Action, Context: Resource, Child, ChildView> {
 }
 
 #[derive(Debug)]
-#[expect(
-    unnameable_types,
-    reason = "Implementation detail, public because of trait visibility rules"
-)]
+#[doc(hidden)]
 pub struct WithContextState<ChildState, ChildView> {
     prev: ChildView,
     child_state: ChildState,
@@ -634,10 +628,7 @@ where
     }
 }
 
-#[expect(
-    unnameable_types,
-    reason = "Implementation detail, public because of trait visibility rules"
-)]
+#[doc(hidden)]
 #[derive(Debug)]
 pub struct OnActionWithContextState<ChildState> {
     child_state: ChildState,
