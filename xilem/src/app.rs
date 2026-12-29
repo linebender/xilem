@@ -172,8 +172,8 @@ where
 
     /// Builds the [`MasonryDriver`] and the initial windows.
     ///
-    /// The given event sink function sends the given event to the event loop
-    /// and returns the given event as an error in case the event loop is stopped.
+    /// The given event proxy sends stateless events to the winit event loop
+    /// when a background thread requires a logic update.
     pub fn into_driver_and_windows<WinitEvent: From<WakeUpEvent> + Send + Sync>(
         self,
         proxy: EventLoopProxy<WinitEvent>,
