@@ -30,7 +30,7 @@ use xilem::core::{NoElement, View};
 use xilem::masonry::layout::AsUnit;
 use xilem::style::{Style, TextAlign};
 use xilem::tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender};
-use xilem::view::{
+use xilem::views::{
     CrossAxisAlignment, FlexExt, MainAxisAlignment, flex_col, flex_row, label, prose, sized_box,
     spinner, split, task_raw, text_button, text_input, worker_raw,
 };

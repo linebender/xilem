@@ -20,7 +20,7 @@ use winit::event::ElementState;
 use winit::event_loop::ControlFlow;
 use winit::keyboard::{KeyCode, PhysicalKey};
 use xilem::style::Style;
-use xilem::view::{Label, button, flex_row, label, sized_box};
+use xilem::views::{Label, button, flex_row, label, sized_box};
 use xilem::{EventLoop, WidgetView, WindowOptions, XilemApp, XilemAppParams};
 
 /// A component to make a bigger than usual button.

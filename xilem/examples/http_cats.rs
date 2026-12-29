@@ -18,7 +18,7 @@ use xilem::core::views::fork;
 use xilem::peniko::{Blob, ImageAlphaType, ImageData, ImageFormat};
 use xilem::style::Style as _;
 use xilem::style::TextAlign;
-use xilem::view::{
+use xilem::views::{
     FlexExt, FlexSpacer, ZStackExt, flex_col, flex_row, image, inline_prose, portal, prose,
     sized_box, spinner, split, text_button, worker, zstack,
 };
@@ -214,7 +214,7 @@ impl Status {
             FlexSpacer::Fixed(10.px()),
             image.flex(1.),
         ))
-        .main_axis_alignment(xilem::view::MainAxisAlignment::Start)
+        .main_axis_alignment(xilem::views::MainAxisAlignment::Start)
     }
 }
 

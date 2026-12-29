@@ -17,7 +17,7 @@ use crate::{Pod, ViewCtx, WidgetView};
 ///
 /// ```rust,no_run
 /// # use xilem_masonry as xilem;
-/// # use xilem::{view::{spinner, flex_col}, WidgetView, core::one_of::Either};
+/// # use xilem::{views::{spinner, flex_col}, WidgetView, core::one_of::Either};
 /// # struct ApiClient;
 /// # struct RequestState { pending: bool }
 /// # impl RequestState {

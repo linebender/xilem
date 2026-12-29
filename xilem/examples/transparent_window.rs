@@ -11,7 +11,7 @@ use winit::error::EventLoopError;
 use xilem::peniko::Color;
 use xilem::style::Style;
 use xilem::{EventLoop, WindowId, WindowView, XilemAppParams};
-use xilem::{XilemApp, view::*};
+use xilem::{XilemApp, views::*};
 
 #[derive(Debug, Clone)]
 struct AppState {

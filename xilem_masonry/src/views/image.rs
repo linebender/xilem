@@ -8,7 +8,7 @@ use masonry::peniko::ImageBrush;
 use masonry::widgets;
 
 use crate::core::{MessageCtx, MessageResult, Mut, View, ViewMarker};
-use crate::view::Prop;
+use crate::views::Prop;
 use crate::{Pod, ViewCtx, WidgetView};
 
 pub use masonry::properties::ObjectFit;

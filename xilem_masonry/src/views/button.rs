@@ -9,7 +9,7 @@ pub use masonry::core::PointerButton;
 use masonry::widgets::{self, ButtonPress};
 
 use crate::core::{MessageCtx, MessageResult, Mut, View, ViewId, ViewMarker, ViewPathTracker};
-use crate::view::{Label, label};
+use crate::views::{Label, label};
 use crate::{Pod, ViewCtx, WidgetView};
 
 /// A button which calls `callback` when the primary mouse button (normally left) is pressed.
@@ -34,7 +34,7 @@ use crate::{Pod, ViewCtx, WidgetView};
 /// ```
 /// # use xilem_masonry as xilem;
 /// use xilem::masonry::parley::style::FontWeight;
-/// use xilem::view::{button, label};
+/// use xilem::views::{button, label};
 /// # use xilem::WidgetView;
 ///
 /// struct State {
@@ -55,7 +55,7 @@ use crate::{Pod, ViewCtx, WidgetView};
 /// ```
 /// # use xilem_masonry as xilem;
 /// use xilem::masonry::parley::style::FontWeight;
-/// use xilem::view::{button, label, flex_row, FlexExt};
+/// use xilem::views::{button, label, flex_row, FlexExt};
 /// # use xilem::WidgetView;
 /// # type State = u32;
 ///

@@ -8,7 +8,7 @@ use std::hint::black_box;
 use xilem::WidgetView;
 use xilem::core::MessageResult;
 use xilem::core::views::map_message_result;
-use xilem::view::{
+use xilem::views::{
     checkbox, flex_row, label, portal, progress_bar, prose, sized_box, slider, spinner, split,
     text_button, text_input,
 };

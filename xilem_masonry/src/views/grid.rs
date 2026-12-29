@@ -22,7 +22,7 @@ pub use masonry::widgets::{GridParams, GridTrackSize};
 /// # use xilem_masonry as xilem;
 /// use masonry::layout::Length;
 /// use xilem::style::Style;
-/// use xilem::view::{GridExt, GridParams, GridTrackSize, text_button, grid, label, repeat_tracks};
+/// use xilem::views::{GridExt, GridParams, GridTrackSize, text_button, grid, label, repeat_tracks};
 ///
 /// const GRID_GAP: Length = Length::const_px(2.);
 ///
@@ -413,7 +413,7 @@ pub trait GridExt<State: 'static, Action: 'static>: WidgetView<State, Action> {
     /// # Examples
     /// ```
     /// # use xilem_masonry as xilem;
-    /// use xilem::view::{GridExt, GridParams, GridTrackSize, grid, prose, repeat_tracks, text_button};
+    /// use xilem::views::{GridExt, GridParams, GridTrackSize, grid, prose, repeat_tracks, text_button};
     /// # use xilem::WidgetView;
     ///
     /// # fn view<State: 'static>() -> impl WidgetView<State> {
@@ -446,7 +446,7 @@ pub trait GridExt<State: 'static, Action: 'static>: WidgetView<State, Action> {
     /// # Examples
     /// ```
     /// # use xilem_masonry as xilem;
-    /// use xilem::view::{GridExt, GridParams, GridTrackSize, grid, prose, repeat_tracks, text_button};
+    /// use xilem::views::{GridExt, GridParams, GridTrackSize, grid, prose, repeat_tracks, text_button};
     /// # use xilem::WidgetView;
     ///
     /// # fn view<State: 'static>() -> impl WidgetView<State> {

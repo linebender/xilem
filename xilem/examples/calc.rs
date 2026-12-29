@@ -11,7 +11,7 @@ use winit::dpi::LogicalSize;
 use winit::error::EventLoopError;
 use xilem::peniko::Color;
 use xilem::style::{BorderColor, Style};
-use xilem::view::{
+use xilem::views::{
     FlexSequence, FlexSpacer, GridExt, GridParams, GridSequence, GridTrackSize, button, flex_row,
     grid, label, repeat_tracks, text_button,
 };

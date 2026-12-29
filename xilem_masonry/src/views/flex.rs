@@ -46,7 +46,7 @@ use crate::{AnyWidgetView, Pod, ViewCtx, WidgetView};
 /// use xilem::masonry::properties::types::{CrossAxisAlignment, MainAxisAlignment};
 /// use xilem::masonry::kurbo::Axis;
 /// use xilem::masonry::layout::AsUnit;
-/// use xilem::view::{button, text_button, flex, label, sized_box, FlexExt as _, FlexSpacer, Label};
+/// use xilem::views::{button, text_button, flex, label, sized_box, FlexExt as _, FlexSpacer, Label};
 /// use xilem::style::Style;
 /// use xilem::WidgetView;
 ///
@@ -153,7 +153,7 @@ impl<Seq, State, Action> Flex<Seq, State, Action> {
 mod hidden {
     use super::FlexItem;
     use crate::core::{AppendVec, View};
-    use crate::view::FlexElement;
+    use crate::views::FlexElement;
     use crate::{AnyWidgetView, ViewCtx};
 
     #[doc(hidden)]
@@ -425,7 +425,7 @@ impl ElementSplice<FlexElement> for FlexSplice<'_, '_> {
 ///
 /// ```
 /// # use xilem_masonry as xilem;
-/// use xilem::view::{label, FlexSequence, FlexExt as _};
+/// use xilem::views::{label, FlexSequence, FlexExt as _};
 ///
 /// fn label_sequence<State: 'static>(
 ///     labels: impl Iterator<Item = &'static str>,
@@ -453,7 +453,7 @@ pub trait FlexExt<State: 'static, Action: 'static>: WidgetView<State, Action> {
     /// # use xilem_masonry as xilem;
     /// use xilem::masonry::kurbo::Axis;
     /// use xilem::masonry::layout::AsUnit;
-    /// use xilem::view::{text_button, label, flex, CrossAxisAlignment, FlexSpacer, FlexExt};
+    /// use xilem::views::{text_button, label, flex, CrossAxisAlignment, FlexSpacer, FlexExt};
     /// # use xilem::WidgetView;
     ///
     /// # fn view<State: 'static>() -> impl WidgetView<State> {
@@ -482,7 +482,7 @@ pub trait FlexExt<State: 'static, Action: 'static>: WidgetView<State, Action> {
     /// # use xilem_masonry as xilem;
     /// use xilem::masonry::kurbo::Axis;
     /// use xilem::masonry::layout::AsUnit;
-    /// use xilem::view::{flex, label, FlexSpacer, FlexExt, AnyFlexChild};
+    /// use xilem::views::{flex, label, FlexSpacer, FlexExt, AnyFlexChild};
     /// # use xilem::WidgetView;
     ///
     /// # fn view<State: 'static>() -> impl WidgetView<State> {
@@ -515,7 +515,7 @@ pub struct FlexItem<V, State, Action> {
 /// # use xilem_masonry as xilem;
 /// use xilem::masonry::kurbo::Axis;
 /// use xilem::masonry::layout::AsUnit;
-/// use xilem::view::{text_button, label, flex_item, flex, CrossAxisAlignment, FlexSpacer};
+/// use xilem::views::{text_button, label, flex_item, flex, CrossAxisAlignment, FlexSpacer};
 /// # use xilem::WidgetView;
 ///
 /// # fn view<State: 'static>() -> impl WidgetView<State> {
@@ -695,7 +695,7 @@ impl FlexSpacer {
     /// # use xilem_masonry as xilem;
     /// use xilem::masonry::kurbo::Axis;
     /// use xilem::masonry::layout::AsUnit;
-    /// use xilem::view::{flex, FlexSpacer};
+    /// use xilem::views::{flex, FlexSpacer};
     /// # use xilem::WidgetView;
     ///
     /// # fn view<State: 'static>() -> impl WidgetView<State> {
@@ -720,7 +720,7 @@ where
     /// ```
     /// # use xilem_masonry as xilem;
     /// use xilem::masonry::kurbo::Axis;
-    /// use xilem::view::{flex, flex_item, label};
+    /// use xilem::views::{flex, flex_item, label};
     /// # use xilem::WidgetView;
     ///
     /// # fn view<State: 'static>() -> impl WidgetView<State> {

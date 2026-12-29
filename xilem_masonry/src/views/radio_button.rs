@@ -11,7 +11,7 @@ use masonry::widgets::{self, RadioButtonSelected};
 ///
 /// # Example
 /// ```ignore
-/// use xilem::view::{flex_row, radio_button};
+/// use xilem::views::{flex_row, radio_button};
 ///
 /// #[derive(Debug, PartialEq, Eq)]
 /// enum Fruit {

@@ -6,7 +6,7 @@ use xilem::masonry::layout::AsUnit;
 use xilem::style::FontWeight;
 use xilem::style::Style;
 use xilem::style::TextAlign;
-use xilem::view::{
+use xilem::views::{
     CrossAxisAlignment, FlexExt, FlexSequence, FlexSpacer, MainAxisAlignment, flex_col, flex_row,
     inline_prose, label, prose, text_button,
 };

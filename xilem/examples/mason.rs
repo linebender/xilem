@@ -14,7 +14,7 @@ use xilem::kurbo::{Axis, Size};
 use xilem::style::Style as _;
 use xilem::style::{FontWeight, InsertNewline, TextAlign};
 use xilem::tokio::time;
-use xilem::view::{
+use xilem::views::{
     FlexExt as _, FlexSpacer, MainAxisAlignment, PointerButton, button_any_pointer, checkbox, flex,
     flex_col, flex_row, label, prose, resize_observer, task, text_button, text_input,
 };

@@ -7,7 +7,7 @@ use xilem::{
     WidgetView,
     core::one_of::Either,
     style::TextAlign,
-    view::{CrossAxisAlignment, FlexExt, flex_col, label, prose},
+    views::{CrossAxisAlignment, FlexExt, flex_col, label, prose},
 };
 
 use crate::login_flow::login_model::LoginData;

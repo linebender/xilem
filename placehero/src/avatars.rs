@@ -16,7 +16,7 @@ use xilem::palette::css;
 use xilem::peniko::{Blob, ImageFormat};
 use xilem::style::{Gradient, Style as _};
 use xilem::tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender};
-use xilem::view::{env_worker, image, sized_box, spinner};
+use xilem::views::{env_worker, image, sized_box, spinner};
 use xilem::{ViewCtx, WidgetView, tokio};
 
 #[derive(Debug)]

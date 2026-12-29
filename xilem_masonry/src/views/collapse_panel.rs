@@ -5,7 +5,7 @@ use std::marker::PhantomData;
 
 use crate::core::{MessageCtx, MessageResult, Mut, View, ViewId, ViewMarker, ViewPathTracker};
 use crate::masonry::widgets;
-use crate::view::Label;
+use crate::views::Label;
 use crate::{Pod, ViewCtx, WidgetView};
 
 /// Returns collapsible panel with a header that contains a child widget.

@@ -20,7 +20,7 @@ use crate::{Pod, ViewCtx, WidgetView};
 ///
 /// ```ignore
 /// # use xilem_masonry as xilem;
-/// use xilem::view::{split, label};
+/// use xilem::views::{split, label};
 ///
 /// split(
 ///     label("Left view"),
@@ -33,7 +33,7 @@ use crate::{Pod, ViewCtx, WidgetView};
 ///
 /// ```ignore
 /// # use xilem_masonry as xilem;
-/// use xilem::view::{split, label};
+/// use xilem::views::{split, label};
 ///
 /// split(label("Left view"), label("Right view"))
 ///     .split_axis(Axis::Horizontal)

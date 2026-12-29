@@ -11,7 +11,7 @@ use masonry::widgets;
 use masonry::widgets::{InsertNewline, TextAction};
 
 use crate::core::{MessageCtx, MessageResult, Mut, View, ViewMarker};
-use crate::view::Prop;
+use crate::views::Prop;
 use crate::{Pod, ViewCtx, WidgetView as _};
 
 // FIXME - A major problem of the current approach (always setting the text_input contents)
@@ -43,7 +43,7 @@ type Callback<State, Action> = Box<dyn Fn(&mut State, String) -> Action + Send +
 ///
 /// ```
 /// # use xilem_masonry as xilem;
-/// # use xilem::view::text_input;
+/// # use xilem::views::text_input;
 /// # use xilem::WidgetView;
 ///
 /// struct State {
@@ -61,7 +61,7 @@ type Callback<State, Action> = Box<dyn Fn(&mut State, String) -> Action + Send +
 ///
 /// ```
 /// # use xilem_masonry as xilem;
-/// use xilem::view::text_input;
+/// use xilem::views::text_input;
 /// use xilem::masonry::widgets::InsertNewline;
 /// # use xilem::WidgetView;
 ///

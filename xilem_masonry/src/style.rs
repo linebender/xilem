@@ -9,7 +9,7 @@ use masonry::peniko::Color;
 use masonry::properties::{ContentColor, Dimensions, Gap, LineBreaking};
 
 use crate::WidgetView;
-use crate::view::{FocusOnAppear, Focused, Prop};
+use crate::views::{FocusOnAppear, Focused, Prop};
 
 pub use masonry::parley::Alignment as TextAlign;
 pub use masonry::parley::style::FontWeight;
@@ -175,7 +175,7 @@ pub trait Style<State: 'static, Action: 'static>: WidgetView<State, Action> + Si
     ///
     /// [text focus]: masonry::doc::internals_02_masonry_concepts#text-focus
     fn focus_on_appear(self, on_appear: bool) -> FocusOnAppear<Self, State, Action> {
-        crate::view::focus_on_appear(self, on_appear)
+        crate::views::focus_on_appear(self, on_appear)
     }
 
     /// Imperatively moves [text focus] on the *edge* of `focused`:
@@ -190,7 +190,7 @@ pub trait Style<State: 'static, Action: 'static>: WidgetView<State, Action> + Si
     ///
     /// [text focus]: masonry::doc::internals_02_masonry_concepts#text-focus
     fn focus(self, focused: bool) -> Focused<Self, State, Action> {
-        crate::view::focused(self, focused)
+        crate::views::focused(self, focused)
     }
 }
 

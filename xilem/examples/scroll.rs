@@ -7,7 +7,7 @@ use masonry::layout::AsUnit;
 use winit::error::EventLoopError;
 use xilem::peniko::color::AlphaColor;
 use xilem::style::Style;
-use xilem::view::{
+use xilem::views::{
     CrossAxisAlignment, GridExt, GridParams, GridTrackSize, MainAxisAlignment, flex_col, flex_row,
     grid, label, portal, repeat_tracks, sized_box, text_button,
 };

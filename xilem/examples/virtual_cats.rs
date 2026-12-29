@@ -22,7 +22,7 @@ use xilem::peniko::Color;
 use xilem::peniko::{Blob, ImageAlphaType, ImageData, ImageFormat};
 use xilem::style::Style as _;
 use xilem::style::{FontWeight, TextAlign};
-use xilem::view::{
+use xilem::views::{
     ObjectFit, ZStackExt, flex_col, image, label, prose, spinner, virtual_scroll, zstack,
 };
 use xilem::{EventLoop, EventLoopBuilder, WidgetView, WindowOptions, XilemApp, XilemAppParams};
@@ -64,7 +64,7 @@ impl VirtualCats {
             // N.B. If we wanted to batch requests, the lifecycle unfortunately gets a
             // lot more complicated currently.
             // Note that if this item scrolls offscreen, the ongoing load will be cancelled.
-            Some(xilem::view::task_raw(
+            Some(xilem::views::task_raw(
                 move |proxy, _| {
                     async move {
                         let url = format!("https://http.cat/{code}");
@@ -117,7 +117,7 @@ impl VirtualCats {
                     .weight(FontWeight::BOLD);
 
                 let view = flex_col((errorstring, emojicat))
-                    .cross_axis_alignment(xilem::view::CrossAxisAlignment::Start)
+                    .cross_axis_alignment(xilem::views::CrossAxisAlignment::Start)
                     .background_color(WHITE)
                     .padding(16.px())
                     .corner_radius(8.px());

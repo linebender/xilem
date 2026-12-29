@@ -29,7 +29,7 @@
 //!
 //! ```rust,no_run
 //! use winit::error::EventLoopError;
-//! use xilem::view::{text_button, flex_col, label};
+//! use xilem::views::{text_button, flex_col, label};
 //! use xilem::{EventLoop, WindowOptions, WidgetView, XilemApp, XilemAppParams};
 //!
 //! struct Counter(i32);
@@ -70,19 +70,19 @@
 //!
 //! The primitives your `Xilem` app’s view tree will generally be constructed from:
 //!
-//! * [`flex`][crate::view::flex]: defines how items will be arranged in a row or column
-//! * [`grid`][crate::view::grid]: divides a window into regions and defines the relationship
+//! * [`flex`][crate::views::flex]: defines how items will be arranged in a row or column
+//! * [`grid`][crate::views::grid]: divides a window into regions and defines the relationship
 //!   between inner elements in terms of size and position
-//! * [`sized_box`][crate::view::sized_box]: forces its child to have a specific width and/or height
-//! * [`split`][crate::view::split]: contains two views splitting the area either vertically or horizontally which can be resized.
-//! * [`button`][crate::view::button]: basic button element
-//! * [`image`][crate::view::image]: displays a bitmap image
-//! * [`portal`][crate::view::portal]: a scrollable region
-//! * [`progress_bar`][crate::view::progress_bar]: progress bar element
-//! * [`prose`][crate::view::prose]: displays immutable, selectable text
-//! * [`text_input`][crate::view::text_input]: allows text to be edited by the user
-//! * [`task`][crate::view::task]: launch an async task which will run until the view is no longer in the tree
-//! * [`zstack`][crate::view::zstack]: an element that lays out its children on top of each other
+//! * [`sized_box`][crate::views::sized_box]: forces its child to have a specific width and/or height
+//! * [`split`][crate::views::split]: contains two views splitting the area either vertically or horizontally which can be resized.
+//! * [`button`][crate::views::button]: basic button element
+//! * [`image`][crate::views::image]: displays a bitmap image
+//! * [`portal`][crate::views::portal]: a scrollable region
+//! * [`progress_bar`][crate::views::progress_bar]: progress bar element
+//! * [`prose`][crate::views::prose]: displays immutable, selectable text
+//! * [`text_input`][crate::views::text_input]: allows text to be edited by the user
+//! * [`task`][crate::views::task]: launch an async task which will run until the view is no longer in the tree
+//! * [`zstack`][crate::views::zstack]: an element that lays out its children on top of each other
 //!
 //! You should also expect to use the adapters from Xilem Core, including:
 //!
@@ -100,7 +100,7 @@
 //! # use xilem::WidgetView;
 //! fn app_logic(data: &mut EmojiPagination) -> impl WidgetView<EmojiPagination> + use<> {
 //!    // ...
-//!    # xilem::view::label("Not meaningful!")
+//!    # xilem::views::label("Not meaningful!")
 //! }
 //! ```
 //!
@@ -159,7 +159,7 @@ pub use winit;
 pub use masonry_winit::{EventLoop, EventLoopBuilder, WindowId};
 pub use xilem_core as core;
 pub use xilem_masonry::style;
-pub use xilem_masonry::view;
+pub use xilem_masonry::views;
 pub use xilem_masonry::{
     AnyWidgetView, InitialRootWidget, MasonryRoot, Pod, ViewCtx, WidgetView, WidgetViewSequence,
 };

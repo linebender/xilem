@@ -13,7 +13,7 @@ use xilem::palette::css;
 use xilem::style::TextAlign;
 use xilem::style::{Padding, Style};
 use xilem::tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender};
-use xilem::view::{
+use xilem::views::{
     MainAxisAlignment, flex_col, flex_row, prose, sized_box, spinner, virtual_scroll, worker_raw,
 };
 

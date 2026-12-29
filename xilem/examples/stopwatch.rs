@@ -18,7 +18,7 @@ use winit::error::EventLoopError;
 use xilem::core::one_of::Either;
 use xilem::core::views::fork;
 use xilem::style::Style;
-use xilem::view::{FlexSequence, FlexSpacer, flex_col, flex_row, label, svg, task, text_button};
+use xilem::views::{FlexSequence, FlexSpacer, flex_col, flex_row, label, svg, task, text_button};
 use xilem::{WidgetView, WindowOptions, XilemApp, XilemAppParams};
 
 const STOPWATCH_SVG: &str = r#"

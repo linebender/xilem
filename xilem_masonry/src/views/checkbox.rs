@@ -17,7 +17,7 @@ use crate::{Pod, ViewCtx};
 /// # Example
 /// ```
 /// # use xilem_masonry as xilem;
-/// use xilem::view::checkbox;
+/// use xilem::views::checkbox;
 /// # use xilem::WidgetView;
 ///
 /// struct State {

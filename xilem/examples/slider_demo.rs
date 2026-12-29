@@ -16,7 +16,7 @@ use masonry::properties::{ThumbColor, ThumbRadius, TrackColor};
 use winit::dpi::LogicalSize;
 use winit::error::EventLoopError;
 use xilem::style::Style;
-use xilem::view::{
+use xilem::views::{
     FlexExt, FlexSpacer, MainAxisAlignment, canvas, checkbox, flex, flex_col, flex_row, label,
     slider, text_button,
 };

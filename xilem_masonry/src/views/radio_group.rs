@@ -10,7 +10,7 @@ use masonry::widgets;
 ///
 /// # Example
 /// ```ignore
-/// use xilem::view::{flex_row, radio_button, radio_group};
+/// use xilem::views::{flex_row, radio_button, radio_group};
 ///
 /// #[derive(Debug, PartialEq, Eq)]
 /// enum Fruit {

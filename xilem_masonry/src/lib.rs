@@ -34,7 +34,7 @@ pub use masonry;
 pub use xilem_core as core;
 
 pub mod style;
-pub mod view;
+pub mod views;
 
 mod one_of;
 

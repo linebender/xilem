@@ -19,7 +19,7 @@ use crate::{Pod, ViewCtx, WidgetView};
 /// scaling up a game board in response more space being available, or switching
 /// to use fewer columns when there is not space to fit multiple columns.
 /// This can be safely used to dynamically access the size of a window
-/// or tab in a [`split`](crate::view::split::split).
+/// or tab in a [`split`](crate::views::split::split).
 ///
 /// See the documentation on the underlying [`ResizeObserver`](widgets::ResizeObserver) for more information.
 ///
@@ -29,7 +29,7 @@ use crate::{Pod, ViewCtx, WidgetView};
 ///
 /// ```rust,no_run
 /// # use xilem_masonry as xilem;
-/// # use xilem::{WidgetView, view::{resize_observer, flex}, masonry::kurbo::{Size, Axis}};
+/// # use xilem::{WidgetView, views::{resize_observer, flex}, masonry::kurbo::{Size, Axis}};
 ///
 /// struct State {
 ///     available_size: Size,

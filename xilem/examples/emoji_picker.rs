@@ -9,7 +9,7 @@ use xilem::core::View;
 use xilem::peniko::Color;
 use xilem::style::Style;
 use xilem::style::TextAlign;
-use xilem::view::{
+use xilem::views::{
     FlexExt, FlexSpacer, GridTrackSize, MainAxisAlignment, button, flex_col, flex_row, grid, label,
     prose, repeat_tracks, text_button,
 };

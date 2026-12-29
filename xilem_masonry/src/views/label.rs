@@ -16,7 +16,7 @@ use crate::{Pod, ViewCtx, WidgetView};
 /// ```
 /// # use xilem_masonry as xilem;
 /// use xilem::masonry::palette;
-/// use xilem::view::label;
+/// use xilem::views::label;
 /// use xilem::style::Style as _;
 /// use xilem::masonry::parley::Alignment as TextAlign;
 /// use xilem::masonry::parley::style::FontWeight;
