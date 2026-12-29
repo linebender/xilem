@@ -12,10 +12,10 @@
 //! [`Background`]: crate::properties::Background
 //! [`Background::Gradient`]: crate::properties::Background::Gradient
 
+pub use masonry_core::properties::types::*;
+
 mod alignment;
 mod animated_f32;
 
 pub use alignment::*;
 pub use animated_f32::*;
-
-pub use masonry_core::properties::types::*;

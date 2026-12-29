@@ -22,6 +22,8 @@ mod track;
 
 pub mod types;
 
+pub use masonry_core::properties::*;
+
 pub use self::animation::*;
 pub use self::checkmark::*;
 pub use self::content_color::*;
@@ -36,5 +38,3 @@ pub use self::selection::*;
 pub use self::slider::*;
 pub use self::step_input::*;
 pub use self::track::*;
-
-pub use masonry_core::properties::*;

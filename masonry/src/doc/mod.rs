@@ -71,7 +71,6 @@ pub use masonry_core::doc::{internals_01_pass_system, internals_02_masonry_conce
 
 // We add some aliases below so that the rest of the doc can link to these documents
 // without including the chapter number.
-
 #[doc(hidden)]
 pub use self::doc_01_creating_app as creating_app;
 #[doc(hidden)]
