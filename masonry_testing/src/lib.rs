@@ -62,14 +62,14 @@ mod test_harness;
 mod test_harness_params;
 mod wrapper_widget;
 
-pub use assert_any::{assert_all, assert_any, assert_none};
-pub use assert_debug_panics::assert_debug_panics_inner;
-pub use debug_name::DebugName;
-pub use modular_widget::ModularWidget;
-pub use recorder_widget::{Record, Recorder, Recording};
-pub use test_harness::{PRIMARY_MOUSE, ROBOTO, TestHarness};
-pub use test_harness_params::TestHarnessParams;
-pub use wrapper_widget::WrapperWidget;
+pub use assert_any::*;
+pub use assert_debug_panics::*;
+pub use debug_name::*;
+pub use modular_widget::*;
+pub use recorder_widget::*;
+pub use test_harness::*;
+pub use test_harness_params::*;
+pub use wrapper_widget::*;
 
 pub(crate) use null_accesskit_handler::NoOpTreeChangeHandler;
 

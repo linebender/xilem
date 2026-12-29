@@ -43,11 +43,11 @@ mod pod;
 mod view_ctx;
 mod widget_view;
 
-pub use any_view::AnyWidgetView;
-pub use masonry_root::{InitialRootWidget, MasonryRoot};
-pub use pod::Pod;
-pub use view_ctx::ViewCtx;
-pub use widget_view::{WidgetView, WidgetViewSequence};
+pub use any_view::*;
+pub use masonry_root::*;
+pub use pod::*;
+pub use view_ctx::*;
+pub use widget_view::*;
 
 // TODO - Remove these re-exports and fix the places in the crate that use them
 pub(crate) use masonry::parley::Alignment as TextAlign;
