@@ -26,10 +26,10 @@ pub(crate) type SymbolId = &'static str;
 /// You should usually create instances of `Symbol` as global constants, e.g.:
 ///
 /// ```
+/// # use xilem_masonry::Symbol;
 /// # struct MyStatusStruct;
 /// const STATUS_UPDATE: Symbol<MyStatusStruct> = Symbol::new("status-update");
 /// ```
-
 pub struct Symbol<T>(SymbolId, PhantomData<T>);
 
 impl<T> Symbol<T> {
