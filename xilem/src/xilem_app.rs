@@ -8,7 +8,7 @@ use std::sync::Arc;
 use imaging_vello::VelloRenderer;
 use masonry::core::{ErasedAction, WidgetId};
 use masonry::theme::default_property_set;
-use masonry_winit::app::{
+use masonry_winit::{
     AppDriver, DriverCtx, EventLoopBuilder, MasonryAppParams, NewWindow, WakeUpEvent, WindowId,
 };
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender};
@@ -74,7 +74,7 @@ where
             .unwrap_or_else(default_property_set);
         let (driver, windows, params) = Self::prepare(params, proxy);
 
-        masonry_winit::app::run_with::<VelloRenderer, _>(
+        masonry_winit::run_with::<VelloRenderer, _>(
             params,
             event_loop,
             windows,

@@ -18,7 +18,7 @@
 //! use masonry::core::{ErasedAction, Widget, WidgetId, WidgetPod};
 //! use masonry::dpi::LogicalSize;
 //! use masonry::theme::default_property_set;
-//! use masonry_winit::app::{AppDriver, DriverCtx, NewWindow, WindowId};
+//! use masonry_winit::{AppDriver, DriverCtx, NewWindow, WindowId};
 //! use masonry_winit::winit::window::Window;
 //!
 //! struct Driver {
@@ -53,7 +53,7 @@
 //!         // ...
 //!     };
 //!     # return;
-//!     masonry_winit::app::run(
+//!     masonry_winit::run(
 //!         vec![NewWindow::new(
 //!             window_attributes,
 //!             main_widget.prepare().erased(),
@@ -86,14 +86,11 @@ mod vello_util;
 mod window;
 mod winit_types;
 
+pub use crate::app_driver::*;
+pub use crate::masonry_app::*;
+pub use crate::window::*;
+pub use crate::winit_types::*;
+
+pub(crate) use crate::convert_winit_event::*;
+
 pub use winit;
-
-/// Types needed for running a Masonry app.
-pub mod app {
-    pub use super::app_driver::*;
-    pub use super::masonry_app::*;
-    pub use super::window::*;
-    pub use super::winit_types::*;
-
-    pub(crate) use super::convert_winit_event::*;
-}

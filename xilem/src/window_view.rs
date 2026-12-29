@@ -4,7 +4,7 @@
 use std::sync::Arc;
 
 use masonry::{core::DefaultProperties, theme::BACKGROUND_COLOR, util::debug_panic};
-use masonry_winit::app::{NewWindow, Window, WindowId};
+use masonry_winit::{NewWindow, Window, WindowId};
 
 use crate::core::{MessageCtx, Mut, View, ViewElement, ViewMarker};
 use crate::{

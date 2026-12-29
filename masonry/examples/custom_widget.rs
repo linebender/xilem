@@ -23,8 +23,8 @@ use masonry::peniko::{ImageAlphaType, ImageData};
 use masonry::properties::ObjectFit;
 use masonry::theme::default_property_set;
 use masonry::{TextAlign, TextAlignOptions, palette};
-use masonry_winit::app::{AppDriver, DriverCtx, NewWindow, WindowId};
 use masonry_winit::winit::window::Window;
+use masonry_winit::{AppDriver, DriverCtx, NewWindow, WindowId};
 use tracing::{Span, trace_span};
 
 struct Driver;
@@ -197,7 +197,7 @@ fn main() {
     let my_string = "Masonry + Vello".to_string();
     let window_attributes = Window::default_attributes().with_title("Fancy colors");
 
-    masonry_winit::app::run(
+    masonry_winit::run(
         vec![NewWindow::new(
             window_attributes,
             CustomWidget(my_string).prepare().erased(),

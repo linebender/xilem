@@ -28,13 +28,13 @@ use winit::event::{
 use winit::event_loop::{ActiveEventLoop, ControlFlow, OwnedDisplayHandle};
 use winit::window::{Window as WindowHandle, WindowId as HandleId};
 
-use crate::app::{
-    AppDriver, DriverCtx, EventLoop, EventLoopProxy, MasonryUserEvent, WgpuContext, WgpuLimits,
-    masonry_resize_direction_to_winit, winit_ime_to_masonry,
-};
 use crate::vello_util::{DeviceHandle, RenderContext, RenderSurface};
 use crate::window::{NewWindow, Window, WindowId};
 use crate::winit_types::WakeUpEvent;
+use crate::{
+    AppDriver, DriverCtx, EventLoop, EventLoopProxy, MasonryUserEvent, WgpuContext, WgpuLimits,
+    masonry_resize_direction_to_winit, winit_ime_to_masonry,
+};
 use wgpu::{CommandBuffer, Features};
 
 type DynRenderer = Box<dyn TextureRenderer<TextureTarget = TextureViewTarget>>;

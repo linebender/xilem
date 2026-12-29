@@ -16,8 +16,8 @@ use masonry::properties::Padding;
 use masonry::properties::types::CrossAxisAlignment;
 use masonry::theme::default_property_set;
 use masonry::widgets::{Button, ButtonPress, Flex, Label, Portal, TextAction, TextArea, TextInput};
-use masonry_winit::app::{AppDriver, DriverCtx, NewWindow, WindowId};
 use masonry_winit::winit::window::Window;
+use masonry_winit::{AppDriver, DriverCtx, NewWindow, WindowId};
 
 const TEXT_INPUT_TAG: WidgetTag<TextInput> = WidgetTag::named("text-input");
 const ADD_BUTTON_TAG: WidgetTag<Button> = WidgetTag::named("add-button");
@@ -114,7 +114,7 @@ fn main() {
         .with_min_inner_size(window_size);
     let driver = Driver::new();
 
-    masonry_winit::app::run(
+    masonry_winit::run(
         vec![
             NewWindow::new_with_id(
                 driver.window_id,

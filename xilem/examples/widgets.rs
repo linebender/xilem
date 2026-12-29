@@ -5,7 +5,7 @@
 
 use masonry::dpi::LogicalSize;
 use masonry::layout::{AsUnit, Length};
-use masonry_winit::app::{EventLoop, EventLoopBuilder};
+use masonry_winit::{EventLoop, EventLoopBuilder};
 use winit::error::EventLoopError;
 use xilem::style::Style as _;
 use xilem::view::{

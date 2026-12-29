@@ -77,7 +77,7 @@ use masonry::peniko::color::AlphaColor;
 use masonry::properties::Padding;
 use masonry::theme::default_property_set;
 use masonry::widgets::{Button, ButtonPress, Flex, Label, Portal, TextAction, TextArea, TextInput};
-use masonry_winit::app::{AppDriver, DriverCtx, NewWindow, WindowId};
+use masonry_winit::{AppDriver, DriverCtx, NewWindow, WindowId};
 use masonry_winit::winit::window::Window;
 
 const TEXT_INPUT_TAG: WidgetTag<TextInput> = WidgetTag::named("text-input");
@@ -152,7 +152,7 @@ fn main() {
         window_id: WindowId::next(),
     };
 
-    masonry_winit::app::run(
+    masonry_winit::run(
         vec![
             NewWindow::new_with_id(
                 driver.window_id,

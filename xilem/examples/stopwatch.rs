@@ -10,7 +10,7 @@ use std::time::{Duration, SystemTime};
 use masonry::dpi::LogicalSize;
 use masonry::layout::AsUnit;
 use masonry::properties::types::{CrossAxisAlignment, MainAxisAlignment};
-use masonry_winit::app::{EventLoop, EventLoopBuilder};
+use masonry_winit::{EventLoop, EventLoopBuilder};
 use tokio::time;
 use tracing::warn;
 use usvg::Tree;
