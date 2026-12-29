@@ -170,16 +170,7 @@ mod window_view;
 mod xilem_app;
 mod xilem_app_params;
 
-pub use window_options::WindowOptions;
-pub use window_view::{PodWindow, WindowView, window};
-pub use xilem_app::XilemApp;
-pub use xilem_app_params::XilemAppParams;
-
-#[cfg(windows)]
-pub use window_options::WindowOptionsExtWindows;
-
-#[cfg(target_os = "macos")]
-pub use window_options::WindowOptionsExtMacOS;
-
-#[cfg(target_os = "linux")]
-pub use window_options::WindowOptionsExtLinux;
+pub use self::window_options::*;
+pub use self::window_view::*;
+pub use self::xilem_app::*;
+pub use self::xilem_app_params::*;
