@@ -6,14 +6,18 @@
 use masonry::core::UsesProperty;
 use masonry::layout::{Dim, Length};
 use masonry::peniko::Color;
-pub use masonry::properties::types::{Gradient, GradientShape};
-pub use masonry::properties::{
-    Background, BorderColor, BorderWidth, BoxShadow, CornerRadius, Padding,
-};
 use masonry::properties::{ContentColor, Dimensions, Gap, LineBreaking};
 
 use crate::WidgetView;
 use crate::view::{FocusOnAppear, Focused, Prop};
+
+pub use masonry::parley::Alignment as TextAlign;
+pub use masonry::parley::style::FontWeight;
+pub use masonry::properties::types::{Gradient, GradientShape};
+pub use masonry::properties::{
+    Background, BorderColor, BorderWidth, BoxShadow, CornerRadius, Padding,
+};
+pub use masonry::widgets::InsertNewline;
 
 /// Trait implemented by most widget views that lets you style their properties
 /// and control their [text focus](masonry::doc::internals_02_masonry_concepts#text-focus).

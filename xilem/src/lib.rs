@@ -142,21 +142,24 @@
 )]
 
 pub use masonry;
+pub use masonry::accesskit;
+pub use masonry::app;
 pub use masonry::dpi;
+pub use masonry::imaging;
+pub use masonry::kurbo;
+pub use masonry::layout;
 pub use masonry::palette;
-pub use masonry::{kurbo, peniko};
+pub use masonry::parley;
+pub use masonry::peniko;
+pub use masonry::ui_events;
+
 pub use tokio;
 pub use winit;
+
+pub use masonry_winit::{EventLoop, EventLoopBuilder, WindowId};
 pub use xilem_core as core;
 pub use xilem_masonry::style;
 pub use xilem_masonry::view;
-
-pub use masonry::parley::Alignment as TextAlign;
-pub use masonry::parley::style::FontWeight;
-pub use masonry::peniko::{Blob, Color, ImageBrush, ImageFormat};
-pub use masonry::widgets::InsertNewline;
-pub use masonry_winit::{EventLoop, EventLoopBuilder, WindowId};
-
 pub use xilem_masonry::{
     AnyWidgetView, InitialRootWidget, MasonryRoot, Pod, ViewCtx, WidgetView, WidgetViewSequence,
 };

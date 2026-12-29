@@ -12,14 +12,15 @@ use xilem::core::views::{fork, run_once};
 use xilem::core::{Resource, provides, with_context};
 use xilem::kurbo::{Axis, Size};
 use xilem::style::Style as _;
+use xilem::style::{FontWeight, InsertNewline, TextAlign};
 use xilem::tokio::time;
 use xilem::view::{
     FlexExt as _, FlexSpacer, MainAxisAlignment, PointerButton, button_any_pointer, checkbox, flex,
     flex_col, flex_row, label, prose, resize_observer, task, text_button, text_input,
 };
 use xilem::{
-    AnyWidgetView, EventLoop, EventLoopBuilder, FontWeight, InsertNewline, TextAlign, WidgetView,
-    WindowOptions, XilemApp, XilemAppParams, palette,
+    AnyWidgetView, EventLoop, EventLoopBuilder, WidgetView, WindowOptions, XilemApp,
+    XilemAppParams, palette,
 };
 
 const LOREM: &str = r"Lorem ipsum dolor sit amet, consectetur adipiscing elit. Morbi cursus mi sed euismod euismod. Orci varius natoque penatibus et magnis dis parturient montes, nascetur ridiculus mus. Nullam placerat efficitur tellus at semper. Morbi ac risus magna. Donec ut cursus ex. Etiam quis posuere tellus. Mauris posuere dui et turpis mollis, vitae luctus tellus consectetur. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Curabitur eu facilisis nisl.

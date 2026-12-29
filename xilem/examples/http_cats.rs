@@ -17,13 +17,13 @@ use xilem::core::one_of::OneOf3;
 use xilem::core::views::fork;
 use xilem::peniko::{Blob, ImageAlphaType, ImageData, ImageFormat};
 use xilem::style::Style as _;
+use xilem::style::TextAlign;
 use xilem::view::{
     FlexExt, FlexSpacer, ZStackExt, flex_col, flex_row, image, inline_prose, portal, prose,
     sized_box, spinner, split, text_button, worker, zstack,
 };
 use xilem::{
-    EventLoop, EventLoopBuilder, TextAlign, WidgetView, WindowOptions, XilemApp, XilemAppParams,
-    palette,
+    EventLoop, EventLoopBuilder, WidgetView, WindowOptions, XilemApp, XilemAppParams, palette,
 };
 
 /// The main state of the application.

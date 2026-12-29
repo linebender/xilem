@@ -11,10 +11,9 @@ use std::sync::Arc;
 
 use tokio::runtime::Runtime as TokioRuntime;
 use winit::error::EventLoopError;
+use xilem::peniko::Color;
 use xilem::view::{flex_col, label, text_button, text_input};
-use xilem::{
-    Color, EventLoop, EventLoopBuilder, WindowId, WindowView, XilemApp, XilemAppParams, window,
-};
+use xilem::{EventLoop, EventLoopBuilder, WindowId, WindowView, XilemApp, XilemAppParams, window};
 
 struct State {
     new_counter_name: String,

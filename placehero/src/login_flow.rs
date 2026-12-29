@@ -6,6 +6,7 @@
 use xilem::{
     WidgetView,
     core::one_of::Either,
+    style::TextAlign,
     view::{CrossAxisAlignment, FlexExt, flex_col, label, prose},
 };
 
@@ -32,7 +33,7 @@ pub(crate) fn app_logic(
         return Either::A(flex_col((
             prose("Error: Placehero not ran using cargo run.")
                 .text_size(25.)
-                .text_alignment(xilem::TextAlign::Center)
+                .text_alignment(TextAlign::Center)
                 .flex(CrossAxisAlignment::Center),
             prose(
                 "Placehero only supports being executed on the machine where it was compiled, and only using `cargo run`.\n\
@@ -40,7 +41,7 @@ pub(crate) fn app_logic(
                         As such, it needs to ensure that user data is always stored in a consistent place, \
                         and determining where this should be cross-platform is out-of-scope.\n\
                         You can find Placehero in the `placehero` folder in https://github.com/linebender/xilem.",
-            ).text_alignment(xilem::TextAlign::Left)
+            ).text_alignment(TextAlign::Left)
                 .flex(CrossAxisAlignment::Start),
         )));
     };

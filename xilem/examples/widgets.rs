@@ -8,12 +8,13 @@ use masonry::layout::{AsUnit, Length};
 use masonry_winit::{EventLoop, EventLoopBuilder};
 use winit::error::EventLoopError;
 use xilem::core::views::lens;
+use xilem::peniko::Color;
 use xilem::style::Style as _;
 use xilem::view::{
     CrossAxisAlignment, FlexSpacer, MainAxisAlignment, checkbox, collapse_panel, divider_h,
     flex_col, flex_row, indexed_stack, label, progress_bar, sized_box, text_button, text_input,
 };
-use xilem::{Color, WidgetView, WindowOptions, XilemApp, XilemAppParams};
+use xilem::{WidgetView, WindowOptions, XilemApp, XilemAppParams};
 
 const SPACER_WIDTH: Length = Length::const_px(10.);
 

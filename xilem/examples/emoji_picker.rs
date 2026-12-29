@@ -6,14 +6,15 @@
 use masonry::layout::{AsUnit, Dim};
 use winit::error::EventLoopError;
 use xilem::core::View;
+use xilem::peniko::Color;
 use xilem::style::Style;
+use xilem::style::TextAlign;
 use xilem::view::{
     FlexExt, FlexSpacer, GridTrackSize, MainAxisAlignment, button, flex_col, flex_row, grid, label,
     prose, repeat_tracks, text_button,
 };
 use xilem::{
-    Color, EventLoop, EventLoopBuilder, TextAlign, WidgetView, WindowOptions, XilemApp,
-    XilemAppParams, palette,
+    EventLoop, EventLoopBuilder, WidgetView, WindowOptions, XilemApp, XilemAppParams, palette,
 };
 
 fn app_logic(data: &mut EmojiPagination) -> impl WidgetView<EmojiPagination> + use<> {

@@ -28,7 +28,7 @@ use xilem::core::one_of::{Either, OneOf, OneOf3, OneOf6};
 use xilem::core::views::{fork, lens, map_action, map_state};
 use xilem::core::{NoElement, View};
 use xilem::masonry::layout::AsUnit;
-use xilem::style::Style;
+use xilem::style::{Style, TextAlign};
 use xilem::tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender};
 use xilem::view::{
     CrossAxisAlignment, FlexExt, MainAxisAlignment, flex_col, flex_row, label, prose, sized_box,
@@ -93,7 +93,7 @@ fn select_app(state: &mut MainState) -> impl WidgetView<MainState> + use<> {
             flex_col((
                 prose("Welcome to Placehero. This is an example of the Xilem GUI framework, which is a Mastodon client.\n\
                     We currently have decent support for browsing anonymously, and are currently developing our logged-in support in parallel to avoid regressions.")
-                    .text_alignment(xilem::TextAlign::Center)
+                    .text_alignment(TextAlign::Center)
                     .flex(CrossAxisAlignment::Center),
                 flex_row((
                     text_button("Browse Anonymously", |state: &mut MainState| {

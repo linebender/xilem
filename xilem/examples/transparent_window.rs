@@ -8,8 +8,9 @@ use std::sync::Arc;
 use masonry::layout::AsUnit;
 use tokio::runtime::Runtime as TokioRuntime;
 use winit::error::EventLoopError;
+use xilem::peniko::Color;
 use xilem::style::Style;
-use xilem::{Color, EventLoop, WindowId, WindowView, XilemAppParams};
+use xilem::{EventLoop, WindowId, WindowView, XilemAppParams};
 use xilem::{XilemApp, view::*};
 
 #[derive(Debug, Clone)]

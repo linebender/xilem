@@ -3,12 +3,13 @@
 
 use megalodon::entities::Status;
 use xilem::masonry::layout::AsUnit;
+use xilem::style::FontWeight;
 use xilem::style::Style;
+use xilem::style::TextAlign;
 use xilem::view::{
     CrossAxisAlignment, FlexExt, FlexSequence, FlexSpacer, MainAxisAlignment, flex_col, flex_row,
     inline_prose, label, prose, text_button,
 };
-use xilem::{FontWeight, TextAlign};
 
 use crate::actions::Navigation;
 use crate::{Avatars, status_html_to_plaintext};

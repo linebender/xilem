@@ -13,10 +13,11 @@ use xilem::core::{
 use xilem::masonry::layout::AsUnit;
 use xilem::masonry::peniko::{ImageAlphaType, ImageData};
 use xilem::palette::css;
+use xilem::peniko::{Blob, ImageFormat};
 use xilem::style::{Gradient, Style as _};
 use xilem::tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender};
 use xilem::view::{env_worker, image, sized_box, spinner};
-use xilem::{Blob, ImageFormat, ViewCtx, WidgetView, tokio};
+use xilem::{ViewCtx, WidgetView, tokio};
 
 #[derive(Debug)]
 struct AvatarRequest {

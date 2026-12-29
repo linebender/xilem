@@ -8,9 +8,9 @@ use std::{
 
 use megalodon::entities::{Attachment, attachment::AttachmentType};
 use xilem::{
-    Blob, ImageFormat, WidgetView,
+    WidgetView,
     core::one_of::{OneOf, OneOf4},
-    masonry::peniko::{ImageAlphaType, ImageData},
+    masonry::peniko::{Blob, ImageAlphaType, ImageData, ImageFormat},
     view::{ObjectFit, flex_col, image, prose},
 };
 

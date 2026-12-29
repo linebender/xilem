@@ -9,14 +9,14 @@ use masonry::properties::types::{CrossAxisAlignment, MainAxisAlignment};
 use masonry::theme::default_property_set;
 use winit::dpi::LogicalSize;
 use winit::error::EventLoopError;
+use xilem::peniko::Color;
 use xilem::style::{BorderColor, Style};
 use xilem::view::{
     FlexSequence, FlexSpacer, GridExt, GridParams, GridSequence, GridTrackSize, button, flex_row,
     grid, label, repeat_tracks, text_button,
 };
 use xilem::{
-    Color, EventLoop, EventLoopBuilder, WidgetView, WindowOptions, XilemApp, XilemAppParams,
-    palette,
+    EventLoop, EventLoopBuilder, WidgetView, WindowOptions, XilemApp, XilemAppParams, palette,
 };
 
 #[derive(Copy, Clone)]

@@ -8,7 +8,8 @@ mod state;
 
 use state::{AppState, Filter, Todo};
 use wasm_bindgen::JsCast;
-use xilem_web::core::{MessageResult, map_message_result, map_state};
+use xilem_web::core::MessageResult;
+use xilem_web::core::views::{map_message_result, map_state};
 use xilem_web::elements::html as el;
 use xilem_web::interfaces::*;
 use xilem_web::modifiers::style as s;

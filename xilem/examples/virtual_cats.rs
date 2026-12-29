@@ -18,15 +18,14 @@ use winit::error::EventLoopError;
 use xilem::core::one_of::{OneOf, OneOf3};
 use xilem::core::views::fork;
 use xilem::palette::css::{BLACK, WHITE};
+use xilem::peniko::Color;
 use xilem::peniko::{Blob, ImageAlphaType, ImageData, ImageFormat};
 use xilem::style::Style as _;
+use xilem::style::{FontWeight, TextAlign};
 use xilem::view::{
     ObjectFit, ZStackExt, flex_col, image, label, prose, spinner, virtual_scroll, zstack,
 };
-use xilem::{
-    Color, EventLoop, EventLoopBuilder, FontWeight, TextAlign, WidgetView, WindowOptions, XilemApp,
-    XilemAppParams,
-};
+use xilem::{EventLoop, EventLoopBuilder, WidgetView, WindowOptions, XilemApp, XilemAppParams};
 
 /// The main state of the application.
 struct VirtualCats {

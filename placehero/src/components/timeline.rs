@@ -4,17 +4,18 @@
 use megalodon::Megalodon;
 use megalodon::entities::{Account, Status};
 use megalodon::megalodon::GetAccountStatusesInputOptions;
+use xilem::WidgetView;
 use xilem::core::one_of::{OneOf, OneOf3};
 use xilem::core::views::fork;
 use xilem::masonry::core::ArcStr;
 use xilem::masonry::layout::AsUnit;
 use xilem::palette::css;
+use xilem::style::TextAlign;
 use xilem::style::{Padding, Style};
 use xilem::tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender};
 use xilem::view::{
     MainAxisAlignment, flex_col, flex_row, prose, sized_box, spinner, virtual_scroll, worker_raw,
 };
-use xilem::{TextAlign, WidgetView};
 
 use super::base_status;
 use crate::Mastodon;

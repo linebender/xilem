@@ -3,13 +3,14 @@
 
 use std::sync::Arc;
 
-use masonry::{core::DefaultProperties, theme::BACKGROUND_COLOR, util::debug_panic};
+use masonry::core::DefaultProperties;
+use masonry::peniko::Color;
+use masonry::theme::BACKGROUND_COLOR;
+use masonry::util::debug_panic;
 use masonry_winit::{NewWindow, Window, WindowId};
 
 use crate::core::{MessageCtx, Mut, View, ViewElement, ViewMarker};
-use crate::{
-    AnyWidgetView, Color, InitialRootWidget, MasonryRoot, ViewCtx, WidgetView, WindowOptions,
-};
+use crate::{AnyWidgetView, InitialRootWidget, MasonryRoot, ViewCtx, WidgetView, WindowOptions};
 
 /// A view representing a window.
 pub struct WindowView<State: 'static> {
