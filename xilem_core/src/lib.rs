@@ -48,6 +48,13 @@ extern crate alloc;
 
 pub use anymore;
 
+// For now this is public but undocumented.
+#[doc(hidden)]
+pub mod testing;
+
+pub mod view_sequences;
+pub mod views;
+
 mod element;
 mod element_splice;
 mod environment;
@@ -57,14 +64,6 @@ mod message_proxy;
 mod view;
 mod view_ctx;
 mod view_sequence;
-
-// TODO - Make views (and view_sequences?) pub.
-mod view_sequences;
-mod views;
-
-// For now this is public but undocumented.
-#[doc(hidden)]
-pub mod testing;
 
 pub use self::element::*;
 pub use self::element_splice::*;

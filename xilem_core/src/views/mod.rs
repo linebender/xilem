@@ -1,6 +1,8 @@
 // Copyright 2024 the Xilem Authors
 // SPDX-License-Identifier: Apache-2.0
 
+//! Implementations of [`crate::View`].
+
 mod any_view;
 mod fork;
 mod impl_box;

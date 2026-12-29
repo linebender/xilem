@@ -75,10 +75,7 @@ where
     }
 }
 
-#[expect(
-    unnameable_types,
-    reason = "Implementation detail, public because of trait visibility rules"
-)]
+#[doc(hidden)]
 #[derive(Debug)]
 pub struct MemoizeState<V, VState> {
     view: V,
