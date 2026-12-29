@@ -10,11 +10,11 @@ use masonry::peniko::{Blob, Color};
 use masonry::theme::BACKGROUND_COLOR;
 use masonry_winit::{DriverCtx, WindowId};
 use tokio::runtime::Runtime as TokioRuntime;
-use xilem_masonry::{BackgroundCtx, GlobalMessage};
+use xilem_masonry::GlobalMessage;
 
 use crate::window_options::WindowCallbacks;
 use crate::xilem_app::{GlobalCallback, StartCallback};
-use crate::{WidgetView, WindowOptions, WindowView};
+use crate::{BackgroundCtx, WidgetView, WindowOptions, WindowView};
 
 /// Parameters for making a Xilem app.
 #[must_use]

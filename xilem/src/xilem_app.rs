@@ -15,14 +15,14 @@ use masonry_winit::{
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender};
 use winit::error::EventLoopError;
 use winit::event_loop::{EventLoopClosed, EventLoopProxy};
-use xilem_masonry::{BackgroundCtx, GlobalMessage};
+use xilem_masonry::GlobalMessage;
 
 use crate::core::{
     DynMessage, MessageCtx, MessageResult, SendMessage, View, ViewId, ViewPathTracker,
 };
 use crate::proxy::{ProxyFn, WindowProxy};
 use crate::window_view::{WindowView, WindowViewState};
-use crate::{ViewCtx, XilemAppParams};
+use crate::{BackgroundCtx, ViewCtx, XilemAppParams};
 
 /// The composition root of Xilem's Masonry backend.
 ///
