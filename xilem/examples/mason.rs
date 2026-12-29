@@ -7,7 +7,9 @@ use std::time::Duration;
 
 use masonry::layout::{AsUnit, Dim, Length};
 use winit::error::EventLoopError;
-use xilem::core::{Resource, fork, provides, run_once, with_context, without_elements};
+use xilem::core::view_sequences::without_elements;
+use xilem::core::views::{fork, run_once};
+use xilem::core::{Resource, provides, with_context};
 use xilem::kurbo::{Axis, Size};
 use xilem::style::Style as _;
 use xilem::tokio::time;

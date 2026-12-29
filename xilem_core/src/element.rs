@@ -16,7 +16,7 @@
 /// some other type.
 /// This will be the generic form of this type, which is used for the implementation of [`AnyView`].
 ///
-/// [`AnyView`]: crate::AnyView
+/// [`AnyView`]: crate::views::AnyView
 pub trait ViewElement {
     /// The reference form of this `Element` for editing.
     ///
@@ -38,7 +38,7 @@ pub type Mut<'el, E> = <E as ViewElement>::Mut<'el>;
 /// 2) Additional, optional, information which can be added to an element type.
 ///    This will primarily be used in [`ViewSequence`] implementations.
 ///
-/// [`AnyView`]: crate::AnyView
+/// [`AnyView`]: crate::views::AnyView
 /// [`ViewSequence`]: crate::ViewSequence
 pub trait SuperElement<Child, Context>: ViewElement
 where
@@ -72,7 +72,7 @@ where
     ) -> (Self::Mut<'_>, R);
 }
 
-/// An element which can be used for an [`AnyView`](crate::AnyView) containing `Child`.
+/// An element which can be used for an [`AnyView`](crate::views::AnyView) containing `Child`.
 pub trait AnyElement<Child, Context>: SuperElement<Child, Context>
 where
     Child: ViewElement,
@@ -86,7 +86,7 @@ where
 /// Views with this element type can be included in any [`ViewSequence`](crate::ViewSequence) (with the
 /// correct `State` and `Action` types), as they do not need to actually add an element to the sequence.
 ///
-/// These views can also as the `alongside_view` in [`fork`](crate::fork).
+/// These views can also as the `alongside_view` in [`fork`](crate::views::fork).
 #[derive(Debug)]
 pub struct NoElement;
 

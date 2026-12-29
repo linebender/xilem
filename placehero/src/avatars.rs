@@ -5,9 +5,10 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use xilem::core::one_of::Either;
+use xilem::core::views::{fork, map_message_result};
 use xilem::core::{
-    MessageProxy, MessageResult, NoElement, Resource, View, fork, map_message_result,
-    on_action_with_context, provides, with_context,
+    MessageProxy, MessageResult, NoElement, Resource, View, on_action_with_context, provides,
+    with_context,
 };
 use xilem::masonry::layout::AsUnit;
 use xilem::masonry::peniko::{ImageAlphaType, ImageData};

@@ -13,8 +13,8 @@ use masonry::properties::{LineBreaking, Padding};
 use tokio::sync::mpsc::UnboundedSender;
 use winit::dpi::LogicalSize;
 use winit::error::EventLoopError;
-use xilem::core::fork;
 use xilem::core::one_of::OneOf3;
+use xilem::core::views::fork;
 use xilem::peniko::{Blob, ImageAlphaType, ImageData, ImageFormat};
 use xilem::style::Style as _;
 use xilem::view::{

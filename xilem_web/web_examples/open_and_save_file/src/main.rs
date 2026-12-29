@@ -9,7 +9,7 @@ use web_sys::wasm_bindgen::JsCast;
 use xilem_web::{
     App, DomView,
     concurrent::memoized_await,
-    core::fork,
+    core::views::fork,
     document_body,
     elements::html,
     interfaces::{Element, HtmlInputElement},

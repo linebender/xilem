@@ -86,8 +86,8 @@
 //!
 //! You should also expect to use the adapters from Xilem Core, including:
 //!
-//! * [`lens`][crate::core::lens]: an adapter for using a component from a field of the current state.
-//! * [`memoize`][crate::core::memoize]: allows you to avoid recreating views you know won't have changed, based on a key.
+//! * [`lens`][crate::core::views::lens]: an adapter for using a component from a field of the current state.
+//! * [`memoize`][crate::core::views::memoize]: allows you to avoid recreating views you know won't have changed, based on a key.
 //!
 //! # Precise Capturing
 //!

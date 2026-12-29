@@ -35,7 +35,8 @@
 //! # struct InterestingPrimitive;
 //! ```
 
-use crate::{NoElement, View, ViewPathTracker, ViewSequence, run_once};
+use crate::views::run_once;
+use crate::{NoElement, View, ViewPathTracker, ViewSequence};
 
 /// A type used for documentation
 #[derive(Debug)]

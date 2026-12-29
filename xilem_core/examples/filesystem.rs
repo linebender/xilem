@@ -6,9 +6,10 @@
 use std::io::stdin;
 use std::path::PathBuf;
 
+use xilem_core::views::AnyView;
 use xilem_core::{
-    AnyElement, AnyView, Environment, MessageCtx, Mut, SuperElement, View, ViewElement, ViewId,
-    ViewMarker, ViewPathTracker,
+    AnyElement, Environment, MessageCtx, Mut, SuperElement, View, ViewElement, ViewId, ViewMarker,
+    ViewPathTracker,
 };
 
 #[derive(Debug)]

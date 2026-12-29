@@ -23,8 +23,8 @@ Full documentation at https://github.com/orium/cargo-rdme -->
 See https://linebender.org/blog/doc-include/ for related discussion. -->
 
 [accesskit_docs]: https://docs.rs/accesskit/latest/accesskit
-[crate::core::lens]: https://docs.rs/xilem_core/latest/xilem_core/fn.lens.html
-[crate::core::memoize]: https://docs.rs/xilem_core/latest/xilem_core/fn.memoize.html
+[crate::core::views::lens]: https://docs.rs/xilem_core/latest/xilem_core/fn.lens.html
+[crate::core::views::memoize]: https://docs.rs/xilem_core/latest/xilem_core/fn.memoize.html
 [crate::view::button]: https://docs.rs/xilem/latest/xilem/view/fn.button.html
 [crate::view::flex]: https://docs.rs/xilem/latest/xilem/view/fn.flex.html
 [crate::view::grid]: https://docs.rs/xilem/latest/xilem/view/fn.grid.html
@@ -131,8 +131,8 @@ The primitives your `Xilem` app’s view tree will generally be constructed from
 
 You should also expect to use the adapters from Xilem Core, including:
 
-* [`lens`][crate::core::lens]: an adapter for using a component from a field of the current state.
-* [`memoize`][crate::core::memoize]: allows you to avoid recreating views you know won't have changed, based on a key.
+* [`lens`][crate::core::views::lens]: an adapter for using a component from a field of the current state.
+* [`memoize`][crate::core::views::memoize]: allows you to avoid recreating views you know won't have changed, based on a key.
 
 ## Precise Capturing
 

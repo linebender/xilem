@@ -149,7 +149,7 @@ pub trait Resource: AnyDebug {}
 ///
 /// Note that it is not currently fully supported to mutate `Resource` values.
 /// In particular, if these values are read inside memoising views (such as
-/// [`memoize`](crate::memoize)), the values won't be correctly updated.
+/// [`memoize`](crate::views::memoize)), the values won't be correctly updated.
 /// We intend to address this limitation in the future.
 ///
 /// This is analogous to `Context.Provider` in React.
@@ -366,7 +366,7 @@ where
 ///
 /// Note that it is not currently fully supported to mutate `Resource` values.
 /// In particular, if these values are read inside memoising views (such as
-/// [`memoize`](crate::memoize)), the values won't be correctly updated.
+/// [`memoize`](crate::views::memoize)), the values won't be correctly updated.
 /// We intend to address this limitation in the future.
 ///
 /// This is analogous to `Context.Consumer` in React.

@@ -32,6 +32,8 @@
 //! [Xilem]: https://crates.io/crates/xilem
 //! [Xilem Web]: https://crates.io/crates/xilem_web
 //! [xilem docs]: https://docs.rs/xilem/latest/xilem/
+//! [`memoize`]: views::memoize
+//! [`lens`]: views::lens
 
 // LINEBENDER LINT SET - lib.rs - v5
 // See https://linebender.org/wiki/canonical-lints/
@@ -75,11 +77,6 @@ pub use self::view::*;
 pub use self::view_ctx::*;
 pub use self::view_sequence::*;
 
-pub use self::view_sequences::{WithoutElements, without_elements};
-pub use self::views::AnyView;
-pub use self::views::{
-    Fork, Frozen, Lens, MapMessage, MapState, Memoize, OrphanView, RunOnce, fork, frozen, lens,
-    map_action, map_message_result, map_state, memoize, one_of, run_once, run_once_raw,
-};
+pub use self::views::{OrphanView, one_of};
 
 pub mod docs;

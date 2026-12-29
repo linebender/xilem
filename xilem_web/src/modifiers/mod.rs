@@ -30,7 +30,7 @@
 //!
 //! ```
 //! use xilem_web::{
-//!     core::{frozen, one_of::Either},
+//!     core::{views::frozen, one_of::Either},
 //!     interfaces::Element,
 //!     elements::html::{div, span},
 //!     modifiers::style as s,

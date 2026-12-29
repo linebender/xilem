@@ -4,8 +4,8 @@
 use megalodon::Megalodon;
 use megalodon::entities::{Account, Status};
 use megalodon::megalodon::GetAccountStatusesInputOptions;
-use xilem::core::fork;
 use xilem::core::one_of::{OneOf, OneOf3};
+use xilem::core::views::fork;
 use xilem::masonry::core::ArcStr;
 use xilem::masonry::layout::AsUnit;
 use xilem::palette::css;
