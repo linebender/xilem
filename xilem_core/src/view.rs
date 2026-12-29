@@ -4,6 +4,7 @@
 //! The primary view trait and associated trivial implementations.
 
 use crate::message::MessageResult;
+use crate::views::{MapMessage, MapState, map_action, map_message_result, map_state};
 use crate::{MessageCtx, Mut, ViewElement, ViewPathTracker};
 
 /// A type which can be a [`View`]. Imposes no requirements on the underlying type.
@@ -57,7 +58,7 @@ pub trait View<State: 'static, Action, Context: ViewPathTracker>: ViewMarker + '
     ///
     /// This often means routing information for messages to child views or view sequences,
     /// to avoid sending outdated views.
-    /// This is also used in [`memoize`](crate::memoize) to store the previously constructed view.
+    /// This is also used in [`memoize`](crate::views::memoize()) to store the previously constructed view.
     ///
     /// The type used for this associated type cannot be treated as public API; this is
     /// internal state to the `View` implementation.
@@ -104,11 +105,11 @@ pub trait View<State: 'static, Action, Context: ViewPathTracker>: ViewMarker + '
     /// A view that "extracts" state from a [`View<ParentState,_,_>`] to [`View<ChildState,_,_>`].
     /// This allows modularization of views based on their state.
     ///
-    /// See [`map_state`](`crate::map_state`)
+    /// See [`map_state`](`map_state`)
     fn map_state<ParentState, F>(
         self,
         f: F,
-    ) -> crate::MapState<Self, F, ParentState, State, Action, Context>
+    ) -> MapState<Self, F, ParentState, State, Action, Context>
     where
         ParentState: 'static,
         Action: 'static,
@@ -116,32 +117,32 @@ pub trait View<State: 'static, Action, Context: ViewPathTracker>: ViewMarker + '
         Self: Sized,
         F: Fn(&mut ParentState) -> &mut State + 'static,
     {
-        crate::map_state(self, f)
+        map_state(self, f)
     }
 
     /// A view which maps a child [`View<State,ChildAction,_>`] to [`View<State,ParentAction,_>`], whilst allowing the kind of [`MessageResult`] to be changed.
     ///
-    /// See [`map_message_result`](`crate::map_message_result`)
+    /// See [`map_message_result`](`map_message_result`)
     fn map_message_result<ParentAction, F>(
         self,
         f: F,
-    ) -> crate::MapMessage<Self, State, ParentAction, Action, Context, F>
+    ) -> MapMessage<Self, State, ParentAction, Action, Context, F>
     where
         ParentAction: 'static,
         Action: 'static,
         Self: Sized,
         F: Fn(&mut State, MessageResult<Action>) -> MessageResult<ParentAction> + 'static,
     {
-        crate::map_message_result(self, f)
+        map_message_result(self, f)
     }
 
     /// A view that maps a child [`View<State,ChildAction,_>`] to [`View<State,ParentAction,_>`] while providing mutable access to `State` in the map function.
     ///
-    /// See [`map_action`](`crate::map_action`)
+    /// See [`map_action`](`map_action`)
     fn map_action<ParentAction, F>(
         self,
         f: F,
-    ) -> crate::MapMessage<
+    ) -> MapMessage<
         Self,
         State,
         ParentAction,
@@ -155,7 +156,7 @@ pub trait View<State: 'static, Action, Context: ViewPathTracker>: ViewMarker + '
         Self: Sized,
         F: Fn(&mut State, Action) -> ParentAction + 'static,
     {
-        crate::map_action(self, f)
+        map_action(self, f)
     }
 
     #[doc(hidden)]

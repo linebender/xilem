@@ -13,7 +13,7 @@ use crate::{Pod, ViewCtx};
 /// # Example
 /// ```
 /// # use xilem_masonry as xilem;
-/// use xilem::view::switch;
+/// use xilem::views::switch;
 /// # use xilem::WidgetView;
 ///
 /// struct State {

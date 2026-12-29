@@ -9,9 +9,10 @@
 // Copyright (c) syn contributors.
 // ---------------------------------------------------------------------------
 
-use super::compile_error;
 use proc_macro::{TokenStream, TokenTree};
 use proc_macro2::Span;
+
+use super::compile_error;
 
 fn byte(s: &str, idx: usize) -> u8 {
     s.as_bytes().get(idx).copied().unwrap_or(0)

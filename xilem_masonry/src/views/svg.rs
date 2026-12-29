@@ -9,7 +9,7 @@ use masonry::widgets;
 use usvg::Tree;
 
 use crate::core::{MessageCtx, MessageResult, Mut, View, ViewMarker};
-use crate::view::Prop;
+use crate::views::Prop;
 use crate::{Pod, ViewCtx, WidgetView};
 
 /// Displays the SVG.

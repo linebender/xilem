@@ -5,7 +5,7 @@ use masonry::core::{FromDynWidget, Property, UsesProperty, Widget};
 use masonry::kurbo::Affine;
 
 use crate::core::{View, ViewSequence};
-use crate::view::{Prop, Transformed, transformed};
+use crate::views::{Prop, Transformed, transformed};
 use crate::{AnyWidgetView, Pod, ViewCtx};
 
 /// The trait for views representing the widget tree.
@@ -24,7 +24,7 @@ pub trait WidgetView<State: 'static, Action: 'static = ()>:
     /// # Examples
     /// ```
     /// # use xilem_masonry as xilem;
-    /// use xilem::{view::label, WidgetView};
+    /// use xilem::{views::label, WidgetView};
     ///
     /// # fn view<State: 'static>() -> impl WidgetView<State> + use<State> {
     /// label("a label").boxed()
@@ -60,7 +60,7 @@ pub trait WidgetView<State: 'static, Action: 'static = ()>:
     /// # Examples
     /// ```
     /// # use xilem_masonry as xilem;
-    /// use xilem::{masonry::{layout::AsUnit, properties::CornerRadius}, view::{text_button, label}, WidgetView};
+    /// use xilem::{masonry::{layout::AsUnit, properties::CornerRadius}, views::{text_button, label}, WidgetView};
     ///
     /// # fn view<State: 'static>() -> impl WidgetView<State> + use<State> {
     /// text_button("click me", |_| {})
@@ -112,7 +112,7 @@ where
 ///
 /// ```
 /// # use xilem_masonry as xilem;
-/// use xilem::{view::prose, WidgetViewSequence};
+/// use xilem::{views::prose, WidgetViewSequence};
 ///
 /// fn prose_sequence<State: 'static>(
 ///     texts: impl Iterator<Item = &'static str>,

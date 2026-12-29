@@ -5,17 +5,19 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use xilem::core::one_of::Either;
+use xilem::core::views::{fork, map_message_result};
 use xilem::core::{
-    MessageProxy, MessageResult, NoElement, Resource, View, fork, map_message_result,
-    on_action_with_context, provides, with_context,
+    MessageProxy, MessageResult, NoElement, Resource, View, on_action_with_context, provides,
+    with_context,
 };
 use xilem::masonry::layout::AsUnit;
 use xilem::masonry::peniko::{ImageAlphaType, ImageData};
 use xilem::palette::css;
+use xilem::peniko::{Blob, ImageFormat};
 use xilem::style::{Gradient, Style as _};
 use xilem::tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender};
-use xilem::view::{env_worker, image, sized_box, spinner};
-use xilem::{Blob, ImageFormat, ViewCtx, WidgetView, tokio};
+use xilem::views::{env_worker, image, sized_box, spinner};
+use xilem::{ViewCtx, WidgetView, tokio};
 
 #[derive(Debug)]
 struct AvatarRequest {

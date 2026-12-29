@@ -8,11 +8,12 @@ use include_doc_path::include_doc_path;
 use masonry_core::debug_panic;
 use tracing::{Span, trace, trace_span};
 
+use crate::core::keyboard::Key;
 use crate::core::{
     AccessCtx, AccessEvent, ArcStr, ChildrenIds, EventCtx, LayoutCtx, MeasureCtx, NewWidget,
     PaintCtx, PointerEvent, PrePaintProps, PropertiesMut, PropertiesRef, RegisterCtx, TextEvent,
-    Update, UpdateCtx, UsesProperty, Widget, WidgetId, WidgetMut, WidgetPod, keyboard::Key,
-    paint_background, paint_box_shadow,
+    Update, UpdateCtx, UsesProperty, Widget, WidgetId, WidgetMut, WidgetPod, paint_background,
+    paint_box_shadow,
 };
 use crate::imaging::Painter;
 use crate::kurbo::{Axis, Cap, Circle, Dashes, Join, Point, Size, Stroke};

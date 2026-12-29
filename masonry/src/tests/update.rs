@@ -1,11 +1,10 @@
 // Copyright 2025 the Xilem Authors
 // SPDX-License-Identifier: Apache-2.0
 
+use std::assert_matches;
 use std::cell::Cell;
 use std::rc::Rc;
 use std::sync::{Arc, mpsc};
-
-use std::assert_matches;
 
 use crate::app::{RenderRoot, RenderRootOptions, WindowSizePolicy};
 use crate::core::pointer::PointerEvent;

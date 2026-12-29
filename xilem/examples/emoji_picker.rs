@@ -3,17 +3,17 @@
 
 //! A simple emoji picker.
 
-use masonry::layout::{AsUnit, Dim};
-use winit::error::EventLoopError;
 use xilem::core::View;
-use xilem::style::Style;
-use xilem::view::{
+use xilem::masonry::layout::{AsUnit, Dim};
+use xilem::peniko::Color;
+use xilem::style::{Style, TextAlign};
+use xilem::views::{
     FlexExt, FlexSpacer, GridTrackSize, MainAxisAlignment, button, flex_col, flex_row, grid, label,
     prose, repeat_tracks, text_button,
 };
+use xilem::winit::error::EventLoopError;
 use xilem::{
-    Color, EventLoop, EventLoopBuilder, TextAlign, WidgetView, WindowOptions, XilemApp,
-    XilemAppParams, palette,
+    EventLoop, EventLoopBuilder, WidgetView, WindowOptions, XilemApp, XilemAppParams, palette,
 };
 
 fn app_logic(data: &mut EmojiPagination) -> impl WidgetView<EmojiPagination> + use<> {

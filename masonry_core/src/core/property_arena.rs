@@ -1,7 +1,9 @@
 // Copyright 2026 the Xilem Authors
 // SPDX-License-Identifier: Apache-2.0
 
-use std::{any::TypeId, collections::HashMap, sync::Arc};
+use std::any::TypeId;
+use std::collections::HashMap;
+use std::sync::Arc;
 
 use crate::core::{DefaultProperties, PropertyStack, PropertyStackId};
 

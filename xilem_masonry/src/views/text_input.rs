@@ -6,11 +6,12 @@ use masonry::parley::style::FontWeight;
 use masonry::parley::{FontFamily, FontFamilyName, GenericFamily, StyleProperty};
 use masonry::peniko::Color;
 use masonry::properties::{CaretColor, ContentColor, PlaceholderColor, SelectionColor};
-use masonry::widgets::{self, TextAction};
+use masonry::widgets::{InsertNewline, TextAction};
+use masonry::{TextAlign, widgets};
 
 use crate::core::{MessageCtx, MessageResult, Mut, View, ViewMarker};
-use crate::view::Prop;
-use crate::{InsertNewline, Pod, TextAlign, ViewCtx, WidgetView as _};
+use crate::views::Prop;
+use crate::{Pod, ViewCtx, WidgetView as _};
 
 // FIXME - A major problem of the current approach (always setting the text_input contents)
 // is that if the user forgets to hook up the modify the state's contents in the callback,
@@ -41,7 +42,7 @@ type Callback<State, Action> = Box<dyn Fn(&mut State, String) -> Action + Send +
 ///
 /// ```
 /// # use xilem_masonry as xilem;
-/// # use xilem::view::text_input;
+/// # use xilem::views::text_input;
 /// # use xilem::WidgetView;
 ///
 /// struct State {
@@ -59,7 +60,7 @@ type Callback<State, Action> = Box<dyn Fn(&mut State, String) -> Action + Send +
 ///
 /// ```
 /// # use xilem_masonry as xilem;
-/// use xilem::view::text_input;
+/// use xilem::views::text_input;
 /// use xilem::masonry::widgets::InsertNewline;
 /// # use xilem::WidgetView;
 ///

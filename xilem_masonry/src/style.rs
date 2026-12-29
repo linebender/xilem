@@ -6,14 +6,18 @@
 use masonry::core::UsesProperty;
 use masonry::layout::{Dim, Length};
 use masonry::peniko::Color;
+use masonry::properties::{ContentColor, Dimensions, Gap, LineBreaking};
+
+use crate::WidgetView;
+use crate::views::{FocusOnAppear, Focused, Prop};
+
+pub use masonry::parley::Alignment as TextAlign;
+pub use masonry::parley::style::FontWeight;
 pub use masonry::properties::types::{Gradient, GradientShape};
 pub use masonry::properties::{
     Background, BorderColor, BorderWidth, BoxShadow, CornerRadius, Padding,
 };
-use masonry::properties::{ContentColor, Dimensions, Gap, LineBreaking};
-
-use crate::WidgetView;
-use crate::view::{FocusOnAppear, Focused, Prop};
+pub use masonry::widgets::InsertNewline;
 
 /// Trait implemented by most widget views that lets you style their properties
 /// and control their [text focus](masonry::doc::internals_02_masonry_concepts#text-focus).
@@ -171,7 +175,7 @@ pub trait Style<State: 'static, Action: 'static>: WidgetView<State, Action> + Si
     ///
     /// [text focus]: masonry::doc::internals_02_masonry_concepts#text-focus
     fn focus_on_appear(self, on_appear: bool) -> FocusOnAppear<Self, State, Action> {
-        crate::view::focus_on_appear(self, on_appear)
+        crate::views::focus_on_appear(self, on_appear)
     }
 
     /// Imperatively moves [text focus] on the *edge* of `focused`:
@@ -186,7 +190,7 @@ pub trait Style<State: 'static, Action: 'static>: WidgetView<State, Action> + Si
     ///
     /// [text focus]: masonry::doc::internals_02_masonry_concepts#text-focus
     fn focus(self, focused: bool) -> Focused<Self, State, Action> {
-        crate::view::focused(self, focused)
+        crate::views::focused(self, focused)
     }
 }
 

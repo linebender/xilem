@@ -1,9 +1,9 @@
 // Copyright 2026 the Xilem Authors and the Druid Authors
 // SPDX-License-Identifier: Apache-2.0
 
-use crate::core::WidgetId;
-
 use std::fmt::Display;
+
+use crate::core::WidgetId;
 
 pub(crate) enum TimerData {
     WidgetTimer(WidgetId, TimerKey),

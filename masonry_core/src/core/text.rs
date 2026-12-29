@@ -37,7 +37,8 @@ use parley::{Layout, PositionedLayoutItem, Style};
 use peniko::Brush;
 use smallvec::SmallVec;
 
-use crate::imaging::{GlyphPixelSnap, PaintSink, Painter, record::Glyph};
+use crate::imaging::record::Glyph;
+use crate::imaging::{GlyphPixelSnap, PaintSink, Painter};
 
 /// A function that renders laid out glyphs through imaging's [`Painter`].
 ///

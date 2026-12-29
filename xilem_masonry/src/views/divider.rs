@@ -10,7 +10,7 @@ use masonry::widgets::{self, DashFit, Placement};
 use smallvec::SmallVec;
 
 use crate::core::{MessageCtx, MessageResult, Mut, View, ViewId, ViewMarker, ViewPathTracker};
-use crate::view::Spinner;
+use crate::views::Spinner;
 use crate::{Pod, ViewCtx, WidgetView};
 
 /// Creates a new [`Divider`] parallel with the given `axis`.

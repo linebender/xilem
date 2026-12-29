@@ -43,7 +43,7 @@ impl<CF, V, F, ParentState, ChildState, Action, Context> Debug
 ///
 /// That view can be used if the child doesn't follow the expected component signature.
 ///
-/// It's a more specialized/simpler alternative to [`map_state`](crate::map_state)
+/// It's a more specialized/simpler alternative to [`map_state`](crate::views::map_state())
 ///
 /// # Examples
 ///
@@ -51,7 +51,7 @@ impl<CF, V, F, ParentState, ChildState, Action, Context> Debug
 ///
 /// ```
 /// # use xilem_core::docs::{DocsView as WidgetView, State as Date, State as Flight, some_component};
-/// use xilem_core::lens;
+/// use xilem_core::views::lens;
 ///
 /// fn date_picker(date: &mut Date) -> impl WidgetView<Date> + use<> {
 /// # some_component(date)

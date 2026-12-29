@@ -8,22 +8,21 @@
 
 use std::sync::Arc;
 
-use masonry::layout::{AsUnit, Length, UnitPoint};
-use masonry::properties::{LineBreaking, Padding};
-use tokio::sync::mpsc::UnboundedSender;
-use winit::dpi::LogicalSize;
-use winit::error::EventLoopError;
-use xilem::core::fork;
 use xilem::core::one_of::OneOf3;
+use xilem::core::views::fork;
+use xilem::masonry::layout::{AsUnit, Length, UnitPoint};
+use xilem::masonry::properties::{LineBreaking, Padding};
 use xilem::peniko::{Blob, ImageAlphaType, ImageData, ImageFormat};
-use xilem::style::Style as _;
-use xilem::view::{
+use xilem::style::{Style as _, TextAlign};
+use xilem::tokio::sync::mpsc::UnboundedSender;
+use xilem::views::{
     FlexExt, FlexSpacer, ZStackExt, flex_col, flex_row, image, inline_prose, portal, prose,
     sized_box, spinner, split, text_button, worker, zstack,
 };
+use xilem::winit::dpi::LogicalSize;
+use xilem::winit::error::EventLoopError;
 use xilem::{
-    EventLoop, EventLoopBuilder, TextAlign, WidgetView, WindowOptions, XilemApp, XilemAppParams,
-    palette,
+    EventLoop, EventLoopBuilder, WidgetView, WindowOptions, XilemApp, XilemAppParams, palette,
 };
 
 /// The main state of the application.
@@ -214,7 +213,7 @@ impl Status {
             FlexSpacer::Fixed(10.px()),
             image.flex(1.),
         ))
-        .main_axis_alignment(xilem::view::MainAxisAlignment::Start)
+        .main_axis_alignment(xilem::views::MainAxisAlignment::Start)
     }
 }
 

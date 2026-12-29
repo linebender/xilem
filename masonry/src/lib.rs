@@ -47,7 +47,7 @@
 //! use masonry::properties::Padding;
 //! use masonry::theme::default_property_set;
 //! use masonry::widgets::{Button, ButtonPress, Flex, Label, Portal, TextAction, TextArea, TextInput};
-//! use masonry_winit::app::{AppDriver, DriverCtx, NewWindow, WindowId};
+//! use masonry_winit::{AppDriver, DriverCtx, NewWindow, WindowId};
 //! use masonry_winit::winit::window::Window;
 //!
 //! const TEXT_INPUT_TAG: WidgetTag<TextInput> = WidgetTag::named("text-input");
@@ -124,7 +124,7 @@
 //!     # make_widget_tree();
 //!     # return;
 //!
-//!     masonry_winit::app::run(
+//!     masonry_winit::run(
 //!         vec![
 //!             NewWindow::new_with_id(
 //!                 driver.window_id,
@@ -203,10 +203,10 @@ pub mod subwindows;
 pub mod theme;
 pub mod widgets;
 
-pub use accesskit;
-pub use masonry_core::imaging;
-pub use masonry_core::palette;
-pub use masonry_core::{app, core, dpi, kurbo, layout, parley, peniko, ui_events, util};
+pub use masonry_core::{
+    accesskit, app, core, dpi, imaging, kurbo, layout, palette, parley, peniko, ui_events, util,
+};
 #[cfg(any(feature = "testing", test))]
 pub use masonry_testing as testing;
+
 pub use parley::{Alignment as TextAlign, AlignmentOptions as TextAlignOptions};

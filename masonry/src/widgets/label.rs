@@ -688,9 +688,8 @@ mod tests {
     use crate::layout::{AsUnit, Dim};
     use crate::parley::style::GenericFamily;
     use crate::parley::{FontFamily, FontFamilyName, StyleProperty};
-    use crate::properties::Dimensions;
-    use crate::properties::Gap;
     use crate::properties::types::CrossAxisAlignment;
+    use crate::properties::{Dimensions, Gap};
     use crate::testing::{TestHarness, assert_render_snapshot};
     use crate::theme::{ACCENT_COLOR, test_property_set};
     use crate::widgets::{Flex, SizedBox};

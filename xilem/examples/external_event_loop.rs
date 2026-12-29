@@ -10,17 +10,17 @@
 // a Bevy app embedding Xilem.
 
 use imaging_vello::VelloRenderer;
-use masonry::layout::AsUnit;
-use masonry::properties::types::{CrossAxisAlignment, MainAxisAlignment};
-use masonry::theme::default_property_set;
-use masonry_winit::app::MasonryUserEvent;
-use winit::application::ApplicationHandler;
-use winit::error::EventLoopError;
-use winit::event::ElementState;
-use winit::event_loop::ControlFlow;
-use winit::keyboard::{KeyCode, PhysicalKey};
+use masonry_winit::MasonryUserEvent;
+use xilem::masonry::layout::AsUnit;
+use xilem::masonry::properties::types::{CrossAxisAlignment, MainAxisAlignment};
+use xilem::masonry::theme::default_property_set;
 use xilem::style::Style;
-use xilem::view::{Label, button, flex_row, label, sized_box};
+use xilem::views::{Label, button, flex_row, label, sized_box};
+use xilem::winit::application::ApplicationHandler;
+use xilem::winit::error::EventLoopError;
+use xilem::winit::event::ElementState;
+use xilem::winit::event_loop::ControlFlow;
+use xilem::winit::keyboard::{KeyCode, PhysicalKey};
 use xilem::{EventLoop, WidgetView, WindowOptions, XilemApp, XilemAppParams};
 
 /// A component to make a bigger than usual button.
@@ -47,7 +47,7 @@ fn app_logic(data: &mut i32) -> impl WidgetView<i32> + use<> {
 
 /// An application not managed by Xilem, but which wishes to embed Xilem.
 struct ExternalApp {
-    masonry_app: masonry_winit::app::MasonryApp,
+    masonry_app: masonry_winit::MasonryApp,
 }
 
 impl ApplicationHandler<MasonryUserEvent> for ExternalApp {
@@ -125,7 +125,7 @@ fn main() -> Result<(), EventLoopError> {
     let event_loop = EventLoop::with_user_event().build().unwrap();
     let proxy = event_loop.create_proxy();
     let (driver, windows, masonry_params) = XilemApp::prepare(xilem_params, proxy);
-    let masonry_app = masonry_winit::app::MasonryApp::new::<VelloRenderer, _>(
+    let masonry_app = masonry_winit::MasonryApp::new::<VelloRenderer, _>(
         masonry_params,
         event_loop.create_proxy(),
         event_loop.owned_display_handle(),

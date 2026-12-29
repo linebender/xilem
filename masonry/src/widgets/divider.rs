@@ -16,8 +16,7 @@ use crate::core::{
 };
 use crate::imaging::Painter;
 use crate::kurbo::{Axis, Cap, Join, Line, Size, Stroke};
-use crate::layout::LenReq;
-use crate::layout::{LayoutSize, Length, SizeDef, UnitPoint};
+use crate::layout::{LayoutSize, LenReq, Length, SizeDef, UnitPoint};
 use crate::properties::ContentColor;
 use crate::widgets::Label;
 

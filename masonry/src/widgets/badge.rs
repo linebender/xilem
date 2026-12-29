@@ -222,7 +222,6 @@ impl Widget for Badge {
 #[cfg(test)]
 mod tests {
     use super::*;
-
     use crate::testing::{TestHarness, TestHarnessParams, assert_render_snapshot};
     use crate::theme::test_property_set;
     use crate::widgets::Label;

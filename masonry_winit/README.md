@@ -38,7 +38,7 @@ See [Masonry's documentation][] for more details, examples and resources.
 use masonry::core::{ErasedAction, Widget, WidgetId, WidgetPod};
 use masonry::dpi::LogicalSize;
 use masonry::theme::default_property_set;
-use masonry_winit::app::{AppDriver, DriverCtx, NewWindow, WindowId};
+use masonry_winit::{AppDriver, DriverCtx, NewWindow, WindowId};
 use masonry_winit::winit::window::Window;
 
 struct Driver {
@@ -71,7 +71,7 @@ fn main() {
     let driver = Driver {
         // ...
     };
-    masonry_winit::app::run(
+    masonry_winit::run(
         vec![NewWindow::new(
             window_attributes,
             main_widget.prepare().erased(),

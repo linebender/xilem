@@ -24,7 +24,7 @@ pub struct Interval<Callback, State, Action> {
 /// # Examples
 ///
 /// ```
-/// use xilem_web::{core::fork, concurrent::interval, elements::html::div, interfaces::Element};
+/// use xilem_web::{core::views::fork, concurrent::interval, elements::html::div, interfaces::Element};
 ///
 /// fn timer(seconds: &mut u32) -> impl Element<u32> {
 ///     fork(

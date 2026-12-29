@@ -9,14 +9,14 @@ use crate::{MessageCtx, MessageResult, Mut, NoElement, View, ViewMarker, ViewPat
 ///
 /// `once` will be called only when the returned view is [built](View::build).
 ///
-/// This is a [`NoElement`] view, and so should either be used in any sequence, or with [`fork`](crate::fork).
+/// This is a [`NoElement`] view, and so should either be used in any sequence, or with [`fork`](crate::views::fork()).
 ///
 /// # Examples
 ///
 /// This can be useful for logging a value:
 ///
 /// ```
-/// # use xilem_core::{run_once, View, docs::{Fake as ViewCtx, DocsView as WidgetView}};
+/// # use xilem_core::{views::run_once, View, docs::{Fake as ViewCtx, DocsView as WidgetView}};
 /// # struct AppData;
 /// fn log_lifecycle(data: &mut AppData) -> impl WidgetView<AppData, ()> {
 ///     run_once(|| eprintln!("View constructed"))
@@ -32,7 +32,7 @@ use crate::{MessageCtx, MessageResult, Mut, NoElement, View, ViewMarker, ViewPat
 /// // <https://doc.rust-lang.org/error_codes/E0080.html>
 /// // Note that this error code is only checked on nightly
 /// ```compile_fail,E0080
-/// # use xilem_core::{run_once, View, docs::{DocsView as WidgetView}};
+/// # use xilem_core::{views::run_once, View, docs::{DocsView as WidgetView}};
 /// # struct AppData {
 /// #    data: u32
 /// # }

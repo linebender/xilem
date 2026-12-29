@@ -17,7 +17,7 @@ use crate::{Pod, ViewCtx};
 ///
 /// ```
 /// # use xilem_masonry as xilem;
-/// use xilem::{view::canvas, masonry::{palette, kurbo::{Rect, Size}, imaging::{Painter, record::Scene}}};
+/// use xilem::{views::canvas, masonry::{palette, kurbo::{Rect, Size}, imaging::{Painter, record::Scene}}};
 /// # use xilem::WidgetView;
 ///
 /// # fn fill_canvas<State: 'static>() -> impl WidgetView<State> {

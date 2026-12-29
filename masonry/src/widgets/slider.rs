@@ -18,7 +18,7 @@ use crate::core::{
 use crate::imaging::{Composite, GroupRef, Painter};
 use crate::kurbo::{Axis, Circle, Rect, Size, Stroke};
 use crate::layout::{LenReq, Length};
-use crate::peniko;
+use crate::peniko::{BlendMode, Gradient};
 use crate::properties::{ThumbColor, ThumbRadius, TrackColor, TrackThickness};
 use crate::theme;
 
@@ -399,7 +399,7 @@ impl Widget for Slider {
             painter.push_fill_clip(border_box);
             painter.push_group(
                 GroupRef::new()
-                    .with_composite(Composite::new(peniko::BlendMode::default(), DISABLED_ALPHA)),
+                    .with_composite(Composite::new(BlendMode::default(), DISABLED_ALPHA)),
             );
         }
 
@@ -410,7 +410,7 @@ impl Widget for Slider {
             progress * (1. - thumb_radius * 2. / size.width) + thumb_radius / size.width;
 
         // Paint with a gradient so we get a straight line slice of the rounded rect.
-        let gradient = peniko::Gradient::new_linear((0., 0.), (size.width, 0.)).with_stops([
+        let gradient = Gradient::new_linear((0., 0.), (size.width, 0.)).with_stops([
             (0., track_color.active),
             (track_active_frac as f32, track_color.active),
             (track_active_frac as f32, track_color.inactive),

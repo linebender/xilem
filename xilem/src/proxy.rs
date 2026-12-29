@@ -4,7 +4,7 @@
 use std::fmt::Debug;
 use std::sync::Arc;
 
-use masonry_winit::app::{WakeUpEvent, WindowId};
+use masonry_winit::{WakeUpEvent, WindowId};
 use tokio::sync::mpsc::UnboundedSender;
 use winit::event_loop::EventLoopClosed;
 

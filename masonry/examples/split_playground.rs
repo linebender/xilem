@@ -18,8 +18,8 @@ use masonry::dpi::LogicalSize;
 use masonry::layout::{AsUnit, Length};
 use masonry::theme::default_property_set;
 use masonry::widgets::{Button, ButtonPress, Flex, Label, Split, SplitPoint};
-use masonry_winit::app::{AppDriver, DriverCtx, NewWindow, WindowId};
 use masonry_winit::winit::window::Window;
+use masonry_winit::{AppDriver, DriverCtx, NewWindow, WindowId};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum SplitPointMode {
@@ -159,7 +159,7 @@ fn main() {
         mode: SplitPointMode::Fraction,
     };
 
-    masonry_winit::app::run(
+    masonry_winit::run(
         vec![NewWindow::new_with_id(
             driver.window_id,
             window_attributes,

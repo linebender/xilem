@@ -24,7 +24,7 @@ use crate::{Pod, ViewCtx, WidgetView};
 /// # Example
 /// ```
 /// # use xilem_masonry as xilem;
-/// use xilem::view::{
+/// use xilem::views::{
 ///     text_button, flex_col, indexed_stack, label
 /// };
 ///
@@ -36,7 +36,7 @@ use crate::{Pod, ViewCtx, WidgetView};
 /// let mut state = State::default();
 ///
 /// indexed_stack::<State, _, _>(
-///     (   
+///     (
 ///         flex_col((
 ///             label("Tab A"),
 ///             text_button("Move to tab B", |state: &mut State| state.tab = 1)

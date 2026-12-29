@@ -5,11 +5,12 @@ use std::marker::PhantomData;
 
 use masonry::core::{ArcStr, NewWidget, PropertySet, StyleProperty};
 use masonry::parley::FontWeight;
+use masonry::peniko::Color;
 use masonry::properties::{ContentColor, LineBreaking};
-use masonry::widgets;
+use masonry::{TextAlign, widgets};
 
 use crate::core::{MessageCtx, MessageResult, Mut, View, ViewMarker};
-use crate::{Color, Pod, TextAlign, ViewCtx, WidgetView};
+use crate::{Pod, ViewCtx, WidgetView};
 
 /// A view which displays selectable text.
 pub fn prose<State: 'static, Action: 'static>(content: impl Into<ArcStr>) -> Prose<State, Action> {

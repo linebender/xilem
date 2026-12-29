@@ -149,7 +149,7 @@ pub trait Resource: AnyDebug {}
 ///
 /// Note that it is not currently fully supported to mutate `Resource` values.
 /// In particular, if these values are read inside memoising views (such as
-/// [`memoize`](crate::memoize)), the values won't be correctly updated.
+/// [`memoize`](crate::views::memoize())), the values won't be correctly updated.
 /// We intend to address this limitation in the future.
 ///
 /// This is analogous to `Context.Provider` in React.
@@ -182,10 +182,7 @@ pub struct Provides<State, Action, Context: Resource, InitialContext, ChildView>
 }
 
 #[derive(Debug)]
-#[expect(
-    unnameable_types,
-    reason = "Implementation detail, public because of trait visibility rules"
-)]
+#[doc(hidden)]
 pub struct ProvidesState<ChildState> {
     child_state: ChildState,
     this_state: Option<EnvironmentItem>,
@@ -369,7 +366,7 @@ where
 ///
 /// Note that it is not currently fully supported to mutate `Resource` values.
 /// In particular, if these values are read inside memoising views (such as
-/// [`memoize`](crate::memoize)), the values won't be correctly updated.
+/// [`memoize`](crate::views::memoize())), the values won't be correctly updated.
 /// We intend to address this limitation in the future.
 ///
 /// This is analogous to `Context.Consumer` in React.
@@ -399,10 +396,7 @@ pub struct WithContext<State, Action, Context: Resource, Child, ChildView> {
 }
 
 #[derive(Debug)]
-#[expect(
-    unnameable_types,
-    reason = "Implementation detail, public because of trait visibility rules"
-)]
+#[doc(hidden)]
 pub struct WithContextState<ChildState, ChildView> {
     prev: ChildView,
     child_state: ChildState,
@@ -634,10 +628,7 @@ where
     }
 }
 
-#[expect(
-    unnameable_types,
-    reason = "Implementation detail, public because of trait visibility rules"
-)]
+#[doc(hidden)]
 #[derive(Debug)]
 pub struct OnActionWithContextState<ChildState> {
     child_state: ChildState,

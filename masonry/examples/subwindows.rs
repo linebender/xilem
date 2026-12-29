@@ -12,8 +12,8 @@ use masonry::core::{ErasedAction, Widget, WidgetId};
 use masonry::layout::AsUnit;
 use masonry::theme::default_property_set;
 use masonry::widgets::{Button, Flex, Selector};
-use masonry_winit::app::{AppDriver, DriverCtx, NewWindow, WindowId};
 use masonry_winit::winit::window::Window;
+use masonry_winit::{AppDriver, DriverCtx, NewWindow, WindowId};
 
 struct Driver;
 
@@ -53,7 +53,7 @@ fn main() {
 
     let driver = Driver {};
 
-    masonry_winit::app::run(
+    masonry_winit::run(
         vec![NewWindow::new(
             Window::default_attributes().with_title("Hello Subwindows!"),
             main_widget.prepare().erased(),

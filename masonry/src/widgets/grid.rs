@@ -1,7 +1,9 @@
 // Copyright 2024 the Xilem Authors
 // SPDX-License-Identifier: Apache-2.0
 
-use std::{any::TypeId, collections::BTreeMap, mem};
+use std::any::TypeId;
+use std::collections::BTreeMap;
+use std::mem;
 
 use accesskit::{Node, Role};
 use include_doc_path::include_doc_path;

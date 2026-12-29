@@ -42,8 +42,8 @@ use masonry::theme::default_property_set;
 use masonry::widgets::{
     Button, ButtonPress, Checkbox, CheckboxToggled, Flex, IndexedStack, Label, Portal, SizedBox,
 };
-use masonry_winit::app::{AppDriver, DriverCtx, NewWindow, WindowId};
 use masonry_winit::winit::window::Window;
+use masonry_winit::{AppDriver, DriverCtx, NewWindow, WindowId};
 
 use crate::demo::{DemoPage, new_demo_shell_tags};
 use crate::horizontal_color_picker::{ColorSelected, HorizontalColorPicker};
@@ -278,7 +278,7 @@ fn main() {
         .with_min_inner_size(window_size)
         .with_inner_size(window_size);
 
-    masonry_winit::app::run(
+    masonry_winit::run(
         vec![NewWindow::new_with_id(
             driver.window_id,
             window_attributes,

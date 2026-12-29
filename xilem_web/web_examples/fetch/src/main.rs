@@ -7,8 +7,8 @@ use gloo_net::http::Request;
 use serde::{Deserialize, Serialize};
 use wasm_bindgen::{JsCast, UnwrapThrowExt};
 use xilem_web::concurrent::memoized_await;
-use xilem_web::core::fork;
 use xilem_web::core::one_of::Either;
+use xilem_web::core::views::fork;
 use xilem_web::elements::html::*;
 use xilem_web::interfaces::{
     Element, HtmlDivElement, HtmlImageElement, HtmlInputElement, HtmlLabelElement,

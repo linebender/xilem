@@ -19,7 +19,7 @@ use crate::{Pod, ViewCtx, WidgetView};
 /// See more methods for `sized_box` on [`SizedBox`] page.
 /// ```ignore
 /// # use xilem_masonry as xilem;
-/// use xilem::view::{sized_box, button};
+/// use xilem::views::{sized_box, button};
 /// use xilem::palette;
 /// use kurbo::RoundedRectRadii;
 /// use masonry::layout::AsUnit;

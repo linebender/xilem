@@ -67,12 +67,10 @@ pub mod doc_04_testing_widget {}
 /// <style> .rustdoc-hidden { display: none; } </style>
 pub mod doc_05_widget_properties {}
 
-pub use masonry_core::doc::internals_01_pass_system;
-pub use masonry_core::doc::internals_02_masonry_concepts;
+pub use masonry_core::doc::{internals_01_pass_system, internals_02_masonry_concepts};
 
 // We add some aliases below so that the rest of the doc can link to these documents
 // without including the chapter number.
-
 #[doc(hidden)]
 pub use self::doc_01_creating_app as creating_app;
 #[doc(hidden)]

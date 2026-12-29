@@ -19,6 +19,7 @@ use masonry_core::kurbo::{Affine, Rect};
 use masonry_core::util::Instant;
 use tracing::{info, info_span, trace};
 use ui_events_winit::WindowEventTranslation;
+use wgpu::{CommandBuffer, Features};
 use winit::application::ApplicationHandler;
 use winit::dpi::PhysicalSize;
 use winit::error::EventLoopError;
@@ -28,14 +29,13 @@ use winit::event::{
 use winit::event_loop::{ActiveEventLoop, ControlFlow, OwnedDisplayHandle};
 use winit::window::{Window as WindowHandle, WindowId as HandleId};
 
-use crate::app::{
-    AppDriver, DriverCtx, EventLoop, EventLoopProxy, MasonryUserEvent, WgpuContext, WgpuLimits,
-    masonry_resize_direction_to_winit, winit_ime_to_masonry,
-};
 use crate::vello_util::{DeviceHandle, RenderContext, RenderSurface};
 use crate::window::{NewWindow, Window, WindowId};
 use crate::winit_types::WakeUpEvent;
-use wgpu::{CommandBuffer, Features};
+use crate::{
+    AppDriver, DriverCtx, EventLoop, EventLoopProxy, MasonryUserEvent, WgpuContext, WgpuLimits,
+    masonry_resize_direction_to_winit, winit_ime_to_masonry,
+};
 
 type DynRenderer = Box<dyn TextureRenderer<TextureTarget = TextureViewTarget>>;
 

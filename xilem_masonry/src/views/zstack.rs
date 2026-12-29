@@ -24,7 +24,7 @@ use crate::{Pod, ViewCtx, WidgetView};
 /// ```
 /// # use xilem_masonry as xilem;
 /// use xilem::WidgetView;
-/// use xilem::view::{zstack, label, text_button};
+/// use xilem::views::{zstack, label, text_button};
 /// fn view<State: 'static>() -> impl WidgetView<State> {
 ///     zstack((
 ///         label("Background"),

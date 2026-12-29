@@ -9,12 +9,11 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use tokio::runtime::Runtime as TokioRuntime;
-use winit::error::EventLoopError;
-use xilem::view::{flex_col, label, text_button, text_input};
-use xilem::{
-    Color, EventLoop, EventLoopBuilder, WindowId, WindowView, XilemApp, XilemAppParams, window,
-};
+use xilem::peniko::Color;
+use xilem::tokio::runtime::Runtime as TokioRuntime;
+use xilem::views::{flex_col, label, text_button, text_input};
+use xilem::winit::error::EventLoopError;
+use xilem::{EventLoop, EventLoopBuilder, WindowId, WindowView, XilemApp, XilemAppParams, window};
 
 struct State {
     new_counter_name: String,

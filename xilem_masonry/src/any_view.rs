@@ -5,7 +5,8 @@ use masonry::core::{FromDynWidget, Widget};
 use masonry::properties::Dimensions;
 use masonry::widgets::Passthrough;
 
-use crate::core::{AnyElement, AnyView, Mut, SuperElement};
+use crate::core::views::AnyView;
+use crate::core::{AnyElement, Mut, SuperElement};
 use crate::{Pod, ViewCtx};
 
 /// A view which can have any underlying view type.

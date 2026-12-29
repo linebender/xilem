@@ -31,7 +31,7 @@ where
 /// A view that "extracts" state from a [`View<ParentState,_,_>`] to [`View<ChildState,_,_>`].
 /// This allows modularization of views based on their state.
 ///
-/// See also [`lens`](crate::lens), for an alternative with a similar purpose.
+/// See also [`lens`](crate::views::lens()), for an alternative with a similar purpose.
 ///
 /// # Examples
 ///

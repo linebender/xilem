@@ -7,7 +7,7 @@ use std::sync::Arc;
 use masonry::core::DefaultProperties;
 use masonry::peniko::{Blob, Color};
 use masonry::theme::BACKGROUND_COLOR;
-use masonry_winit::app::{DriverCtx, WindowId};
+use masonry_winit::{DriverCtx, WindowId};
 use tokio::runtime::Runtime as TokioRuntime;
 
 use crate::window_options::WindowCallbacks;

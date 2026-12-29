@@ -29,7 +29,7 @@ use crate::core::{
 /// Note that this task will not be updated if the view is rebuilt, so `init_future`
 /// cannot capture.
 // TODO: More thorough documentation.
-/// See [`run_once`](crate::core::run_once) for details.
+/// See [`run_once`](crate::core::views::run_once) for details.
 pub fn worker<F, H, M, S, V, State, Action, Fut>(
     init_future: F,
     store_sender: S,

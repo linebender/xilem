@@ -69,10 +69,15 @@
     expect(clippy::large_enum_variant, reason = "FIXME: NewWidget is too large")
 )]
 
+pub use accesskit;
+pub use anymore;
+pub use dpi;
 pub use imaging;
+pub use kurbo;
+pub use parley;
+pub use peniko;
 pub use peniko::color::palette;
-pub use {accesskit, anymore, dpi, parley, ui_events};
-pub use {kurbo, peniko};
+pub use ui_events;
 
 // TODO - re-add #[doc(hidden)]
 pub mod doc;

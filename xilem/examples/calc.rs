@@ -3,20 +3,20 @@
 
 //! A simple calculator example
 
-use masonry::core::{PropertyStack, Selector};
-use masonry::layout::{AsUnit, Length};
-use masonry::properties::types::{CrossAxisAlignment, MainAxisAlignment};
-use masonry::theme::default_property_set;
-use winit::dpi::LogicalSize;
-use winit::error::EventLoopError;
+use xilem::masonry::core::{PropertyStack, Selector};
+use xilem::masonry::layout::{AsUnit, Length};
+use xilem::masonry::properties::types::{CrossAxisAlignment, MainAxisAlignment};
+use xilem::masonry::theme::default_property_set;
+use xilem::peniko::Color;
 use xilem::style::{BorderColor, Style};
-use xilem::view::{
+use xilem::views::{
     FlexSequence, FlexSpacer, GridExt, GridParams, GridSequence, GridTrackSize, button, flex_row,
     grid, label, repeat_tracks, text_button,
 };
+use xilem::winit::dpi::LogicalSize;
+use xilem::winit::error::EventLoopError;
 use xilem::{
-    Color, EventLoop, EventLoopBuilder, WidgetView, WindowOptions, XilemApp, XilemAppParams,
-    palette,
+    EventLoop, EventLoopBuilder, WidgetView, WindowOptions, XilemApp, XilemAppParams, palette,
 };
 
 #[derive(Copy, Clone)]

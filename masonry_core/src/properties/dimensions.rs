@@ -3,10 +3,8 @@
 
 use kurbo::Axis;
 
-use crate::{
-    core::{Property, UsesProperty, Widget},
-    layout::{Dim, Length},
-};
+use crate::core::{Property, UsesProperty, Widget};
+use crate::layout::{Dim, Length};
 
 // Every widget has dimensions.
 impl<W: Widget> UsesProperty<Dimensions> for W {}

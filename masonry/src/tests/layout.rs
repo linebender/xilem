@@ -1,10 +1,9 @@
 // Copyright 2025 the Xilem Authors
 // SPDX-License-Identifier: Apache-2.0
 
+use std::assert_matches;
 use std::cell::Cell;
 use std::rc::Rc;
-
-use std::assert_matches;
 
 use crate::core::{Widget, WidgetTag};
 use crate::kurbo::{Insets, Point, Rect, Size, Vec2};

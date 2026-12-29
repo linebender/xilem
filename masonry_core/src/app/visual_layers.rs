@@ -95,8 +95,8 @@ mod tests {
     use crate::core::WidgetId;
     use crate::imaging::Painter;
     use crate::imaging::record::{Scene, replay_transformed};
-    use kurbo::{Affine, Rect};
-    use peniko::Color;
+    use crate::kurbo::{Affine, Rect};
+    use crate::peniko::Color;
 
     fn filled_scene(rect: Rect, color: Color) -> Scene {
         let mut scene = Scene::new();

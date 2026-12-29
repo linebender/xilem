@@ -1,16 +1,16 @@
 // Copyright 2026 the Xilem Authors
 // SPDX-License-Identifier: Apache-2.0
 
+use masonry::widgets;
+
 use crate::core::{MessageCtx, MessageResult, Mut, View, ViewMarker};
 use crate::{Pod, ViewCtx, WidgetView};
-
-use masonry::widgets;
 
 /// An element which holds radio buttons.
 ///
 /// # Example
 /// ```ignore
-/// use xilem::view::{flex_row, radio_button, radio_group};
+/// use xilem::views::{flex_row, radio_button, radio_group};
 ///
 /// #[derive(Debug, PartialEq, Eq)]
 /// enum Fruit {

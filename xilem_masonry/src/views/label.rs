@@ -4,10 +4,10 @@
 use masonry::core::{ArcStr, StyleProperty};
 use masonry::parley::style::FontWeight;
 use masonry::parley::{FontFamily, FontFamilyName, GenericFamily, LineHeight};
-use masonry::widgets;
+use masonry::{TextAlign, widgets};
 
 use crate::core::{MessageCtx, MessageResult, Mut, View, ViewMarker};
-use crate::{Pod, TextAlign, ViewCtx, WidgetView};
+use crate::{Pod, ViewCtx, WidgetView};
 
 /// A non-interactive text element.
 /// # Example
@@ -15,7 +15,7 @@ use crate::{Pod, TextAlign, ViewCtx, WidgetView};
 /// ```
 /// # use xilem_masonry as xilem;
 /// use xilem::masonry::palette;
-/// use xilem::view::label;
+/// use xilem::views::label;
 /// use xilem::style::Style as _;
 /// use xilem::masonry::parley::Alignment as TextAlign;
 /// use xilem::masonry::parley::style::FontWeight;

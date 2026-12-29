@@ -58,6 +58,8 @@ Xilem Core supports running with `#![no_std]`, but does require [`alloc`][] to b
 [Xilem]: https://crates.io/crates/xilem
 [Xilem Web]: https://crates.io/crates/xilem_web
 [xilem docs]: https://docs.rs/xilem/latest/xilem/
+[`memoize`]: views::memoize
+[`lens`]: views::lens
 
 <!-- cargo-rdme end -->
 <!-- markdownlint-enable MD053 -->

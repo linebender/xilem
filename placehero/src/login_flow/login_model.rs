@@ -18,11 +18,9 @@
 
 // TODO: How can we test this? Would we want to make a local Mastodon server?
 
-use std::{
-    collections::{BTreeMap, HashSet},
-    io,
-    path::PathBuf,
-};
+use std::collections::{BTreeMap, HashSet};
+use std::io::ErrorKind;
+use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 use xilem::masonry::core::ArcStr;
@@ -53,7 +51,7 @@ impl LoginData {
         let file_path = login_file_path()?;
         let data = match std::fs::read_to_string(&file_path) {
             Ok(data) => data,
-            Err(e) if e.kind() == io::ErrorKind::NotFound => {
+            Err(e) if e.kind() == ErrorKind::NotFound => {
                 return Some(Self {
                     file_path,
                     servers: BTreeMap::new(),

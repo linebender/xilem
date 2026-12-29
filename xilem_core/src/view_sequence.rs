@@ -21,7 +21,7 @@ pub enum Count {
     Many,
     /// The number of elements this sequence has is not statically known.
     ///
-    /// This is used for [`AnyView`](crate::AnyView).
+    /// This is used for [`AnyView`](crate::views::AnyView).
     Unknown,
 }
 

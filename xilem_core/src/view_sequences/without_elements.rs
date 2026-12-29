@@ -51,13 +51,14 @@ pub struct WithoutElements<Seq, State, Action, Context> {
 /// of the wrapped `ViewSequence` when built and/or rebuilt.
 ///
 /// This can be used to embed side-effects naturally into the flow of your program.
-/// This can be used as an alternative to [`fork`](crate::fork) , which avoids adding extra nesting at the cost of only being usable in places where there is already an existing sequence.
+/// This can be used as an alternative to [`fork`](crate::views::fork()) , which avoids adding extra nesting at the cost of only being usable in places where there is already an existing sequence.
 ///
 /// # Examples
 ///
 /// ```
 /// # use xilem_core::docs::{DocsViewSequence as WidgetViewSequence, some_component_generic as component};
-/// use xilem_core::{without_elements, run_once};
+/// use xilem_core::views::run_once;
+/// use xilem_core::view_sequences::without_elements;
 ///
 /// fn isolated_child(state: &mut AppState) -> impl WidgetViewSequence<AppState> {
 ///     (component(state), without_elements(run_once(|| {})))

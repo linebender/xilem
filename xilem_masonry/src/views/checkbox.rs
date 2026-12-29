@@ -8,16 +8,15 @@ use masonry::parley::style::FontWeight;
 use masonry::parley::{FontFamily, FontFamilyName, GenericFamily, StyleProperty};
 use masonry::widgets::{self, CheckboxToggled};
 
-use crate::WidgetView as _;
 use crate::core::{MessageCtx, MessageResult, Mut, View, ViewMarker};
-use crate::{Pod, ViewCtx};
+use crate::{Pod, ViewCtx, WidgetView as _};
 
 /// An element which can be in checked and unchecked state.
 ///
 /// # Example
 /// ```
 /// # use xilem_masonry as xilem;
-/// use xilem::view::checkbox;
+/// use xilem::views::checkbox;
 /// # use xilem::WidgetView;
 ///
 /// struct State {

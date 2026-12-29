@@ -23,20 +23,20 @@ Full documentation at https://github.com/orium/cargo-rdme -->
 See https://linebender.org/blog/doc-include/ for related discussion. -->
 
 [accesskit_docs]: https://docs.rs/accesskit/latest/accesskit
-[crate::core::lens]: https://docs.rs/xilem_core/latest/xilem_core/fn.lens.html
-[crate::core::memoize]: https://docs.rs/xilem_core/latest/xilem_core/fn.memoize.html
-[crate::view::button]: https://docs.rs/xilem/latest/xilem/view/fn.button.html
-[crate::view::flex]: https://docs.rs/xilem/latest/xilem/view/fn.flex.html
-[crate::view::grid]: https://docs.rs/xilem/latest/xilem/view/fn.grid.html
-[crate::view::image]: https://docs.rs/xilem/latest/xilem/view/fn.image.html
-[crate::view::portal]: https://docs.rs/xilem/latest/xilem/view/fn.portal.html
-[crate::view::progress_bar]: https://docs.rs/xilem/latest/xilem/view/fn.progress_bar.html
-[crate::view::prose]: https://docs.rs/xilem/latest/xilem/view/fn.prose.html
-[crate::view::sized_box]: https://docs.rs/xilem/latest/xilem/view/fn.sized_box.html
-[crate::view::split]: https://docs.rs/xilem/latest/xilem/view/fn.split.html
-[crate::view::task]: https://docs.rs/xilem/latest/xilem/view/fn.task.html
-[crate::view::text_input]: https://docs.rs/xilem/latest/xilem/view/fn.text_input.html
-[crate::view::zstack]: https://docs.rs/xilem/latest/xilem/view/fn.zstack.html
+[crate::core::views::lens]: https://docs.rs/xilem_core/latest/xilem_core/fn.lens.html
+[crate::core::views::memoize]: https://docs.rs/xilem_core/latest/xilem_core/fn.memoize.html
+[crate::views::button]: https://docs.rs/xilem/latest/xilem/view/fn.button.html
+[crate::views::flex]: https://docs.rs/xilem/latest/xilem/view/fn.flex.html
+[crate::views::grid]: https://docs.rs/xilem/latest/xilem/view/fn.grid.html
+[crate::views::image]: https://docs.rs/xilem/latest/xilem/view/fn.image.html
+[crate::views::portal]: https://docs.rs/xilem/latest/xilem/view/fn.portal.html
+[crate::views::progress_bar]: https://docs.rs/xilem/latest/xilem/view/fn.progress_bar.html
+[crate::views::prose]: https://docs.rs/xilem/latest/xilem/view/fn.prose.html
+[crate::views::sized_box]: https://docs.rs/xilem/latest/xilem/view/fn.sized_box.html
+[crate::views::split]: https://docs.rs/xilem/latest/xilem/view/fn.split.html
+[crate::views::task]: https://docs.rs/xilem/latest/xilem/view/fn.task.html
+[crate::views::text_input]: https://docs.rs/xilem/latest/xilem/view/fn.text_input.html
+[crate::views::zstack]: https://docs.rs/xilem/latest/xilem/view/fn.zstack.html
 [xilem_core]: https://docs.rs/xilem_core/latest/xilem_core
 [xilem_examples]: ./examples/
 
@@ -74,7 +74,7 @@ A simple incrementing counter application looks like:
 
 ```rust
 use winit::error::EventLoopError;
-use xilem::view::{text_button, flex_col, label};
+use xilem::views::{text_button, flex_col, label};
 use xilem::{EventLoop, WindowOptions, WidgetView, XilemApp, XilemAppParams};
 
 struct Counter(i32);
@@ -115,24 +115,24 @@ The core concepts of the reactive layer are explained in [Xilem Core][xilem_core
 
 The primitives your `Xilem` app’s view tree will generally be constructed from:
 
-* [`flex`][crate::view::flex]: defines how items will be arranged in a row or column
-* [`grid`][crate::view::grid]: divides a window into regions and defines the relationship
+* [`flex`][crate::views::flex]: defines how items will be arranged in a row or column
+* [`grid`][crate::views::grid]: divides a window into regions and defines the relationship
   between inner elements in terms of size and position
-* [`sized_box`][crate::view::sized_box]: forces its child to have a specific width and/or height
-* [`split`][crate::view::split]: contains two views splitting the area either vertically or horizontally which can be resized.
-* [`button`][crate::view::button]: basic button element
-* [`image`][crate::view::image]: displays a bitmap image
-* [`portal`][crate::view::portal]: a scrollable region
-* [`progress_bar`][crate::view::progress_bar]: progress bar element
-* [`prose`][crate::view::prose]: displays immutable, selectable text
-* [`text_input`][crate::view::text_input]: allows text to be edited by the user
-* [`task`][crate::view::task]: launch an async task which will run until the view is no longer in the tree
-* [`zstack`][crate::view::zstack]: an element that lays out its children on top of each other
+* [`sized_box`][crate::views::sized_box]: forces its child to have a specific width and/or height
+* [`split`][crate::views::split]: contains two views splitting the area either vertically or horizontally which can be resized.
+* [`button`][crate::views::button]: basic button element
+* [`image`][crate::views::image]: displays a bitmap image
+* [`portal`][crate::views::portal]: a scrollable region
+* [`progress_bar`][crate::views::progress_bar]: progress bar element
+* [`prose`][crate::views::prose]: displays immutable, selectable text
+* [`text_input`][crate::views::text_input]: allows text to be edited by the user
+* [`task`][crate::views::task]: launch an async task which will run until the view is no longer in the tree
+* [`zstack`][crate::views::zstack]: an element that lays out its children on top of each other
 
 You should also expect to use the adapters from Xilem Core, including:
 
-* [`lens`][crate::core::lens]: an adapter for using a component from a field of the current state.
-* [`memoize`][crate::core::memoize]: allows you to avoid recreating views you know won't have changed, based on a key.
+* [`lens`][crate::core::views::lens]: an adapter for using a component from a field of the current state.
+* [`memoize`][crate::core::views::memoize]: allows you to avoid recreating views you know won't have changed, based on a key.
 
 ## Precise Capturing
 

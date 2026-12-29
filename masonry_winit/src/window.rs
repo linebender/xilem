@@ -1,19 +1,18 @@
 // Copyright 2026 the Xilem Authors
 // SPDX-License-Identifier: Apache-2.0
 
+use std::fmt::Debug;
 use std::hash::Hash;
 use std::num::NonZeroU64;
-use std::sync::atomic::{AtomicU64, Ordering};
-use tracing::field::DisplayValue;
-
-use std::fmt::Debug;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::Sender;
 
 use accesskit_winit::Adapter;
 use masonry_core::app::{RenderRoot, RenderRootOptions, RenderRootSignal, WindowSizePolicy};
 use masonry_core::core::{DefaultProperties, NewWidget, Widget};
 use masonry_core::peniko::Color;
+use tracing::field::DisplayValue;
 use ui_events_winit::WindowEventReducer;
 use winit::dpi::PhysicalSize;
 use winit::window::{Window as WindowHandle, WindowAttributes};
@@ -32,7 +31,7 @@ pub struct Window {
 ///
 /// This is stored inside [`MasonryApp`] and will be created during the `resumed` event.
 ///
-/// [`MasonryApp`]: crate::app::MasonryApp
+/// [`MasonryApp`]: crate::MasonryApp
 #[derive(Debug)]
 pub struct NewWindow {
     /// The id is set by the App, and can be created using the [`WindowId::next()`] method.
@@ -63,7 +62,7 @@ pub struct NewWindow {
 /// When the application is suspended and resumed this id will stay the same, while the
 /// winit window id will change.
 ///
-/// [`MasonryApp`]: crate::app::MasonryApp
+/// [`MasonryApp`]: crate::MasonryApp
 #[derive(Clone, Copy, Debug, Hash, PartialEq, Eq)]
 pub struct WindowId(pub(crate) NonZeroU64);
 

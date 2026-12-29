@@ -30,12 +30,6 @@ use std::time::UNIX_EPOCH;
 
 use image::{DynamicImage, ImageFormat, ImageReader, Rgba, RgbaImage};
 use imaging_vello_cpu::VelloCpuRenderer;
-use masonry_core::imaging::Painter;
-use masonry_core::imaging::record::{Scene, replay_transformed};
-#[cfg(feature = "update_snapshots")]
-use oxipng::{Options, optimize_from_memory};
-use tracing::debug;
-
 use masonry_core::accesskit::{
     Action, ActionRequest, Node, NodeId, Role, TreeId, TreeInfo, TreeUpdate,
 };
@@ -52,13 +46,17 @@ use masonry_core::core::{
     WidgetId, WidgetMut, WidgetRef, WidgetTag, WindowEvent,
 };
 use masonry_core::dpi::{LogicalPosition, LogicalSize, PhysicalSize};
+use masonry_core::imaging::Painter;
+use masonry_core::imaging::record::{Scene, replay_transformed};
 use masonry_core::kurbo::{Affine, Point, Rect, Vec2};
 use masonry_core::peniko::{Blob, Color};
 use masonry_core::util::{Duration, Instant};
+#[cfg(feature = "update_snapshots")]
+use oxipng::{Options, optimize_from_memory};
+use tracing::debug;
 
-use crate::NoOpTreeChangeHandler;
 use crate::screenshots::get_image_diff;
-use crate::{Record, Recorder, TestHarnessParams};
+use crate::{NoOpTreeChangeHandler, Record, Recorder, TestHarnessParams};
 
 /// A [`PointerInfo`] for a primary mouse, for testing.
 pub const PRIMARY_MOUSE: PointerInfo = PointerInfo {

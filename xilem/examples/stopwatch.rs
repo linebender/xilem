@@ -7,19 +7,18 @@ use std::ops::{Add, Sub};
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
-use masonry::dpi::LogicalSize;
-use masonry::layout::AsUnit;
-use masonry::properties::types::{CrossAxisAlignment, MainAxisAlignment};
-use masonry_winit::app::{EventLoop, EventLoopBuilder};
-use tokio::time;
 use tracing::warn;
 use usvg::Tree;
-use winit::error::EventLoopError;
-use xilem::core::fork;
 use xilem::core::one_of::Either;
+use xilem::core::views::fork;
+use xilem::masonry::dpi::LogicalSize;
+use xilem::masonry::layout::AsUnit;
+use xilem::masonry::properties::types::{CrossAxisAlignment, MainAxisAlignment};
 use xilem::style::Style;
-use xilem::view::{FlexSequence, FlexSpacer, flex_col, flex_row, label, svg, task, text_button};
-use xilem::{WidgetView, WindowOptions, XilemApp, XilemAppParams};
+use xilem::tokio::time;
+use xilem::views::{FlexSequence, FlexSpacer, flex_col, flex_row, label, svg, task, text_button};
+use xilem::winit::error::EventLoopError;
+use xilem::{EventLoop, EventLoopBuilder, WidgetView, WindowOptions, XilemApp, XilemAppParams};
 
 const STOPWATCH_SVG: &str = r#"
 <svg xmlns="http://www.w3.org/2000/svg"
