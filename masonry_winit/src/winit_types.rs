@@ -1,10 +1,7 @@
 // Copyright 2026 the Xilem Authors
 // SPDX-License-Identifier: Apache-2.0
 
-use masonry_core::core::ErasedAction;
 use winit::window::WindowId as HandleId;
-
-use crate::window::WindowId;
 
 /// The type of the event loop used by Masonry.
 ///
@@ -18,6 +15,12 @@ pub type EventLoopBuilder = winit::event_loop::EventLoopBuilder<MasonryUserEvent
 /// A proxy used to send events to the event loop
 pub type EventLoopProxy = winit::event_loop::EventLoopProxy<MasonryUserEvent>;
 
+/// Unit struct representing an event where a wake up is requested by a proxy.
+///
+/// See [`MasonryUserEvent::WakeUp`].
+#[derive(Debug)]
+pub struct WakeUpEvent;
+
 /// The custom event type that we inject into winit's [`EventLoop`](winit::event_loop::EventLoop).
 ///
 /// This represents the types that can be emitted during the event loop, but aren't emitted
@@ -28,14 +31,20 @@ pub enum MasonryUserEvent {
     ///
     /// This is how [`accesskit_winit`] routes its events to us.
     AccessKit(HandleId, accesskit_winit::WindowEvent),
-    /// An action was emitted by something other than the widget tree.
+    /// Something other than the widget tree requested that the event loop wake up.
     ///
     /// Higher-level GUI frameworks may send these to winit from background threads to wake up the event loop.
-    AsyncAction(WindowId, ErasedAction),
+    WakeUp(WakeUpEvent),
 }
 
 impl From<accesskit_winit::Event> for MasonryUserEvent {
     fn from(event: accesskit_winit::Event) -> Self {
         Self::AccessKit(event.window_id, event.window_event)
+    }
+}
+
+impl From<WakeUpEvent> for MasonryUserEvent {
+    fn from(event: WakeUpEvent) -> Self {
+        Self::WakeUp(event)
     }
 }

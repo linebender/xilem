@@ -103,8 +103,7 @@ impl<M: AnyDebug + Send> MessageProxy<M> {
 #[derive(Debug)]
 pub enum ProxyError {
     /// The underlying driver (such as an event loop) is no longer running.
-    // TODO: Should this also support returning the source path?
-    DriverFinished(SendMessage),
+    DriverFinished,
     /// The [`View`] the message was being routed to is no longer in the view tree.
     ///
     /// This likely requires async error handling to happen.
@@ -120,7 +119,7 @@ pub enum ProxyError {
 impl Display for ProxyError {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         match &self {
-            Self::DriverFinished(_) => f.write_fmt(format_args!("the driver finished")),
+            Self::DriverFinished => f.write_fmt(format_args!("the driver finished")),
             Self::ViewExpired(_, _) => {
                 f.write_fmt(format_args!("the corresponding view is no longer present"))
             }

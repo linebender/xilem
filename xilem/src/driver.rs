@@ -8,13 +8,15 @@ use std::sync::Arc;
 use masonry::core::{ErasedAction, WidgetId};
 use masonry::peniko::Blob;
 use masonry_winit::app::{
-    AppDriver, DriverCtx, MasonryAppParams, MasonryUserEvent, NewWindow, WindowId,
+    AppDriver, DriverCtx, MasonryAppParams, NewWindow, WakeUpEvent, WindowId,
 };
+use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender};
+use winit::event_loop::{EventLoopClosed, EventLoopProxy};
 
 use crate::core::{
-    DynMessage, MessageCtx, MessageResult, ProxyError, RawProxy, SendMessage, View, ViewId,
-    ViewPathTracker,
+    DynMessage, MessageCtx, MessageResult, SendMessage, View, ViewId, ViewPathTracker,
 };
+use crate::proxy::{ProxyFn, WindowProxy};
 use crate::window_view::{WindowView, WindowViewState};
 use crate::{Color, ViewCtx};
 
@@ -26,7 +28,9 @@ pub struct MasonryDriver<State: 'static, Logic> {
     state: State,
     logic: Logic,
     windows: HashMap<WindowId, Window<State>>,
-    proxy: Arc<MasonryProxy>,
+    wake_up_proxy: Arc<ProxyFn>,
+    snd_async_action: UnboundedSender<AsyncAction>,
+    rcv_async_action: UnboundedReceiver<AsyncAction>,
     runtime: Arc<tokio::runtime::Runtime>,
     default_base_color: Color,
     // Optional callback invoked once on startup, after windows creation.
@@ -39,6 +43,14 @@ struct Window<State: 'static> {
     view_state: WindowViewState,
 }
 
+/// The type used to send a message for async events.
+#[derive(Debug)]
+pub(crate) struct AsyncAction(
+    pub(crate) WindowId,
+    pub(crate) Arc<[ViewId]>,
+    pub(crate) SendMessage,
+);
+
 pub(crate) type StartCallback = dyn FnOnce(Vec<WindowId>, &mut DriverCtx<'_>);
 
 impl<State, Logic, WindowIter> MasonryDriver<State, Logic>
@@ -47,22 +59,29 @@ where
     Logic: FnMut(&mut State) -> WindowIter,
     WindowIter: Iterator<Item = WindowView<State>>,
 {
-    pub(crate) fn new(
+    pub(crate) fn new<WinitEvent: From<WakeUpEvent> + Send + Sync>(
         state: State,
         logic: Logic,
-        // TODO: narrow down MasonryUserEvent in event_sink once masonry_winit supports custom event types
-        // (we only ever use it to send MasonryUserEvent::Action with ASYNC_MARKER_WIDGET)
-        event_sink: impl Fn(MasonryUserEvent) -> Result<(), MasonryUserEvent> + Send + Sync + 'static,
+        winit_proxy: EventLoopProxy<WinitEvent>,
         runtime: Arc<tokio::runtime::Runtime>,
         default_base_color: Color,
         fonts: Vec<Blob<u8>>,
         start_callback: Option<Box<StartCallback>>,
     ) -> (Self, Vec<NewWindow>, MasonryAppParams) {
+        let (snd_async_action, rcv_async_action) = tokio::sync::mpsc::unbounded_channel();
+        let wake_up_proxy = Arc::new(move || {
+            winit_proxy
+                .send_event(WakeUpEvent.into())
+                .map_err(|_| EventLoopClosed(WakeUpEvent))
+        });
+
         let mut driver = Self {
             state,
             logic,
             windows: HashMap::new(),
-            proxy: Arc::new(MasonryProxy(Box::new(event_sink))),
+            wake_up_proxy,
+            snd_async_action,
+            rcv_async_action,
             runtime,
             default_base_color,
             start_callback,
@@ -72,61 +91,6 @@ where
             .collect();
         let params = MasonryAppParams::default().with_fonts(fonts);
         (driver, windows, params)
-    }
-}
-
-/// The action which should be used for async events.
-pub fn async_action(path: Arc<[ViewId]>, message: SendMessage) -> ErasedAction {
-    Box::<MessagePackage>::new((path, message))
-}
-
-/// The type used to send a message for async events.
-type MessagePackage = (Arc<[ViewId]>, SendMessage);
-
-impl MasonryProxy {
-    fn send_message(
-        &self,
-        window_id: WindowId,
-        path: Arc<[ViewId]>,
-        message: SendMessage,
-    ) -> Result<(), ProxyError> {
-        let user_event = MasonryUserEvent::AsyncAction(window_id, async_action(path, message));
-        match (self.0)(user_event) {
-            Ok(()) => Ok(()),
-            Err(err) => {
-                let MasonryUserEvent::AsyncAction(_, res) = err else {
-                    unreachable!(
-                        "We know this is the value we just created, which matches this pattern"
-                    )
-                };
-                Err(ProxyError::DriverFinished(
-                    res.downcast::<MessagePackage>().unwrap().1,
-                ))
-            }
-        }
-    }
-}
-
-struct MasonryProxy(
-    pub(crate) Box<dyn Fn(MasonryUserEvent) -> Result<(), MasonryUserEvent> + Send + Sync>,
-);
-
-impl Debug for MasonryProxy {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_tuple("MasonryProxy").finish_non_exhaustive()
-    }
-}
-
-#[derive(Debug)]
-struct WindowProxy(WindowId, Arc<MasonryProxy>);
-
-impl RawProxy for WindowProxy {
-    fn send_message(&self, path: Arc<[ViewId]>, message: SendMessage) -> Result<(), ProxyError> {
-        self.1.send_message(self.0, path, message)
-    }
-
-    fn dyn_debug(&self) -> &dyn Debug {
-        self
     }
 }
 
@@ -141,10 +105,12 @@ where
             .base_color
             .get_or_insert(self.default_base_color);
 
-        let mut view_ctx = ViewCtx::new(
-            Arc::new(WindowProxy(window_view.id, self.proxy.clone())),
-            self.runtime.clone(),
-        );
+        let proxy = WindowProxy {
+            id: window_view.id,
+            sender: self.snd_async_action.clone(),
+            waker: self.wake_up_proxy.clone(),
+        };
+        let mut view_ctx = ViewCtx::new(Arc::new(proxy), self.runtime.clone());
         let (new_window, view_state) = window_view.build(&mut view_ctx, &mut self.state);
         self.windows.insert(
             window_view.id,
@@ -324,27 +290,25 @@ where
         self.handle_message_result(window_id, masonry_ctx, message_result);
     }
 
-    fn on_async_action(
-        &mut self,
-        window_id: WindowId,
-        masonry_ctx: &mut DriverCtx<'_>,
-        action: ErasedAction,
-    ) {
-        if self.windows.get_mut(&window_id).is_none() {
-            tracing::warn!(
-                window_id = window_id.trace(),
-                "called on_async_action for unknown window"
-            );
-            return;
-        };
+    fn on_wake_up(&mut self, masonry_ctx: &mut DriverCtx<'_>) {
+        while let Ok(async_action) = self.rcv_async_action.try_recv() {
+            let AsyncAction(window_id, id_path, message) = async_action;
 
-        // Dispatch this message using the path it contains.
-        let (id_path, message) = *action.downcast::<MessagePackage>().unwrap();
-        let id_path = Vec::from(&*id_path);
-        let message = message.into();
+            if self.windows.get_mut(&window_id).is_none() {
+                tracing::warn!(
+                    window_id = window_id.trace(),
+                    "called on_async_action for unknown window"
+                );
+                return;
+            };
 
-        let message_result = self.dispatch_message(window_id, masonry_ctx, id_path, message);
-        self.handle_message_result(window_id, masonry_ctx, message_result);
+            // Dispatch this message using the path it contains.
+            let id_path = Vec::from(&*id_path);
+            let message = message.into();
+
+            let message_result = self.dispatch_message(window_id, masonry_ctx, id_path, message);
+            self.handle_message_result(window_id, masonry_ctx, message_result);
+        }
     }
 
     fn on_first_windows_created(&mut self, window_ids: Vec<WindowId>, ctx: &mut DriverCtx<'_>) {

@@ -9,10 +9,11 @@ use masonry::core::DefaultProperties;
 use masonry::peniko::{Blob, Color};
 use masonry::theme::{BACKGROUND_COLOR, default_property_set};
 use masonry_winit::app::{
-    DriverCtx, EventLoopBuilder, MasonryAppParams, MasonryUserEvent, NewWindow, WindowId,
+    DriverCtx, EventLoopBuilder, MasonryAppParams, NewWindow, WakeUpEvent, WindowId,
 };
 use tokio::runtime::Runtime as TokioRuntime;
 use winit::error::EventLoopError;
+use winit::event_loop::EventLoopProxy;
 
 use crate::driver::StartCallback;
 use crate::window_options::WindowCallbacks;
@@ -158,8 +159,7 @@ where
             .default_properties
             .take()
             .unwrap_or_else(default_property_set);
-        let (driver, windows, params) =
-            self.into_driver_and_windows(move |event| proxy.send_event(event).map_err(|err| err.0));
+        let (driver, windows, params) = self.into_driver_and_windows(proxy);
 
         masonry_winit::app::run_with::<VelloRenderer, _>(
             params,
@@ -172,11 +172,11 @@ where
 
     /// Builds the [`MasonryDriver`] and the initial windows.
     ///
-    /// The given event sink function sends the given event to the event loop
-    /// and returns the given event as an error in case the event loop is stopped.
-    pub fn into_driver_and_windows(
+    /// The given event proxy sends stateless events to the winit event loop
+    /// when a background thread requires a logic update.
+    pub fn into_driver_and_windows<WinitEvent: From<WakeUpEvent> + Send + Sync>(
         self,
-        proxy: impl Fn(MasonryUserEvent) -> Result<(), MasonryUserEvent> + Send + Sync + 'static,
+        proxy: EventLoopProxy<WinitEvent>,
     ) -> (
         MasonryDriver<State, Logic>,
         Vec<NewWindow>,

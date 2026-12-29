@@ -93,7 +93,9 @@ pub mod app {
     pub use super::app_driver::{AppDriver, DriverCtx, WgpuContext, WgpuLimits};
     pub use super::masonry_app::{MasonryApp, MasonryAppParams, run_with};
     pub use super::window::{NewWindow, Window, WindowId};
-    pub use super::winit_types::{EventLoop, EventLoopBuilder, EventLoopProxy, MasonryUserEvent};
+    pub use super::winit_types::{
+        EventLoop, EventLoopBuilder, EventLoopProxy, MasonryUserEvent, WakeUpEvent,
+    };
 
     #[cfg(feature = "imaging_vello")]
     pub use super::masonry_app::run;

@@ -71,18 +71,11 @@ pub trait AppDriver {
         action: ErasedAction,
     );
 
-    /// A hook which will be executed for async actions sent outside the widget tree.
+    /// A hook which will be executed after a wake up is requested by a proxy.
     ///
-    /// This is called when the winit event loop gets a [`MasonryUserEvent::AsyncAction`] event.
-    ///
-    /// [`MasonryUserEvent::AsyncAction`]: crate::app::MasonryUserEvent::AsyncAction
-    fn on_async_action(
-        &mut self,
-        window_id: WindowId,
-        ctx: &mut DriverCtx<'_>,
-        action: ErasedAction,
-    ) {
-    }
+    /// This is called when the winit event loop gets a
+    /// [`MasonryUserEvent::WakeUp`](crate::app::MasonryUserEvent::WakeUp) event.
+    fn on_wake_up(&mut self, ctx: &mut DriverCtx<'_>) {}
 
     /// A hook which will be executed for text events that aren't handled by a widget.
     fn on_root_text_event(
