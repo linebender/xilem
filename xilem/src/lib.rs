@@ -30,7 +30,7 @@
 //! ```rust,no_run
 //! use winit::error::EventLoopError;
 //! use xilem::view::{text_button, flex_col, label};
-//! use xilem::{EventLoop, WindowOptions, WidgetView, Xilem};
+//! use xilem::{EventLoop, WindowOptions, WidgetView, XilemApp, XilemAppParams};
 //!
 //! struct Counter(i32);
 //!
@@ -42,8 +42,9 @@
 //! }
 //!
 //! fn main() -> Result<(), EventLoopError> {
-//!     let app = Xilem::new(Counter(0), app_logic, WindowOptions::new("Counter app"));
-//!     app.run_in(EventLoop::with_user_event())?;
+//!     let params =
+//!         XilemAppParams::new(Counter(0), app_logic, WindowOptions::new("Counter app"));
+//!     XilemApp::run(params, EventLoop::with_user_event())?;
 //!     Ok(())
 //! }
 //! ```
