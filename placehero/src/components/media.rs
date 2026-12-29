@@ -4,7 +4,8 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use megalodon::entities::{Attachment, attachment::AttachmentType};
+use megalodon::entities::Attachment;
+use megalodon::entities::attachment::AttachmentType;
 use xilem::WidgetView;
 use xilem::core::one_of::{OneOf, OneOf4};
 use xilem::masonry::peniko::{Blob, ImageAlphaType, ImageData, ImageFormat};

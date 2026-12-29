@@ -10,8 +10,7 @@ use xilem::core::views::{fork, run_once};
 use xilem::core::{Resource, provides, with_context};
 use xilem::kurbo::{Axis, Size};
 use xilem::masonry::layout::{AsUnit, Dim, Length};
-use xilem::style::Style as _;
-use xilem::style::{FontWeight, InsertNewline, TextAlign};
+use xilem::style::{FontWeight, InsertNewline, Style as _, TextAlign};
 use xilem::tokio::time;
 use xilem::views::{
     FlexExt as _, FlexSpacer, MainAxisAlignment, PointerButton, button_any_pointer, checkbox, flex,

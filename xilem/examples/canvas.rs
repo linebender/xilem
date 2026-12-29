@@ -6,7 +6,8 @@
 use std::sync::atomic::{AtomicU32, Ordering};
 
 use xilem::kurbo::{Circle, Size};
-use xilem::masonry::imaging::{Painter, record::Scene};
+use xilem::masonry::imaging::Painter;
+use xilem::masonry::imaging::record::Scene;
 use xilem::peniko::Color;
 use xilem::views::{canvas, text_button, zstack};
 use xilem::winit::error::EventLoopError;

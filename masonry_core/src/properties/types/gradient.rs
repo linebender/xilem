@@ -6,9 +6,9 @@ use std::f64::consts::TAU;
 use crate::kurbo::{Point, Rect};
 use crate::layout::{Length, UnitPoint};
 use crate::peniko::color::{ColorSpaceTag, HueDirection};
-use crate::peniko::{ColorStops, ColorStopsSource, Extend};
 use crate::peniko::{
-    InterpolationAlphaSpace, LinearGradientPosition, RadialGradientPosition, SweepGradientPosition,
+    ColorStops, ColorStopsSource, Extend, InterpolationAlphaSpace, LinearGradientPosition,
+    RadialGradientPosition, SweepGradientPosition,
 };
 
 /// Properties for the supported [`Gradient`] types.

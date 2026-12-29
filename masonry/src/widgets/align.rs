@@ -11,10 +11,9 @@ use include_doc_path::include_doc_path;
 use tracing::{Span, trace_span};
 
 use crate::core::{
-    AccessCtx, ChildrenIds, LayoutCtx, NewWidget, NoAction, PaintCtx, PropertiesRef, RegisterCtx,
-    Widget, WidgetId, WidgetPod,
+    AccessCtx, ChildrenIds, LayoutCtx, MeasureCtx, NewWidget, NoAction, PaintCtx, PropertiesRef,
+    RegisterCtx, Widget, WidgetId, WidgetMut, WidgetPod,
 };
-use crate::core::{MeasureCtx, WidgetMut};
 use crate::imaging::Painter;
 use crate::kurbo::{Axis, Rect, Size};
 use crate::layout::{AsUnit, LayoutSize, LenReq, Length, SizeDef, UnitPoint};

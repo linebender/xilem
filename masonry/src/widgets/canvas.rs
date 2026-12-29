@@ -8,7 +8,8 @@ use crate::core::{
     AccessCtx, ArcStr, ChildrenIds, LayoutCtx, MeasureCtx, MutateCtx, PaintCtx, PropertiesRef,
     RegisterCtx, Widget, WidgetId, WidgetMut,
 };
-use crate::imaging::{Painter, record::Scene};
+use crate::imaging::Painter;
+use crate::imaging::record::Scene;
 use crate::kurbo::{Axis, Size};
 use crate::layout::{LenReq, Length};
 

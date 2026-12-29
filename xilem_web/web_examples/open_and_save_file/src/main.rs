@@ -6,16 +6,12 @@
 
 use gloo_file::{Blob, File, FileReadError, ObjectUrl};
 use web_sys::wasm_bindgen::JsCast;
-use xilem_web::{
-    App, DomView,
-    concurrent::memoized_await,
-    core::views::fork,
-    document_body,
-    elements::html,
-    interfaces::{Element, HtmlInputElement},
-    modifiers::style,
-    textarea_event_target_value,
-};
+use xilem_web::concurrent::memoized_await;
+use xilem_web::core::views::fork;
+use xilem_web::elements::html;
+use xilem_web::interfaces::{Element, HtmlInputElement};
+use xilem_web::modifiers::style;
+use xilem_web::{App, DomView, document_body, textarea_event_target_value};
 
 struct AppState {
     text: String,

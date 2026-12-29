@@ -9,9 +9,9 @@ use xilem::masonry::layout::AsUnit;
 use xilem::peniko::Color;
 use xilem::style::Style;
 use xilem::tokio::runtime::Runtime as TokioRuntime;
+use xilem::views::*;
 use xilem::winit::error::EventLoopError;
-use xilem::{EventLoop, WindowId, WindowView, XilemAppParams};
-use xilem::{XilemApp, views::*};
+use xilem::{EventLoop, WindowId, WindowView, XilemApp, XilemAppParams};
 
 #[derive(Debug, Clone)]
 struct AppState {

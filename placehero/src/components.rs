@@ -3,9 +3,7 @@
 
 use megalodon::entities::Status;
 use xilem::masonry::layout::AsUnit;
-use xilem::style::FontWeight;
-use xilem::style::Style;
-use xilem::style::TextAlign;
+use xilem::style::{FontWeight, Style, TextAlign};
 use xilem::views::{
     CrossAxisAlignment, FlexExt, FlexSequence, FlexSpacer, MainAxisAlignment, flex_col, flex_row,
     inline_prose, label, prose, text_button,

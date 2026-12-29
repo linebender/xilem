@@ -3,12 +3,11 @@
 
 use std::marker::PhantomData;
 
-use masonry::TextAlign;
 use masonry::core::{ArcStr, NewWidget, PropertySet, StyleProperty};
 use masonry::parley::FontWeight;
 use masonry::peniko::Color;
 use masonry::properties::{ContentColor, LineBreaking};
-use masonry::widgets;
+use masonry::{TextAlign, widgets};
 
 use crate::core::{MessageCtx, MessageResult, Mut, View, ViewMarker};
 use crate::{Pod, ViewCtx, WidgetView};

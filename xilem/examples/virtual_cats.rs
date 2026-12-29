@@ -16,10 +16,8 @@ use xilem::masonry::core::ArcStr;
 use xilem::masonry::layout::{AsUnit, Dim, UnitPoint};
 use xilem::masonry::properties::{LineBreaking, Padding};
 use xilem::palette::css::{BLACK, WHITE};
-use xilem::peniko::Color;
-use xilem::peniko::{Blob, ImageAlphaType, ImageData, ImageFormat};
-use xilem::style::Style as _;
-use xilem::style::{FontWeight, TextAlign};
+use xilem::peniko::{Blob, Color, ImageAlphaType, ImageData, ImageFormat};
+use xilem::style::{FontWeight, Style as _, TextAlign};
 use xilem::views::{
     ObjectFit, ZStackExt, flex_col, image, label, prose, spinner, virtual_scroll, zstack,
 };

@@ -9,7 +9,8 @@ use masonry::imaging::Painter;
 use masonry::kurbo::{Axis, Point, Size};
 use masonry::layout::{AsUnit, LayoutSize, LenReq, Length, SizeDef};
 use masonry::peniko::Color;
-use masonry::properties::{Background, TrackColor, types::CrossAxisAlignment};
+use masonry::properties::types::CrossAxisAlignment;
+use masonry::properties::{Background, TrackColor};
 use masonry::widgets::{Flex, SizedBox, Slider, SliderMoved};
 
 use crate::demo::CONTENT_GAP;

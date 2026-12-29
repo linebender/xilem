@@ -5,8 +5,7 @@ use std::fmt::Display;
 use std::num::NonZeroU64;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use crate::core::Widget;
-use crate::core::{EventCtx, PointerEvent, PropertiesMut};
+use crate::core::{EventCtx, PointerEvent, PropertiesMut, Widget};
 
 // TODO - Add NewSubwindow type
 

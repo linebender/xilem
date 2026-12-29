@@ -1,11 +1,11 @@
 // Copyright 2026 the Xilem Authors
 // SPDX-License-Identifier: Apache-2.0
 
-use crate::core::{MessageCtx, MessageResult, Mut, View, ViewMarker};
-use crate::{Pod, ViewCtx};
-
 use masonry::core::ArcStr;
 use masonry::widgets::{self, RadioButtonSelected};
+
+use crate::core::{MessageCtx, MessageResult, Mut, View, ViewMarker};
+use crate::{Pod, ViewCtx};
 
 /// An element which can be in checked and unchecked state.
 ///

@@ -915,14 +915,13 @@ impl Widget for VirtualScroll {
 // --- MARK: TESTS
 #[cfg(test)]
 mod tests {
+    use super::*;
     use crate::core::{Widget, WidgetId, WidgetMut};
     use crate::kurbo::Vec2;
     use crate::parley::StyleProperty;
     use crate::testing::{TestHarness, assert_render_snapshot};
     use crate::theme::test_property_set;
     use crate::widgets::Label;
-
-    use super::*;
 
     #[test]
     fn sensible_driver() {

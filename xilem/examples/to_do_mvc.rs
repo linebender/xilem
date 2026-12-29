@@ -7,8 +7,7 @@ use xilem::kurbo::Axis;
 use xilem::masonry::layout::{AsUnit, Length};
 use xilem::masonry::theme::{DEFAULT_GAP, ZYNC_800};
 use xilem::masonry::widgets::DashFit;
-use xilem::style::InsertNewline;
-use xilem::style::Style as _;
+use xilem::style::{InsertNewline, Style as _};
 use xilem::views::{
     FlexExt, FlexSpacer, MainAxisAlignment, button, checkbox, divider, divider_h, flex_col,
     flex_row, label, text_button, text_input,

@@ -1,7 +1,8 @@
 // Copyright 2018 the Xilem Authors and the Druid Authors
 // SPDX-License-Identifier: Apache-2.0
 
-use std::{any::TypeId, collections::HashSet};
+use std::any::TypeId;
+use std::collections::HashSet;
 
 use kurbo::Affine;
 

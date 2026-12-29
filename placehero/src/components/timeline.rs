@@ -10,8 +10,7 @@ use xilem::core::views::fork;
 use xilem::masonry::core::ArcStr;
 use xilem::masonry::layout::AsUnit;
 use xilem::palette::css;
-use xilem::style::TextAlign;
-use xilem::style::{Padding, Style};
+use xilem::style::{Padding, Style, TextAlign};
 use xilem::tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender};
 use xilem::views::{
     MainAxisAlignment, flex_col, flex_row, prose, sized_box, spinner, virtual_scroll, worker_raw,

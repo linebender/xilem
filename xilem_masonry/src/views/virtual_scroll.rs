@@ -169,7 +169,8 @@ impl<State, Action, ChildrenViews, F, G> VirtualScroll<State, Action, ChildrenVi
 }
 
 mod private {
-    use std::{collections::HashMap, ops::Range};
+    use std::collections::HashMap;
+    use std::ops::Range;
 
     use super::*;
 

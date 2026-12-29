@@ -18,8 +18,7 @@ use xilem::style::Style;
 use xilem::tokio::time;
 use xilem::views::{FlexSequence, FlexSpacer, flex_col, flex_row, label, svg, task, text_button};
 use xilem::winit::error::EventLoopError;
-use xilem::{EventLoop, EventLoopBuilder};
-use xilem::{WidgetView, WindowOptions, XilemApp, XilemAppParams};
+use xilem::{EventLoop, EventLoopBuilder, WidgetView, WindowOptions, XilemApp, XilemAppParams};
 
 const STOPWATCH_SVG: &str = r#"
 <svg xmlns="http://www.w3.org/2000/svg"

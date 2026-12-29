@@ -13,8 +13,7 @@ use xilem::views::{
     flex_col, flex_row, indexed_stack, label, progress_bar, sized_box, text_button, text_input,
 };
 use xilem::winit::error::EventLoopError;
-use xilem::{EventLoop, EventLoopBuilder};
-use xilem::{WidgetView, WindowOptions, XilemApp, XilemAppParams};
+use xilem::{EventLoop, EventLoopBuilder, WidgetView, WindowOptions, XilemApp, XilemAppParams};
 
 const SPACER_WIDTH: Length = Length::const_px(10.);
 

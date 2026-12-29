@@ -13,8 +13,7 @@ use xilem::core::views::fork;
 use xilem::masonry::layout::{AsUnit, Length, UnitPoint};
 use xilem::masonry::properties::{LineBreaking, Padding};
 use xilem::peniko::{Blob, ImageAlphaType, ImageData, ImageFormat};
-use xilem::style::Style as _;
-use xilem::style::TextAlign;
+use xilem::style::{Style as _, TextAlign};
 use xilem::tokio::sync::mpsc::UnboundedSender;
 use xilem::views::{
     FlexExt, FlexSpacer, ZStackExt, flex_col, flex_row, image, inline_prose, portal, prose,
