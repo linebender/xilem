@@ -19,7 +19,7 @@ use crate::{Pod, ViewCtx, WidgetView};
 /// scaling up a game board in response more space being available, or switching
 /// to use fewer columns when there is not space to fit multiple columns.
 /// This can be safely used to dynamically access the size of a window
-/// or tab in a [`split`](crate::views::split::split).
+/// or tab in a [`split`](crate::views::split()).
 ///
 /// See the documentation on the underlying [`ResizeObserver`](widgets::ResizeObserver) for more information.
 ///

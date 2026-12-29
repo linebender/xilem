@@ -58,7 +58,7 @@ pub trait View<State: 'static, Action, Context: ViewPathTracker>: ViewMarker + '
     ///
     /// This often means routing information for messages to child views or view sequences,
     /// to avoid sending outdated views.
-    /// This is also used in [`memoize`](crate::views::memoize) to store the previously constructed view.
+    /// This is also used in [`memoize`](crate::views::memoize()) to store the previously constructed view.
     ///
     /// The type used for this associated type cannot be treated as public API; this is
     /// internal state to the `View` implementation.

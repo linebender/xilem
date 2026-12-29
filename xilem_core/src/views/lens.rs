@@ -43,7 +43,7 @@ impl<CF, V, F, ParentState, ChildState, Action, Context> Debug
 ///
 /// That view can be used if the child doesn't follow the expected component signature.
 ///
-/// It's a more specialized/simpler alternative to [`map_state`](crate::views::map_state)
+/// It's a more specialized/simpler alternative to [`map_state`](crate::views::map_state())
 ///
 /// # Examples
 ///

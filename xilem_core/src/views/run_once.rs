@@ -9,7 +9,7 @@ use crate::{MessageCtx, MessageResult, Mut, NoElement, View, ViewMarker, ViewPat
 ///
 /// `once` will be called only when the returned view is [built](View::build).
 ///
-/// This is a [`NoElement`] view, and so should either be used in any sequence, or with [`fork`](crate::views::fork).
+/// This is a [`NoElement`] view, and so should either be used in any sequence, or with [`fork`](crate::views::fork()).
 ///
 /// # Examples
 ///

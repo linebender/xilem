@@ -51,7 +51,7 @@ pub struct WithoutElements<Seq, State, Action, Context> {
 /// of the wrapped `ViewSequence` when built and/or rebuilt.
 ///
 /// This can be used to embed side-effects naturally into the flow of your program.
-/// This can be used as an alternative to [`fork`](crate::views::fork) , which avoids adding extra nesting at the cost of only being usable in places where there is already an existing sequence.
+/// This can be used as an alternative to [`fork`](crate::views::fork()) , which avoids adding extra nesting at the cost of only being usable in places where there is already an existing sequence.
 ///
 /// # Examples
 ///
