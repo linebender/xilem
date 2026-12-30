@@ -25,7 +25,7 @@ pub use test_views::*;
 #[derive(PartialEq, Eq, Debug, Clone, Copy)]
 pub enum Operation {
     Build(u32),
-    // TODO - use tuple variant?
+    // TODO - Replace with RebuildTo(u32)
     Rebuild { from: u32, to: u32 },
     Teardown(u32),
     Replace(u32),
