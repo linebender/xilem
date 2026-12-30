@@ -3,7 +3,8 @@
 
 use std::collections::VecDeque;
 
-use xilem_core::{DynMessage, anymore::AnyDebug};
+use xilem_core::DynMessage;
+use xilem_core::anymore::AnyDebug;
 
 use crate::GlobalMessage;
 
