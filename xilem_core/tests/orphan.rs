@@ -6,14 +6,34 @@
 //!
 //! This is an integration test so that it can use the infrastructure in [`common`].
 
-use alloc::vec::Vec;
+use std::vec::Vec;
 
-use crate::testing::{CoreTestHarness, Operation, TestCtx, TestElement};
-use crate::{MessageCtx, MessageResult, Mut, OrphanView, ViewPathTracker};
+use xilem_core::testing::{CoreTestHarness, Operation, TestCtx, TestElement};
+use xilem_core::{MessageCtx, MessageResult, Mut, OrphanView, ViewPathTracker};
+
+struct TestCtxWrapper(TestCtx);
+
+impl ViewPathTracker for TestCtxWrapper {
+    fn environment(&mut self) -> &mut xilem_core::Environment {
+        self.0.environment()
+    }
+
+    fn push_id(&mut self, id: xilem_core::ViewId) {
+        self.0.push_id(id);
+    }
+
+    fn pop_id(&mut self) {
+        self.0.pop_id();
+    }
+
+    fn view_path(&mut self) -> &[xilem_core::ViewId] {
+        self.0.view_path()
+    }
+}
 
 /// Simple string view that increments its "generation", when it has changed.
 /// This is more for documentation purposes then an actual test
-impl<State: 'static, Action> OrphanView<&'static str, State, Action> for TestCtx {
+impl<State: 'static, Action> OrphanView<&'static str, State, Action> for TestCtxWrapper {
     type OrphanElement = TestElement;
 
     type OrphanViewState = u32;
@@ -42,7 +62,11 @@ impl<State: 'static, Action> OrphanView<&'static str, State, Action> for TestCtx
         element: Mut<'_, Self::OrphanElement>,
         _app_state: &mut State,
     ) {
-        assert_eq!(&*element.view_path, ctx.view_path());
+        assert_eq!(
+            &*element.view_path,
+            ctx.view_path(),
+            "View path changed between calls"
+        );
 
         let old_generation = *generation;
 
@@ -80,7 +104,8 @@ impl<State: 'static, Action> OrphanView<&'static str, State, Action> for TestCtx
 fn str_as_orphan_view() {
     let view1 = "This string is now also a view";
 
-    let mut harness = CoreTestHarness::build(view1);
+    let ctx = TestCtxWrapper(TestCtx::default());
+    let mut harness = CoreTestHarness::build_with(view1, (), ctx);
     assert_eq!(harness.element.operations[0], Operation::Build(0));
 
     let view2 = "This string is now an updated view";

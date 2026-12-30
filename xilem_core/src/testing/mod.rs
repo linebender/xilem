@@ -4,11 +4,9 @@
 #![deny(unreachable_pub)]
 #![expect(clippy::missing_assert_message, reason = "Deferred: Noisy")]
 
-// TODO - Remove those.
+// TODO - Remove this test.
 #[cfg(test)]
 mod one_of;
-#[cfg(test)]
-mod orphan;
 
 mod harness;
 mod seq_tracker;
