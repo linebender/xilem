@@ -41,6 +41,7 @@ use xilem::{
 
 mod actions;
 mod avatars;
+mod background;
 mod components;
 mod html_content;
 mod login_flow;
@@ -49,6 +50,7 @@ pub(crate) use avatars::Avatars;
 pub(crate) use html_content::status_html_to_plaintext;
 
 use crate::actions::Navigation;
+use crate::background::BackgroundDriver;
 use crate::components::{Timeline, thread};
 use crate::login_flow::PlaceheroWithLogin;
 
@@ -68,11 +70,17 @@ type Mastodon = Arc<mastodon::Mastodon>;
 
 /// Execute the app in the given winit event loop.
 pub fn run(event_loop: EventLoopBuilder) -> Result<(), EventLoopError> {
-    let params = XilemAppParams::new(
+    let runtime = Arc::new(tokio::runtime::Runtime::new().unwrap());
+    let mut driver = BackgroundDriver::new(runtime.clone());
+    let params = XilemAppParams::new_with_runtime(
         MainState::Selecting,
         select_app,
         WindowOptions::new("Placehero: A placeholder named Mastodon client"),
-    );
+        runtime,
+    )
+    .with_global_callback(move |ctx, queue, state| {
+        driver.process_messages(ctx, queue, state);
+    });
     XilemApp::run(params, event_loop)
 }
 
@@ -81,7 +89,7 @@ pub fn run(event_loop: EventLoopBuilder) -> Result<(), EventLoopError> {
 /// This requires some quite gnarly refactors, so for now we built it "alongside"
 /// the main Placehero.
 #[expect(clippy::large_enum_variant, reason = "Not passed around.")]
-enum MainState {
+pub(crate) enum MainState {
     Selecting,
     Old(Placehero),
     New(PlaceheroWithLogin),
@@ -223,7 +231,7 @@ impl Placehero {
             )))
         } else if let Some(timeline) = self.timeline.as_mut() {
             OneOf::E(map_state(
-                timeline.view(self.mastodon.clone()),
+                timeline.view(),
                 // In the current edition of the app, the timeline is never removed
                 // If it ever is, we'll need to be more careful here.
                 // The patterns are still in flux.

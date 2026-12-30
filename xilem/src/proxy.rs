@@ -13,10 +13,23 @@ use crate::xilem_app::AsyncAction;
 
 pub(crate) type ProxyFn = dyn Fn() -> Result<(), EventLoopClosed<WakeUpEvent>> + Send + Sync;
 
+/// Type which can be used by a background task to wake up the event loop.
+#[derive(Clone)]
+pub struct BackgroundProxy {
+    pub(crate) waker: Arc<ProxyFn>,
+}
+
 pub(crate) struct WindowProxy {
     pub(crate) id: WindowId,
     pub(crate) sender: UnboundedSender<AsyncAction>,
     pub(crate) waker: Arc<ProxyFn>,
+}
+
+impl BackgroundProxy {
+    /// Wake up the main event loop.
+    pub fn wake(&self) -> Result<(), EventLoopClosed<WakeUpEvent>> {
+        (self.waker)()
+    }
 }
 
 impl RawProxy for WindowProxy {
@@ -33,6 +46,12 @@ impl RawProxy for WindowProxy {
 
     fn dyn_debug(&self) -> &dyn Debug {
         self
+    }
+}
+
+impl Debug for BackgroundProxy {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("BackgroundProxy").finish_non_exhaustive()
     }
 }
 

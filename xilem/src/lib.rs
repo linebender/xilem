@@ -161,15 +161,19 @@ pub use xilem_core as core;
 pub use xilem_masonry::style;
 pub use xilem_masonry::views;
 pub use xilem_masonry::{
-    AnyWidgetView, InitialRootWidget, MasonryRoot, Pod, ViewCtx, WidgetView, WidgetViewSequence,
+    AnyWidgetView, GlobalMessage, InitialRootWidget, MasonryRoot, Pod, Symbol, ViewCtx, WidgetView,
+    WidgetViewSequence,
 };
 
+mod background_ctx;
 mod proxy;
 mod window_options;
 mod window_view;
 mod xilem_app;
 mod xilem_app_params;
 
+pub use self::background_ctx::*;
+pub use self::proxy::*;
 pub use self::window_options::*;
 pub use self::window_view::*;
 pub use self::xilem_app::*;

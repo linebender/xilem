@@ -39,13 +39,18 @@ pub mod views;
 mod one_of;
 
 mod any_view;
+mod global_message;
+mod internals;
 mod masonry_root;
 mod pod;
+mod symbol;
 mod view_ctx;
 mod widget_view;
 
 pub use any_view::*;
+pub use global_message::*;
 pub use masonry_root::*;
 pub use pod::*;
+pub use symbol::*;
 pub use view_ctx::*;
 pub use widget_view::*;

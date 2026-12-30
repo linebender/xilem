@@ -2,13 +2,16 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use std::any::TypeId;
-use std::collections::{HashMap, HashSet};
+use std::collections::{HashMap, HashSet, VecDeque};
+use std::fmt::Debug;
+use std::hash::Hash;
 use std::sync::Arc;
 
 use masonry::core::{FromDynWidget, Property, Widget, WidgetId, WidgetMut};
 
-use crate::Pod;
 use crate::core::{Environment, RawProxy, ViewId, ViewPathTracker};
+use crate::internals::{GlobalQueue, Requests};
+use crate::{GlobalMessage, Pod, Symbol};
 
 /// A context type passed to various methods of Xilem traits.
 pub struct ViewCtx {
@@ -22,6 +25,8 @@ pub struct ViewCtx {
     props_changed: HashSet<(WidgetId, TypeId)>,
     transforms_changed: HashSet<WidgetId>,
     environment: Environment,
+    requests: Requests,
+    queue: GlobalQueue,
 }
 
 impl ViewPathTracker for ViewCtx {
@@ -85,6 +90,31 @@ impl ViewCtx {
         &self.runtime
     }
 
+    /// Marks this view as requesting the specified data.
+    ///
+    /// Views that call this method should call [`Self::cancel_request()`] in their
+    /// `teardown()` method.
+    #[track_caller]
+    pub fn register_request<Req: Debug + Clone + Eq + Hash + 'static>(
+        &mut self,
+        symbol: Symbol<Req>,
+        request_key: Req,
+    ) {
+        self.requests
+            .register_request(&mut self.queue, symbol, request_key);
+    }
+
+    /// Marks that this view is now longer requesting the specified data.
+    #[track_caller]
+    pub fn cancel_request<Req: Debug + Clone + Eq + Hash + 'static>(
+        &mut self,
+        symbol: Symbol<Req>,
+        request_key: Req,
+    ) {
+        self.requests
+            .cancel_request(&mut self.queue, symbol, request_key);
+    }
+
     /// Marks the property `P` of the widget with the given id as changed.
     ///
     /// This is used to avoid bugs when multiple `Prop` views are stacked on the same widget.
@@ -136,6 +166,10 @@ impl ViewCtx {
         self.proxy.clone()
     }
 
+    // TODO - Find better way to split ViewCtx methods between
+    // "for users" and "for frameworks"
+    // Move to `internals` module?
+
     /// Creates a new `ViewCtx` for rebuilding the widget tree.
     ///
     /// You almost never need to call this method unless you're building your own framework.
@@ -148,6 +182,15 @@ impl ViewCtx {
             props_changed: HashSet::default(),
             transforms_changed: HashSet::default(),
             environment: Environment::new(),
+            requests: Requests::new(),
+            queue: GlobalQueue::new(),
         }
+    }
+
+    /// Take all the global events sent to this context handler.
+    ///
+    /// You almost never need to call this method unless you're building your own framework.
+    pub fn take_events(&mut self) -> VecDeque<GlobalMessage> {
+        std::mem::take(&mut self.queue.queue)
     }
 }

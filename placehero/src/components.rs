@@ -13,10 +13,10 @@ use crate::actions::Navigation;
 use crate::{Avatars, status_html_to_plaintext};
 
 mod timeline;
-pub(crate) use timeline::Timeline;
+pub(crate) use timeline::*;
 
 mod thread;
-pub(crate) use thread::thread;
+pub(crate) use thread::*;
 
 mod media;
 
