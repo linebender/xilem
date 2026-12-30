@@ -9,6 +9,7 @@ use crate::one_of::{OneOf, OneOf2, OneOfCtx, PhantomElementCtx};
 use crate::testing::{
     CoreTestHarness, Operation, OperationView, TestCtx, TestElement, assert_action,
 };
+use crate::{MessageResult, Mut, ViewId};
 
 fn record_ops_0(id: u32) -> OperationView<0> {
     OperationView(id)
