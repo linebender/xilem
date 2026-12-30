@@ -6,44 +6,46 @@ use alloc::vec::Vec;
 use anymore::AnyDebug;
 
 use crate::testing::{TestAction, TestCtx, TestElement};
-use crate::{DynMessage, MessageCtx, MessageResult, View, ViewId};
+use crate::{DynMessage, MessageCtx, MessageResult, View, ViewId, ViewPathTracker};
 
 // TODO - Make fields private
 // TODO - Document
 #[derive(Debug)]
-pub struct CoreTestHarness<V, State>
+pub struct CoreTestHarness<V, State, Ctx>
 where
-    V: View<State, TestAction, TestCtx, Element = TestElement>,
+    V: View<State, TestAction, Ctx, Element = TestElement>,
     State: 'static,
+    Ctx: ViewPathTracker,
 {
     pub view: V,
     pub state: State,
-    pub ctx: TestCtx,
+    pub ctx: Ctx,
     pub element: V::Element,
     pub view_state: V::ViewState,
 }
 
-impl<V> CoreTestHarness<V, ()>
+impl<V> CoreTestHarness<V, (), TestCtx>
 where
     V: View<(), TestAction, TestCtx, Element = TestElement>,
 {
     pub fn build(view: V) -> Self {
-        Self::build_with(view, ())
+        Self::build_with(view, (), TestCtx::default())
     }
 }
 
-impl<V, State> CoreTestHarness<V, State>
+impl<V, State, Ctx> CoreTestHarness<V, State, Ctx>
 where
-    V: View<State, TestAction, TestCtx, Element = TestElement>,
+    V: View<State, TestAction, Ctx, Element = TestElement>,
     State: 'static,
+    Ctx: ViewPathTracker,
 {
     #[track_caller]
-    pub fn build_with(view: V, state: State) -> Self {
+    pub fn build_with(view: V, state: State, ctx: Ctx) -> Self {
         let mut state = state;
-        let mut ctx = TestCtx::default();
+        let mut ctx = ctx;
         let (element, view_state) = view.build(&mut ctx, &mut state);
 
-        assert!(ctx.path_is_empty(), "Unbalanced call to push_id()");
+        assert!(ctx.view_path().is_empty(), "Unbalanced call to push_id()");
 
         Self {
             view,
@@ -57,7 +59,10 @@ where
     #[track_caller]
     pub fn rebuild(&mut self, new_view: V) {
         // TODO - Rebuild ctx dynamically?
-        assert!(self.ctx.path_is_empty(), "View path should start empty");
+        assert!(
+            self.ctx.view_path().is_empty(),
+            "View path should start empty"
+        );
 
         new_view.rebuild(
             &self.view,
@@ -68,16 +73,25 @@ where
         );
         self.view = new_view;
 
-        assert!(self.ctx.path_is_empty(), "Unbalanced call to push_id()");
+        assert!(
+            self.ctx.view_path().is_empty(),
+            "Unbalanced call to push_id()"
+        );
     }
 
     pub fn teardown(mut self) -> (V::Element, V::ViewState) {
-        assert!(self.ctx.path_is_empty(), "View path should start empty");
+        assert!(
+            self.ctx.view_path().is_empty(),
+            "View path should start empty"
+        );
 
         self.view
             .teardown(&mut self.view_state, &mut self.ctx, &mut self.element);
 
-        assert!(self.ctx.path_is_empty(), "Unbalanced call to push_id()");
+        assert!(
+            self.ctx.view_path().is_empty(),
+            "Unbalanced call to push_id()"
+        );
 
         (self.element, self.view_state)
     }
@@ -87,7 +101,7 @@ where
         view_path: Vec<ViewId>,
         payload: T,
     ) -> MessageResult<TestAction> {
-        let env = core::mem::take(&mut self.ctx.1);
+        let env = core::mem::take(self.ctx.environment());
 
         let mut message_ctx = MessageCtx::new(env, view_path, DynMessage::new(payload));
         let result = self.view.message(
@@ -97,7 +111,7 @@ where
             &mut self.state,
         );
 
-        self.ctx.1 = message_ctx.finish().0;
+        *self.ctx.environment() = message_ctx.finish().0;
         result
     }
 }
