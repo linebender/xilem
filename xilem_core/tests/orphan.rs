@@ -62,7 +62,11 @@ impl<State: 'static, Action> OrphanView<&'static str, State, Action> for TestCtx
         element: Mut<'_, Self::OrphanElement>,
         _app_state: &mut State,
     ) {
-        assert_eq!(&*element.view_path, ctx.view_path());
+        assert_eq!(
+            &*element.view_path,
+            ctx.view_path(),
+            "View path changed between calls"
+        );
 
         let old_generation = *generation;
 
