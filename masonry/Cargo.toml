@@ -20,7 +20,7 @@ targets = []
 default = ["masonry_core/default", "update_snapshots"]
 tracy = ["masonry_core/tracy"]
 testing = ["dep:masonry_testing"]
-update_snapshots = ["masonry_testing/update_snapshots"]
+update_snapshots = ["masonry_testing?/update_snapshots"]
 
 [dependencies]
 accesskit.workspace = true
