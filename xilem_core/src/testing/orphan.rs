@@ -8,8 +8,8 @@
 
 use alloc::vec::Vec;
 
-use crate::testing::*;
-use crate::{MessageCtx, MessageResult, Mut, OrphanView, View, ViewPathTracker};
+use crate::testing::{CoreTestHarness, Operation, TestCtx, TestElement};
+use crate::{MessageCtx, MessageResult, Mut, OrphanView, ViewPathTracker};
 
 /// Simple string view that increments its "generation", when it has changed.
 /// This is more for documentation purposes then an actual test
@@ -79,20 +79,17 @@ impl<State: 'static, Action> OrphanView<&'static str, State, Action> for TestCtx
 #[test]
 fn str_as_orphan_view() {
     let view1 = "This string is now also a view";
-    let mut ctx = TestCtx::default();
-    let (mut element, mut generation) = View::<(), (), TestCtx>::build(&view1, &mut ctx, &mut ());
+
+    let mut harness = CoreTestHarness::build(view1);
+    assert_eq!(harness.element.operations[0], Operation::Build(0));
 
     let view2 = "This string is now an updated view";
-    assert_eq!(element.operations[0], Operation::Build(0));
-    View::<(), (), TestCtx>::rebuild(
-        &view1,
-        &view2,
-        &mut generation,
-        &mut ctx,
-        &mut element,
-        &mut (),
+    harness.rebuild(view2);
+    assert_eq!(
+        harness.element.operations[1],
+        Operation::Rebuild { from: 0, to: 1 }
     );
-    assert_eq!(element.operations[1], Operation::Rebuild { from: 0, to: 1 });
-    View::<(), (), TestCtx>::teardown(&view1, &mut generation, &mut ctx, &mut element);
+
+    let (element, _) = harness.teardown();
     assert_eq!(element.operations[2], Operation::Teardown(1));
 }

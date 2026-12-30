@@ -3,8 +3,7 @@
 
 //! Tests for [`SequenceView`] with vectors.
 
-use xilem_core::View;
-use xilem_core::testing::*;
+use xilem_core::testing::{CoreTestHarness, Operation, OperationView, sequence};
 
 fn record_ops(id: u32) -> OperationView<0> {
     OperationView(id)
@@ -13,14 +12,13 @@ fn record_ops(id: u32) -> OperationView<0> {
 #[test]
 fn vec_in_tuple() {
     let view = sequence(3, (record_ops(0), vec![record_ops(1), record_ops(2)]));
-    let mut ctx = TestCtx::default();
-    let (mut element, mut state) = view.build(&mut ctx, &mut ());
-    ctx.assert_empty();
-    assert_eq!(element.operations, &[Operation::Build(3)]);
-    assert_eq!(element.view_path, &[]);
+
+    let mut harness = CoreTestHarness::build(view);
+    assert_eq!(harness.element.operations, &[Operation::Build(3)]);
+    assert_eq!(harness.element.view_path, &[]);
 
     // Children after build have expected shape
-    let seq_children = element.children.as_ref().unwrap();
+    let seq_children = harness.element.children.as_ref().unwrap();
     assert!(seq_children.deleted.is_empty());
     assert_eq!(seq_children.active.len(), 3);
 
@@ -40,15 +38,14 @@ fn vec_in_tuple() {
 
     // Rebuild
     let view2 = sequence(5, (record_ops(4), vec![]));
-    view2.rebuild(&view, &mut state, &mut ctx, &mut element, &mut ());
-    ctx.assert_empty();
+    harness.rebuild(view2);
 
     assert_eq!(
-        element.operations,
+        harness.element.operations,
         &[Operation::Build(3), Operation::Rebuild { from: 3, to: 5 }]
     );
 
-    let seq_children = element.children.as_ref().unwrap();
+    let seq_children = harness.element.children.as_ref().unwrap();
     // Teardowns from deleted elements in Vec
     assert_eq!(seq_children.deleted.len(), 2);
 

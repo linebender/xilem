@@ -4,7 +4,9 @@
 //! Tests that [`AnyView`] has the correct routing behaviour
 
 use xilem_core::MessageResult;
-use xilem_core::testing::*;
+use xilem_core::testing::{
+    CoreTestHarness, Operation, OperationView, TestAction, TestCtx, TestElement, assert_action,
+};
 use xilem_core::views::AnyView;
 
 type AnyNoopView = dyn AnyView<(), TestAction, TestCtx, TestElement>;
