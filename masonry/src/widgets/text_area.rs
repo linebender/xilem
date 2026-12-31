@@ -1291,7 +1291,6 @@ mod tests {
 
             let mut harness = TestHarness::create(test_property_set(), area);
             let text_tag = harness.root_tag();
-            let text_id = harness.root_id();
 
             harness.focus_on(text_tag);
             harness.process_text_event(TextEvent::Keyboard(KeyboardEvent {
@@ -1302,8 +1301,7 @@ mod tests {
 
             let area = harness.root_widget();
             let text = area.text().to_string();
-            let (action, widget_id) = harness.pop_action::<TextAction>().unwrap();
-            assert_eq!(widget_id, text_id);
+            let action = harness.pop_action_of(text_tag).unwrap();
 
             // Check that only the one action was emitted so we don't miss an error case
             // where Entered _and_ Changed actions are emitted
@@ -1325,7 +1323,6 @@ mod tests {
 
         let mut harness = TestHarness::create(test_property_set(), area);
         let text_tag = harness.root_tag();
-        let text_id = harness.root_id();
 
         harness.focus_on(text_tag);
         harness.process_text_event(TextEvent::Keyboard(KeyboardEvent {
@@ -1336,9 +1333,7 @@ mod tests {
 
         let area = harness.root_widget();
         let text = area.text().to_string();
-        let (action, widget_id) = harness.pop_action::<TextAction>().unwrap();
-        assert_eq!(widget_id, text_id);
-        assert_eq!(action, TextAction::Cancelled);
+        assert_eq!(harness.pop_action_of(text_tag), Some(TextAction::Cancelled));
         assert!(harness.pop_action_erased().is_none());
         assert_eq!(text, "hello world");
     }
@@ -1382,7 +1377,6 @@ mod tests {
     fn text_paste() {
         let area = TextArea::new_editable("[Initial]").prepare();
         let mut harness = TestHarness::create(test_property_set(), area);
-        let area_id = harness.root_id();
         let area_tag = harness.root_tag();
 
         let modifiers = if cfg!(target_os = "macos") {
@@ -1411,8 +1405,8 @@ mod tests {
         // shows [<PASTED>] replacing "Initial"
         assert_eq!(harness.root_widget().text().to_string(), "[<PASTED>]");
         assert_eq!(
-            harness.pop_action::<TextAction>(),
-            Some((TextAction::Changed("[<PASTED>]".into()), area_id)),
+            harness.pop_action_of(area_tag),
+            Some(TextAction::Changed("[<PASTED>]".into())),
         );
     }
 }

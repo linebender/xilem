@@ -348,10 +348,7 @@ mod tests {
         // Click on switch (off -> wants to be on)
         harness.mouse_click_on(switch_tag, None);
         assert_eq!(harness.focused_widget().map(|w| w.id()), Some(switch_id));
-        assert_eq!(
-            harness.pop_action::<SwitchToggled>(),
-            Some((SwitchToggled(true), switch_id))
-        );
+        assert_eq!(harness.pop_action_of(switch_tag), Some(SwitchToggled(true)));
 
         // Update state to on
         harness.edit_root_widget(|mut switch| Switch::set_on(&mut switch, true));
@@ -359,8 +356,8 @@ mod tests {
         // Click again (on -> wants to be off)
         harness.mouse_click_on(switch_tag, None);
         assert_eq!(
-            harness.pop_action::<SwitchToggled>(),
-            Some((SwitchToggled(false), switch_id))
+            harness.pop_action_of(switch_tag),
+            Some(SwitchToggled(false))
         );
     }
 
@@ -379,8 +376,8 @@ mod tests {
         harness.process_text_event(TextEvent::key_down(Key::Character(" ".into())));
         harness.process_text_event(TextEvent::key_up(Key::Character(" ".into())));
         assert_eq!(
-            harness.pop_action::<SwitchToggled>(),
-            Some((SwitchToggled(true), switch_id))
+            harness.pop_action_of(harness.root_tag()),
+            Some(SwitchToggled(true))
         );
 
         // Update state
@@ -390,8 +387,8 @@ mod tests {
         harness.process_text_event(TextEvent::key_down(Key::Character(" ".into())));
         harness.process_text_event(TextEvent::key_up(Key::Character(" ".into())));
         assert_eq!(
-            harness.pop_action::<SwitchToggled>(),
-            Some((SwitchToggled(false), switch_id))
+            harness.pop_action_of(harness.root_tag()),
+            Some(SwitchToggled(false))
         );
     }
 
@@ -438,7 +435,6 @@ mod tests {
         let widget = Switch::new(false).prepare();
 
         let mut harness = TestHarness::create_with_size(test_property_set(), widget, (60, 40));
-        let switch_id = harness.root_id();
         let switch_tag = harness.root_tag();
 
         assert_render_snapshot!(harness, "switch_off");
@@ -451,10 +447,7 @@ mod tests {
 
         // Now click to switch
         harness.mouse_click_on(switch_tag, None);
-        assert_eq!(
-            harness.pop_action::<SwitchToggled>(),
-            Some((SwitchToggled(true), switch_id))
-        );
+        assert_eq!(harness.pop_action_of(switch_tag), Some(SwitchToggled(true)));
 
         harness.edit_root_widget(|mut switch| Switch::set_on(&mut switch, true));
 
