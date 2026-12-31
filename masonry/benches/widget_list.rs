@@ -33,7 +33,6 @@ fn widget_list_create(bencher: Bencher<'_, '_>, mut children: u64) {
     if is_test() {
         children = 1;
     }
-    dbg!(children);
     let bencher = bencher.with_inputs(|| {
         let root_widget = Flex::column().prepare();
         TestHarness::create_with(
