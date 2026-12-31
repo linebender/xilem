@@ -267,14 +267,18 @@ impl Default for MasonryAppParams {
 
 impl ApplicationHandler<MasonryUserEvent> for MasonryApp {
     // --- MARK: NEW EVENTS
-    /// Delegate method for [`ApplicationHandler::new_events()`].
-    fn new_events(&mut self, event_loop: &ActiveEventLoop, _: StartCause) {
+    fn new_events(&mut self, event_loop: &ActiveEventLoop, cause: StartCause) {
+        // This event is sent before anything else.
+        // We haven't initialized anything yet.
+        if cause == StartCause::Init {
+            return;
+        }
+
         self.inner
             .drain_due_timers(event_loop, &mut *self.app_driver);
     }
 
     // --- MARK: RESUMED
-    /// Delegate method for [`ApplicationHandler::resumed()`].
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
         if !self.inner.is_suspended {
             // Short-circuiting since we have already
@@ -311,7 +315,6 @@ impl ApplicationHandler<MasonryUserEvent> for MasonryApp {
     }
 
     // --- MARK: SUSPENDED
-    /// Delegate method for [`ApplicationHandler::suspended()`].
     fn suspended(&mut self, _event_loop: &ActiveEventLoop) {
         if self.inner.is_suspended {
             // Short-circuiting since we have already
@@ -327,7 +330,6 @@ impl ApplicationHandler<MasonryUserEvent> for MasonryApp {
     }
 
     // --- MARK: WINDOW_EVENT
-    /// Delegate method for [`ApplicationHandler::window_event()`].
     fn window_event(
         &mut self,
         event_loop: &ActiveEventLoop,
@@ -480,11 +482,9 @@ impl ApplicationHandler<MasonryUserEvent> for MasonryApp {
     }
 
     // --- MARK: DEVICE_EVENT
-    /// Delegate method for [`ApplicationHandler::device_event()`].
     fn device_event(&mut self, _: &ActiveEventLoop, _: DeviceId, _: WinitDeviceEvent) {}
 
     // --- MARK: USER_EVENT
-    /// Delegate method for [`ApplicationHandler::user_event()`].
     fn user_event(&mut self, event_loop: &ActiveEventLoop, event: MasonryUserEvent) {
         match event {
             MasonryUserEvent::AccessKit(handle_id, event) => {
@@ -522,20 +522,14 @@ impl ApplicationHandler<MasonryUserEvent> for MasonryApp {
     }
 
     // --- MARK: OTHER WINIT HANDLERS
-    /// Delegate method for [`ApplicationHandler::about_to_wait()`].
-    ///
-    /// Returns a `ControlFlow` which represents the closest expiring timer.
-    /// By default, hosts should pass them to [`ActiveEventLoop::set_control_flow()`].
     fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
         let wakeup = self.next_timer_wakeup();
         let next_control_flow = wakeup.map_or(ControlFlow::Wait, ControlFlow::WaitUntil);
         event_loop.set_control_flow(next_control_flow);
     }
 
-    /// Delegate method for [`ApplicationHandler::exiting()`].
     fn exiting(&mut self, _: &ActiveEventLoop) {}
 
-    /// Delegate method for [`ApplicationHandler::memory_warning()`].
     fn memory_warning(&mut self, _: &ActiveEventLoop) {}
 }
 
