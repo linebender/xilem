@@ -36,14 +36,14 @@ impl WidgetArena {
     pub(crate) fn get_node(&self, widget_id: WidgetId) -> ArenaRef<'_, WidgetArenaNode> {
         self.nodes
             .find(widget_id)
-            .expect("get_pair: widget not in widget tree")
+            .expect("get_node: widget not found in arena")
     }
 
     #[track_caller]
     pub(crate) fn get_node_mut(&mut self, widget_id: WidgetId) -> ArenaMut<'_, WidgetArenaNode> {
         self.nodes
             .find_mut(widget_id)
-            .expect("get_pair_mut: widget not in widget tree")
+            .expect("get_node_mut: widget not found in arena")
     }
 
     #[track_caller]
@@ -51,7 +51,7 @@ impl WidgetArena {
         &self
             .nodes
             .find(widget_id)
-            .expect("get_state: widget state not in widget tree")
+            .expect("get_state: widget not found in arena")
             .item
             .state
     }
@@ -61,7 +61,7 @@ impl WidgetArena {
         &mut self
             .nodes
             .find_mut(widget_id)
-            .expect("get_state_mut: widget state not in widget tree")
+            .expect("get_state_mut: widget not found in arena")
             .item
             .state
     }
