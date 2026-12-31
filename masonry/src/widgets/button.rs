@@ -321,13 +321,10 @@ mod tests {
 
         harness.mouse_click_on(button_tag, Some(PointerButton::Primary));
         assert_eq!(
-            harness.pop_action::<ButtonPress>(),
-            Some((
-                ButtonPress {
-                    button: Some(PointerButton::Primary)
-                },
-                button_id
-            ))
+            harness.pop_action_of(button_tag),
+            Some(ButtonPress {
+                button: Some(PointerButton::Primary)
+            })
         );
 
         // Check that Tab focuses on the widget
@@ -338,8 +335,8 @@ mod tests {
         harness.process_text_event(TextEvent::key_down(Key::Character(" ".into())));
         harness.process_text_event(TextEvent::key_up(Key::Character(" ".into())));
         assert_eq!(
-            harness.pop_action(),
-            Some((ButtonPress { button: None }, button_id))
+            harness.pop_action_of(button_tag),
+            Some(ButtonPress { button: None })
         );
     }
 
@@ -484,7 +481,6 @@ mod tests {
         button.properties.insert(Padding::all(10.px()));
         let mut harness = TestHarness::create(test_property_set(), button);
         let button_tag = harness.root_tag();
-        let button_id = harness.root_id();
 
         harness.mouse_move_to_unchecked(child_tag);
         let button = harness.get_widget(button_tag);
@@ -499,13 +495,9 @@ mod tests {
             "A non-interactive child shouldn't prevent pointer capture."
         );
         harness.mouse_button_release(None);
-        let (_, event_id) = harness
-            .pop_action::<<Button as Widget>::Action>()
-            .expect("There should be an action.");
-        assert_eq!(
-            event_id, button_id,
-            "The event should come from the button."
-        );
+        harness
+            .pop_action_of(button_tag)
+            .expect("There should be an action from the button.");
     }
 
     #[test]
@@ -543,10 +535,7 @@ mod tests {
         assert_render_snapshot!(harness, "button_no_text");
 
         harness.mouse_click_on(button_tag, Some(PointerButton::Primary));
-        assert_matches!(
-            harness.pop_action::<ButtonPress>(),
-            Some((ButtonPress { .. }, ..))
-        );
+        assert_matches!(harness.pop_action_of(button_tag), Some(ButtonPress { .. }));
     }
 
     // TODO - Test tooltip

@@ -598,6 +598,29 @@ impl<W: Widget> TestHarness<W> {
 
     // --- MARK: POP ACTION
 
+    /// Pops the oldest [`ErasedAction`] emitted by the widget tree, checks its source, and downcasts it.
+    ///
+    /// The action must have been emitted by the widget identified by `tag`.
+    /// The action is downcast to that widget's `Action` associated type.
+    ///
+    /// # Panics
+    ///
+    /// If there is an action, but it was not emitted by the given widget.
+    #[track_caller]
+    pub fn pop_action_of<W2: Widget>(&mut self, tag: WidgetTag<W2>) -> Option<W2::Action> {
+        let (action, widget_id) = self.pop_action_erased()?;
+
+        if self.get_widget(tag).id() != widget_id {
+            let typename = (*action).type_name();
+            panic!(
+                "Expected action emitted by widget {tag}, got '{action:?}' of type {typename} emitted by widget {widget_id}"
+            )
+        }
+
+        let action = action.downcast().unwrap_or_else(|_| unreachable!());
+        Some(*action)
+    }
+
     /// Pops the oldest [`ErasedAction`] emitted by the widget tree, downcasting it to `T`.
     ///
     /// # Panics

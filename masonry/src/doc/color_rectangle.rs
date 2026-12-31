@@ -323,8 +323,8 @@ mod tests {
 
         harness.mouse_click_on(rect_tag, None);
         assert!(matches!(
-            harness.pop_action::<ColorRectanglePress>(),
-            Some((ColorRectanglePress, _))
+            harness.pop_action_of(rect_tag),
+            Some(ColorRectanglePress)
         ));
     }
 }

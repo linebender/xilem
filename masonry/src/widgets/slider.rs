@@ -492,7 +492,7 @@ mod tests {
     fn slider_drag_interaction() {
         let widget = Slider::new(0.0, 100.0, 25.0).prepare();
         let mut harness = TestHarness::create_with_size(test_property_set(), widget, (200, 32));
-        let slider_id = harness.root_id();
+        let slider_tag = harness.root_tag();
 
         assert_render_snapshot!(harness, "slider_drag_initial_at_25");
 
@@ -508,8 +508,8 @@ mod tests {
         harness.mouse_move(Point::new(150.0, 16.0));
 
         assert_eq!(
-            harness.pop_action::<SliderMoved>(),
-            Some((SliderMoved { value: 75.0 }, slider_id))
+            harness.pop_action_of(slider_tag),
+            Some(SliderMoved { value: 75.0 })
         );
         assert_render_snapshot!(harness, "slider_drag_to_75");
 
@@ -522,7 +522,6 @@ mod tests {
     fn slider_keyboard_interaction() {
         let widget = Slider::new(0.0, 100.0, 50.0).with_step(10.0).prepare();
         let mut harness = TestHarness::create_with_size(test_property_set(), widget, (200, 32));
-        let slider_id = harness.root_id();
         let slider_tag = harness.root_tag();
 
         harness.focus_on(slider_tag);
@@ -532,8 +531,8 @@ mod tests {
         harness.process_text_event(TextEvent::key_up(Key::Named(NamedKey::ArrowRight)));
 
         assert_eq!(
-            harness.pop_action::<SliderMoved>(),
-            Some((SliderMoved { value: 60.0 }, slider_id))
+            harness.pop_action_of(slider_tag),
+            Some(SliderMoved { value: 60.0 })
         );
         assert_render_snapshot!(harness, "slider_keyboard_moved");
     }

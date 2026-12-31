@@ -170,6 +170,8 @@ impl Widget for ResizeObserver {
 // --- MARK: TESTS
 #[cfg(test)]
 mod tests {
+    use std::assert_matches;
+
     use masonry_testing::TestHarness;
 
     use crate::core::{Widget, WidgetTag, WindowEvent};
@@ -188,24 +190,20 @@ mod tests {
             .height(100.px())
             .prepare()
             .with_tag(tag);
+        let observer_tag = WidgetTag::unique();
         let observer = ResizeObserver::new(inner_box)
             .prepare()
+            .with_tag(observer_tag)
             .with_props(Dimensions::MAX);
-        let observer_id = observer.id();
         // We use a flex here as the inner `SizedBox` will take up the full space available in this case.
         // This doesn't run into the caveat because the size of the inner widget is *not* based on the
         // size of the flex.
         let flex = Flex::column().with_fixed(observer).prepare();
         let mut harness = TestHarness::create(default_property_set(), flex);
         // There will be an initial layout.
-        let (LayoutChanged, action_id) = harness.pop_action::<LayoutChanged>().unwrap();
-        assert_eq!(action_id, observer_id);
+        assert_matches!(harness.pop_action_of(observer_tag), Some(LayoutChanged));
         assert_eq!(
-            harness
-                .get_widget_with_id(observer_id)
-                .ctx()
-                .border_box()
-                .size(),
+            harness.get_widget(observer_tag).ctx().border_box().size(),
             Size {
                 width: 100.,
                 height: 100.,
@@ -216,14 +214,9 @@ mod tests {
 
         harness.edit_widget(tag, |mut it| SizedBox::set_height(&mut it, 200.px()));
 
-        let (LayoutChanged, action_id) = harness.pop_action::<LayoutChanged>().unwrap();
-        assert_eq!(action_id, observer_id);
+        assert_matches!(harness.pop_action_of(observer_tag), Some(LayoutChanged));
         assert_eq!(
-            harness
-                .get_widget_with_id(observer_id)
-                .ctx()
-                .border_box()
-                .size(),
+            harness.get_widget(observer_tag).ctx().border_box().size(),
             Size {
                 width: 100.,
                 height: 200.,
@@ -245,18 +238,13 @@ mod tests {
         let observer = ResizeObserver::new(inner_box)
             .prepare()
             .with_props(Dimensions::MAX);
-        let observer_id = observer.id();
         let mut harness =
             TestHarness::create_with_size(default_property_set(), observer, (200, 200));
+        let observer_tag = harness.root_tag();
         // There will be an initial layout.
-        let (LayoutChanged, action_id) = harness.pop_action::<LayoutChanged>().unwrap();
-        assert_eq!(action_id, observer_id);
+        assert_matches!(harness.pop_action_of(observer_tag), Some(LayoutChanged));
         assert_eq!(
-            harness
-                .get_widget_with_id(observer_id)
-                .ctx()
-                .border_box()
-                .size(),
+            harness.root_widget().ctx().border_box().size(),
             Size {
                 width: 200.,
                 height: 200.,
@@ -267,14 +255,9 @@ mod tests {
 
         harness.process_window_event(WindowEvent::Resize(PhysicalSize::new(100, 150)));
 
-        let (LayoutChanged, action_id) = harness.pop_action::<LayoutChanged>().unwrap();
-        assert_eq!(action_id, observer_id);
+        assert_matches!(harness.pop_action_of(observer_tag), Some(LayoutChanged));
         assert_eq!(
-            harness
-                .get_widget_with_id(observer_id)
-                .ctx()
-                .border_box()
-                .size(),
+            harness.root_widget().ctx().border_box().size(),
             Size {
                 width: 100.,
                 height: 150.,

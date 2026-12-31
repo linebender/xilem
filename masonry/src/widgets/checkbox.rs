@@ -388,8 +388,8 @@ mod tests {
 
         harness.mouse_click_on(checkbox_tag, None);
         assert_eq!(
-            harness.pop_action::<CheckboxToggled>(),
-            Some((CheckboxToggled(true), checkbox_id))
+            harness.pop_action_of(checkbox_tag),
+            Some(CheckboxToggled(true))
         );
 
         assert_render_snapshot!(harness, "checkbox_hello_hovered");
@@ -405,8 +405,8 @@ mod tests {
         harness.process_text_event(TextEvent::key_down(Key::Character(" ".into())));
         harness.process_text_event(TextEvent::key_up(Key::Character(" ".into())));
         assert_eq!(
-            harness.pop_action::<CheckboxToggled>(),
-            Some((CheckboxToggled(false), checkbox_id))
+            harness.pop_action_of(checkbox_tag),
+            Some(CheckboxToggled(false))
         );
     }
 

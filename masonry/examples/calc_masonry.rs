@@ -373,13 +373,10 @@ mod tests {
                 }),
             );
             assert_eq!(
-                harness.pop_action::<ButtonPress>(),
-                Some((
-                    ButtonPress {
-                        button: Some(PointerButton::Primary),
-                    },
-                    id,
-                ))
+                harness.pop_action_of(tag),
+                Some(ButtonPress {
+                    button: Some(PointerButton::Primary),
+                })
             );
         };
 

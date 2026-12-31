@@ -427,10 +427,7 @@ mod tests {
         assert_render_snapshot!(harness, "radio_button_hello_hovered");
 
         harness.mouse_click_on(radio_tag, None);
-        assert_eq!(
-            harness.pop_action::<RadioButtonSelected>(),
-            Some((RadioButtonSelected, radio_id))
-        );
+        assert_eq!(harness.pop_action_of(radio_tag), Some(RadioButtonSelected));
 
         assert_render_snapshot!(harness, "radio_button_hello_checked");
 
