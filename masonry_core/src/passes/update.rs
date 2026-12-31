@@ -40,7 +40,10 @@ fn get_id_path(root: &RenderRoot, widget_id: Option<WidgetId>) -> Vec<WidgetId> 
 /// The path should be in the same order as the ones returned by `get_id_path`,
 /// e.g. starting with a leaf and ending with the root.
 fn remaining_tail(root: &RenderRoot, path: &[WidgetId]) -> Option<WidgetId> {
-    // Note - we might want to change this if we ever implement reparenting.
+    // Note - we might want to change our algorithm
+    // if we ever implement reparenting.
+
+    #[expect(clippy::manual_find, reason = "clarity")]
     for &id in path {
         if root.widget_arena.has(id) {
             return Some(id);
