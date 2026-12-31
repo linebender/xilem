@@ -1710,6 +1710,11 @@ impl_context_method!(
                     global_state.focus_anchor = Some(parent_state.id);
                 }
 
+                if let Some(tag) = global_state.reverse_tag_map.get(&state.id) {
+                    global_state.widget_tags.remove(tag);
+                    global_state.reverse_tag_map.remove(&state.id);
+                }
+
                 global_state.scene_cache.remove(&state.id);
                 global_state.remove_widget_timers(state.id);
 
@@ -2216,6 +2221,7 @@ impl RegisterCtx<'_> {
             };
 
             vacant_entry.insert(id);
+            self.global_state.reverse_tag_map.insert(id, tag);
         }
 
         let node = WidgetArenaNode {
