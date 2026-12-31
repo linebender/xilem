@@ -11,8 +11,30 @@ use masonry_testing::{TestHarness, TestHarnessParams};
 
 // TODO - Improve performance and add tests for 100_000 children.
 
+// FIXME - This hacky is a workaround for divan not telling us
+// when it's in a test vs a benchmark.
+// This function uses roughly the same criteria that divan uses to determine
+// whether it's running in a test.
+//
+// If this function returns true, the current execution is a test and
+// should skip large runs.
+//
+// See https://github.com/nvzqz/divan/issues/92
+fn is_test() -> bool {
+    if std::env::args_os().any(|arg| arg.to_string_lossy().find("--test").is_some()) {
+        return true;
+    }
+    if !std::env::args_os().any(|arg| arg.to_string_lossy().find("--bench").is_some()) {
+        return true;
+    }
+    false
+}
+
 #[divan::bench(args = [100, 1_000, 10_000])]
-fn widget_list_create(bencher: Bencher<'_, '_>, children: u64) {
+fn widget_list_create(bencher: Bencher<'_, '_>, mut children: u64) {
+    if is_test() {
+        children = 10;
+    }
     let bencher = bencher.with_inputs(|| {
         let root_widget = Flex::column().prepare();
         TestHarness::create_with(
@@ -37,7 +59,10 @@ fn widget_list_create(bencher: Bencher<'_, '_>, children: u64) {
 
 // TODO - `args = 100_000` panics.
 #[divan::bench(args = [100, 1_000, 10_000])]
-fn widget_list_paint(bencher: Bencher<'_, '_>, children: u64) {
+fn widget_list_paint(bencher: Bencher<'_, '_>, mut children: u64) {
+    if is_test() {
+        children = 10;
+    }
     let bencher = bencher.with_inputs(|| {
         let root_widget = Flex::column().prepare();
         let mut harness = TestHarness::create_with(
@@ -69,7 +94,10 @@ fn widget_list_paint(bencher: Bencher<'_, '_>, children: u64) {
 }
 
 #[divan::bench(args = [100, 1_000, 10_000])]
-fn widget_list_paint_clipped(bencher: Bencher<'_, '_>, children: u64) {
+fn widget_list_paint_clipped(bencher: Bencher<'_, '_>, mut children: u64) {
+    if is_test() {
+        children = 10;
+    }
     let bencher = bencher.with_inputs(|| {
         let root_widget = Flex::column().prepare();
         let mut harness = TestHarness::create_with(
