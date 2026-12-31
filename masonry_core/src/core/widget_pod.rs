@@ -236,6 +236,15 @@ impl<W: Widget + ?Sized> NewWidget<W> {
         }
     }
 
+    /// Use builder-style methods on the widget.
+    pub fn map_widget(mut self, callback: impl FnOnce(W) -> W) -> Self
+    where
+        W: Sized,
+    {
+        self.widget = Box::map(self.widget, callback);
+        self
+    }
+
     /// Returns the id of the widget.
     pub fn id(&self) -> WidgetId {
         self.id
@@ -247,6 +256,43 @@ impl<W: Widget> WidgetPod<W> {
     /// Creates a new widget pod.
     pub fn new(inner: W) -> Self {
         NewWidget::new(inner).to_pod()
+    }
+
+    /// Re-create the `NewWidget` this was created from.
+    ///
+    /// # Panics
+    ///
+    /// Panics if this was already added to the widget tree.
+    #[track_caller]
+    pub fn to_new(self) -> NewWidget<W> {
+        match self.inner {
+            WidgetPodInner::Create(new_widget) => *new_widget,
+            WidgetPodInner::Inserted => panic!(
+                "Called WidgetPod::to_new on a widget which was already inserted in the tree"
+            ),
+        }
+    }
+
+    /// Use builder-style methods on the widget.
+    ///
+    /// # Panics
+    ///
+    /// Panics if this was already added to the widget tree.
+    #[track_caller]
+    pub fn map_widget(mut self, callback: impl FnOnce(W) -> W) -> Self
+    where
+        W: Sized,
+    {
+        self.inner = match self.inner {
+            WidgetPodInner::Create(new_widget) => {
+                let new_widget = Box::map(new_widget, |nw| nw.map_widget(callback));
+                WidgetPodInner::Create(new_widget)
+            }
+            WidgetPodInner::Inserted => panic!(
+                "Called WidgetPod::map_widget on a widget which was already inserted in the tree"
+            ),
+        };
+        self
     }
 }
 

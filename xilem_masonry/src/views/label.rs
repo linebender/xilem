@@ -4,6 +4,8 @@
 use masonry::core::{ArcStr, StyleProperty};
 use masonry::parley::style::FontWeight;
 use masonry::parley::{FontFamily, FontFamilyName, GenericFamily, LineHeight};
+use masonry::peniko::Color;
+use masonry::properties::ContentColor;
 use masonry::{TextAlign, widgets};
 
 use crate::core::{MessageCtx, MessageResult, Mut, View, ViewMarker};
@@ -35,14 +37,15 @@ use crate::{Pod, ViewCtx, WidgetView};
 pub fn label(label: impl Into<ArcStr>) -> Label {
     WidgetView::<()>::check_impl_widget_view(Label {
         label: label.into(),
+        text_color: None,
         text_alignment: TextAlign::default(),
         text_size: masonry::theme::TEXT_SIZE_NORMAL,
         weight: FontWeight::NORMAL,
-        enable_hinting: true,
         line_height: LineHeight::default(),
-        font: FontFamily::Single(FontFamilyName::Generic(GenericFamily::SystemUi)),
         letter_spacing: 0.0,
         word_spacing: 0.0,
+        enable_hinting: true,
+        font: FontFamily::Single(FontFamilyName::Generic(GenericFamily::SystemUi)),
     })
 }
 
@@ -52,18 +55,26 @@ pub fn label(label: impl Into<ArcStr>) -> Label {
 #[must_use = "View values do nothing unless provided to Xilem."]
 pub struct Label {
     label: ArcStr,
+    text_color: Option<Color>,
     text_alignment: TextAlign,
     text_size: f32,
     weight: FontWeight,
-    enable_hinting: bool,
     line_height: LineHeight,
-    font: FontFamily<'static>,
     letter_spacing: f32,
     word_spacing: f32,
-    // TODO: add more attributes of `masonry::widgets::Label`
+    enable_hinting: bool,
+    font: FontFamily<'static>,
 }
 
 impl Label {
+    /// Set the text's color.
+    ///
+    /// This overwrites the default `ContentColor` property for the inner `TextArea` widget.
+    pub fn text_color(mut self, color: Color) -> Self {
+        self.text_color = Some(color);
+        self
+    }
+
     /// Sets text alignment: `Start`, `Middle`, `End` or `Justified`.
     pub fn text_alignment(mut self, text_alignment: TextAlign) -> Self {
         self.text_alignment = text_alignment;
@@ -83,12 +94,6 @@ impl Label {
         self
     }
 
-    /// Sets whether [hinting](https://en.wikipedia.org/wiki/Font_hinting) will be used for this label.
-    pub fn enable_hinting(mut self, enable_hinting: bool) -> Self {
-        self.enable_hinting = enable_hinting;
-        self
-    }
-
     /// Sets line height.
     pub fn line_height(mut self, line_height: LineHeight) -> Self {
         self.line_height = line_height;
@@ -105,6 +110,12 @@ impl Label {
     /// Sets word spacing width.
     pub fn word_spacing(mut self, word_spacing: f32) -> Self {
         self.word_spacing = word_spacing;
+        self
+    }
+
+    /// Sets whether [hinting](https://en.wikipedia.org/wiki/Font_hinting) will be used for this label.
+    pub fn enable_hinting(mut self, enable_hinting: bool) -> Self {
+        self.enable_hinting = enable_hinting;
         self
     }
 
@@ -133,17 +144,22 @@ impl<State: 'static, Action> View<State, Action, ViewCtx> for Label {
     type ViewState = ();
 
     fn build(&self, ctx: &mut ViewCtx, _: &mut State) -> (Self::Element, Self::ViewState) {
-        let pod = ctx.create_pod(
+        let mut pod = ctx.create_pod(
             widgets::Label::new(self.label.clone())
                 .with_text_alignment(self.text_alignment)
                 .with_style(StyleProperty::FontSize(self.text_size))
                 .with_style(StyleProperty::FontWeight(self.weight))
                 .with_style(StyleProperty::LineHeight(self.line_height))
-                .with_style(StyleProperty::FontFamily(self.font.clone()))
-                .with_style(StyleProperty::WordSpacing(self.word_spacing))
                 .with_style(StyleProperty::LetterSpacing(self.letter_spacing))
-                .with_hint(self.enable_hinting),
+                .with_style(StyleProperty::WordSpacing(self.word_spacing))
+                .with_hint(self.enable_hinting)
+                .with_style(StyleProperty::FontFamily(self.font.clone())),
         );
+
+        if let Some(color) = self.text_color {
+            pod.new_widget.properties.insert(ContentColor { color });
+        }
+
         (pod, ())
     }
 
@@ -158,6 +174,15 @@ impl<State: 'static, Action> View<State, Action, ViewCtx> for Label {
         if prev.label != self.label {
             widgets::Label::set_text(&mut element, self.label.clone());
         }
+
+        if self.text_color != prev.text_color {
+            if let Some(color) = self.text_color {
+                element.insert_prop(ContentColor { color });
+            } else {
+                element.remove_prop::<ContentColor>();
+            }
+        }
+
         if prev.text_alignment != self.text_alignment {
             widgets::Label::set_text_alignment(&mut element, self.text_alignment);
         }
@@ -182,14 +207,14 @@ impl<State: 'static, Action> View<State, Action, ViewCtx> for Label {
                 StyleProperty::WordSpacing(self.word_spacing),
             );
         }
+        if prev.enable_hinting != self.enable_hinting {
+            widgets::Label::set_hint(&mut element, self.enable_hinting);
+        }
         if prev.font != self.font {
             widgets::Label::insert_style(
                 &mut element,
                 StyleProperty::FontFamily(self.font.clone()),
             );
-        }
-        if prev.enable_hinting != self.enable_hinting {
-            widgets::Label::set_hint(&mut element, self.enable_hinting);
         }
     }
 

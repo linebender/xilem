@@ -5,9 +5,10 @@ use std::any::TypeId;
 
 use accesskit::{Node, Role};
 use include_doc_path::include_doc_path;
-use masonry_core::core::UsesProperty;
+use masonry_core::core::{StyleProperty, UsesProperty};
 use tracing::{Span, trace_span};
 
+use crate::TextAlign;
 use crate::core::{
     AccessCtx, AccessEvent, ChildrenIds, EventCtx, LayoutCtx, MeasureCtx, NewWidget, NoAction,
     PaintCtx, PointerEvent, PropertiesMut, PropertiesRef, RegisterCtx, TextEvent, Update,
@@ -17,7 +18,7 @@ use crate::imaging::Painter;
 use crate::kurbo::{Axis, Point, Size};
 use crate::layout::{LenReq, Length};
 use crate::properties::{CaretColor, ContentColor, SelectionColor};
-use crate::widgets::TextArea;
+use crate::widgets::{InsertNewline, TextArea};
 
 /// The prose widget displays immutable text which can be
 /// selected within.
@@ -60,6 +61,66 @@ impl Prose {
             text: text.to_pod(),
             clip: false,
         }
+    }
+
+    /// Sets a style property for the new text area.
+    ///
+    /// See [`TextArea::with_style()`].
+    pub fn with_style(mut self, property: impl Into<StyleProperty>) -> Self {
+        self.text = self.text.map_widget(|area| area.with_style(property));
+        self
+    }
+
+    /// Sets a style property for the new text area, returning the old value.
+    ///
+    /// See [`TextArea::try_with_style()`].
+    pub fn try_with_style(
+        mut self,
+        property: impl Into<StyleProperty>,
+    ) -> (Self, Option<StyleProperty>) {
+        let mut old = None;
+        self.text = self.text.map_widget(|area| {
+            let (area, old2) = area.try_with_style(property);
+            old = old2;
+            area
+        });
+        (self, old)
+    }
+
+    /// Control [word wrapping](https://en.wikipedia.org/wiki/Line_wrap_and_word_wrap) for the new text area.
+    ///
+    /// See [`TextArea::with_word_wrap()`].
+    pub fn with_word_wrap(mut self, wrap_words: bool) -> Self {
+        self.text = self.text.map_widget(|area| area.with_word_wrap(wrap_words));
+        self
+    }
+
+    /// Sets the [text alignment](https://en.wikipedia.org/wiki/Typographic_alignment) of the text.
+    ///
+    /// See [`TextArea::with_text_alignment()`].
+    pub fn with_text_alignment(mut self, text_alignment: TextAlign) -> Self {
+        self.text = self
+            .text
+            .map_widget(|area| area.with_text_alignment(text_alignment));
+        self
+    }
+
+    /// Sets whether [hinting](https://en.wikipedia.org/wiki/Font_hinting) will be used for this text area.
+    ///
+    /// See [`TextArea::with_hint()`].
+    pub fn with_hint(mut self, hint: bool) -> Self {
+        self.text = self.text.map_widget(|area| area.with_hint(hint));
+        self
+    }
+
+    /// Configures how this text area handles the user pressing Enter <kbd>↵</kbd>.
+    ///
+    /// See [`TextArea::with_insert_newline()`].
+    pub fn with_insert_newline(mut self, insert_newline: InsertNewline) -> Self {
+        self.text = self
+            .text
+            .map_widget(|area| area.with_insert_newline(insert_newline));
+        self
     }
 
     /// Whether to clip the text to the available space.
