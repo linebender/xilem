@@ -34,8 +34,8 @@ use masonry::imaging::Painter;
 // ---
 use masonry::accesskit::{Node, Role};
 use masonry::core::{
-    AccessCtx, AccessEvent, EventCtx, NoAction, PaintCtx, PointerEvent, PropertiesMut, TextEvent,
-    Update, UpdateCtx,
+    AccessCtx, AccessEvent, EventCtx, PaintCtx, PointerEvent, PropertiesMut, TextEvent, Update,
+    UpdateCtx,
 };
 
 // ---
@@ -77,7 +77,7 @@ impl VerticalStack {
 
 #[rustfmt::skip]
 impl Widget for VerticalStack {
-    type Action = NoAction;
+    type Action = !;
 
     fn on_pointer_event(&mut self, _ctx: &mut EventCtx<'_>, _props: &mut PropertiesMut<'_>, _event: &PointerEvent) {}
     fn on_text_event(&mut self, _ctx: &mut EventCtx<'_>, _props: &mut PropertiesMut<'_>, _event: &TextEvent) {}
@@ -103,7 +103,7 @@ impl Widget for VerticalStack {
 
         let auto_length = len_req.into();
         let context_size = LayoutSize::maybe(axis.cross(), cross_length);
-        
+
         let mut length = Length::ZERO;
         for child in &mut self.children {
             let child_length = ctx.compute_length(child, auto_length, context_size, axis, cross_length);

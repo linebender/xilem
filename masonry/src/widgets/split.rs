@@ -8,7 +8,7 @@ use tracing::{Span, trace_span};
 use crate::core::keyboard::{Key, NamedKey};
 use crate::core::{
     AccessCtx, AccessEvent, ChildrenIds, CursorIcon, EventCtx, FromDynWidget, LayoutCtx,
-    MeasureCtx, NewWidget, NoAction, PaintCtx, PointerButtonEvent, PointerEvent, PointerUpdate,
+    MeasureCtx, NewWidget, PaintCtx, PointerButtonEvent, PointerEvent, PointerUpdate,
     PropertiesMut, PropertiesRef, QueryCtx, RegisterCtx, TextEvent, Update, UpdateCtx, Widget,
     WidgetId, WidgetMut, WidgetPod,
 };
@@ -444,7 +444,7 @@ where
     ChildA: Widget + ?Sized,
     ChildB: Widget + ?Sized,
 {
-    type Action = NoAction;
+    type Action = !;
 
     fn accepts_focus(&self) -> bool {
         true

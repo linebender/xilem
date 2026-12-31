@@ -10,9 +10,8 @@ use resvg::usvg::Tree;
 use tracing::{Span, trace_span};
 
 use crate::core::{
-    AccessCtx, ArcStr, ChildrenIds, LayoutCtx, MeasureCtx, NoAction, PaintCtx, PropertiesMut,
-    PropertiesRef, Property, RegisterCtx, Update, UpdateCtx, UsesProperty, Widget, WidgetId,
-    WidgetMut,
+    AccessCtx, ArcStr, ChildrenIds, LayoutCtx, MeasureCtx, PaintCtx, PropertiesMut, PropertiesRef,
+    Property, RegisterCtx, Update, UpdateCtx, UsesProperty, Widget, WidgetId, WidgetMut,
 };
 use crate::imaging::Painter;
 use crate::kurbo::{Affine, Axis, Size};
@@ -125,7 +124,7 @@ impl UsesProperty<ObjectFit> for Svg {}
 
 // --- MARK: IMPL WIDGET
 impl Widget for Svg {
-    type Action = NoAction;
+    type Action = !;
 
     fn register_children(&mut self, _ctx: &mut RegisterCtx<'_>) {}
 

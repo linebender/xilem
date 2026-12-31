@@ -6,7 +6,7 @@ use tracing::{Span, trace_span};
 
 use crate::core::{
     AccessCtx, AccessEvent, ChildrenIds, CollectionWidget, ComposeCtx, EventCtx, LayoutCtx,
-    MeasureCtx, NewWidget, NoAction, PaintCtx, PointerButton, PointerButtonEvent, PointerEvent,
+    MeasureCtx, NewWidget, PaintCtx, PointerButton, PointerButtonEvent, PointerEvent,
     PropertiesMut, PropertiesRef, RegisterCtx, Subwindow, TextEvent, Update, UpdateCtx,
     UsesProperty, Widget, WidgetId, WidgetMut, WidgetPod,
 };
@@ -139,7 +139,7 @@ impl CollectionWidget<()> for SelectorMenu {
 impl UsesProperty<Gap> for SelectorMenu {}
 
 impl Widget for SelectorMenu {
-    type Action = NoAction;
+    type Action = !;
 
     fn on_pointer_event(
         &mut self,

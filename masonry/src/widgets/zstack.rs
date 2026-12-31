@@ -6,7 +6,7 @@ use include_doc_path::include_doc_path;
 use tracing::trace_span;
 
 use crate::core::{
-    AccessCtx, ChildrenIds, CollectionWidget, LayoutCtx, MeasureCtx, NewWidget, NoAction, PaintCtx,
+    AccessCtx, ChildrenIds, CollectionWidget, LayoutCtx, MeasureCtx, NewWidget, PaintCtx,
     PropertiesRef, RegisterCtx, Widget, WidgetId, WidgetMut, WidgetPod,
 };
 use crate::imaging::Painter;
@@ -210,7 +210,7 @@ impl CollectionWidget<ChildAlignment> for ZStack {
 
 // --- MARK: IMPL WIDGET
 impl Widget for ZStack {
-    type Action = NoAction;
+    type Action = !;
 
     fn measure(
         &mut self,

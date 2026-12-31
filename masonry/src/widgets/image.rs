@@ -7,9 +7,8 @@ use accesskit::{Node, Role};
 use tracing::{Span, trace_span};
 
 use crate::core::{
-    AccessCtx, ArcStr, ChildrenIds, LayoutCtx, MeasureCtx, NoAction, PaintCtx, PropertiesMut,
-    PropertiesRef, Property, RegisterCtx, Update, UpdateCtx, UsesProperty, Widget, WidgetId,
-    WidgetMut,
+    AccessCtx, ArcStr, ChildrenIds, LayoutCtx, MeasureCtx, PaintCtx, PropertiesMut, PropertiesRef,
+    Property, RegisterCtx, Update, UpdateCtx, UsesProperty, Widget, WidgetId, WidgetMut,
 };
 use crate::imaging::{ImagePlacement, Painter};
 use crate::kurbo::{Axis, Size};
@@ -129,7 +128,7 @@ impl UsesProperty<ObjectFit> for Image {}
 
 // --- MARK: IMPL WIDGET
 impl Widget for Image {
-    type Action = NoAction;
+    type Action = !;
 
     fn register_children(&mut self, _ctx: &mut RegisterCtx<'_>) {}
 
