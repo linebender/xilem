@@ -142,8 +142,8 @@ pub trait Widget: AsDynWidget + Any {
     /// (or the method of the same name on a different context).
     /// The type of actions submitted by this widget will be validated against this type.
     ///
-    /// If this widget never submits action, this can be an empty type
-    /// such as [`NoAction`](crate::core::NoAction).
+    /// If this widget never submits action, this can be the never type
+    /// (as in `type Action = !`).
     type Action: Any + Debug
     where
         Self: Sized;
