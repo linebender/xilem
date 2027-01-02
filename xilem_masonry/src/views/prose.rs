@@ -4,13 +4,15 @@
 use std::marker::PhantomData;
 
 use masonry::core::{ArcStr, NewWidget, PropertySet, StyleProperty};
-use masonry::parley::FontWeight;
+use masonry::parley::{FontFamily, FontFamilyName, FontWeight, GenericFamily, LineHeight};
 use masonry::peniko::Color;
 use masonry::properties::{ContentColor, LineBreaking};
 use masonry::{TextAlign, widgets};
 
 use crate::core::{MessageCtx, MessageResult, Mut, View, ViewMarker};
 use crate::{Pod, ViewCtx, WidgetView};
+
+// TODO - Remove State, Action params
 
 /// A view which displays selectable text.
 pub fn prose<State: 'static, Action: 'static>(content: impl Into<ArcStr>) -> Prose<State, Action> {
@@ -19,8 +21,13 @@ pub fn prose<State: 'static, Action: 'static>(content: impl Into<ArcStr>) -> Pro
         text_color: None,
         text_alignment: TextAlign::default(),
         text_size: masonry::theme::TEXT_SIZE_NORMAL,
-        line_break_mode: LineBreaking::WordWrap,
         weight: FontWeight::NORMAL,
+        line_height: LineHeight::default(),
+        letter_spacing: 0.0,
+        word_spacing: 0.0,
+        enable_hinting: true,
+        line_break_mode: LineBreaking::WordWrap,
+        font: FontFamily::Single(FontFamilyName::Generic(GenericFamily::SystemUi)),
         phantom: PhantomData,
     }
     .check_impl_widget_view()
@@ -46,11 +53,15 @@ pub struct Prose<State, Action> {
     text_color: Option<Color>,
     text_alignment: TextAlign,
     text_size: f32,
-    line_break_mode: LineBreaking,
     weight: FontWeight,
+    line_height: LineHeight,
+    letter_spacing: f32,
+    word_spacing: f32,
+    enable_hinting: bool,
+    line_break_mode: LineBreaking,
+    font: FontFamily<'static>,
     phantom: PhantomData<fn(State) -> Action>,
     // TODO: disabled: bool,
-    // TODO: add more attributes of `masonry::widgets::Prose`
 }
 
 impl<State, Action> Prose<State, Action> {
@@ -75,15 +86,49 @@ impl<State, Action> Prose<State, Action> {
         self
     }
 
+    /// Sets font weight.
+    pub fn weight(mut self, weight: FontWeight) -> Self {
+        self.weight = weight;
+        self
+    }
+
+    /// Sets line height.
+    pub fn line_height(mut self, line_height: LineHeight) -> Self {
+        self.line_height = line_height;
+        self
+    }
+
+    /// Sets font tracking width.
+    #[doc(alias = "tracking")]
+    pub fn letter_spacing(mut self, letter_spacing: f32) -> Self {
+        self.letter_spacing = letter_spacing;
+        self
+    }
+
+    /// Sets word spacing width.
+    pub fn word_spacing(mut self, word_spacing: f32) -> Self {
+        self.word_spacing = word_spacing;
+        self
+    }
+
+    /// Sets whether [hinting](https://en.wikipedia.org/wiki/Font_hinting) will be used for this label.
+    pub fn enable_hinting(mut self, enable_hinting: bool) -> Self {
+        self.enable_hinting = enable_hinting;
+        self
+    }
+
     /// Set how the text is broken when the content is too wide for its container.
     pub fn line_break_mode(mut self, line_break_mode: LineBreaking) -> Self {
         self.line_break_mode = line_break_mode;
         self
     }
 
-    /// Sets font weight.
-    pub fn weight(mut self, weight: FontWeight) -> Self {
-        self.weight = weight;
+    /// Set the [font family](FontFamily) this label will use.
+    ///
+    /// A font family allows for providing fallbacks. If there is no matching font
+    /// for a character, a system font will be used (if the system fonts are enabled).
+    pub fn font(mut self, font: impl Into<FontFamily<'static>>) -> Self {
+        self.font = font.into();
         self
     }
 }
@@ -102,7 +147,12 @@ impl<State: 'static, Action: 'static> View<State, Action, ViewCtx> for Prose<Sta
             .with_text_alignment(self.text_alignment)
             .with_style(StyleProperty::FontSize(self.text_size))
             .with_style(StyleProperty::FontWeight(self.weight))
-            .with_word_wrap(self.line_break_mode == LineBreaking::WordWrap);
+            .with_style(StyleProperty::LineHeight(self.line_height))
+            .with_style(StyleProperty::LetterSpacing(self.letter_spacing))
+            .with_style(StyleProperty::WordSpacing(self.word_spacing))
+            .with_hint(self.enable_hinting)
+            .with_word_wrap(self.line_break_mode == LineBreaking::WordWrap)
+            .with_style(StyleProperty::FontFamily(self.font.clone()));
 
         // TODO - Replace this with properties on the Prose view
         // once we implement property inheritance or something like it.
@@ -129,6 +179,10 @@ impl<State: 'static, Action: 'static> View<State, Action, ViewCtx> for Prose<Sta
     ) {
         let mut text_area = widgets::Prose::text_mut(&mut element);
 
+        if prev.content != self.content {
+            widgets::TextArea::reset_text(&mut text_area, &self.content);
+        }
+
         // TODO - Replace this with properties on the Prose view
         if self.text_color != prev.text_color {
             if let Some(color) = self.text_color {
@@ -137,9 +191,7 @@ impl<State: 'static, Action: 'static> View<State, Action, ViewCtx> for Prose<Sta
                 text_area.remove_prop::<ContentColor>();
             }
         }
-        if prev.content != self.content {
-            widgets::TextArea::reset_text(&mut text_area, &self.content);
-        }
+
         if prev.text_alignment != self.text_alignment {
             widgets::TextArea::set_text_alignment(&mut text_area, self.text_alignment);
         }
@@ -151,6 +203,33 @@ impl<State: 'static, Action: 'static> View<State, Action, ViewCtx> for Prose<Sta
         }
         if prev.weight != self.weight {
             widgets::TextArea::insert_style(&mut text_area, StyleProperty::FontWeight(self.weight));
+        }
+        if prev.line_height != self.line_height {
+            widgets::TextArea::insert_style(
+                &mut text_area,
+                StyleProperty::LineHeight(self.line_height),
+            );
+        }
+        if prev.letter_spacing != self.letter_spacing {
+            widgets::TextArea::insert_style(
+                &mut text_area,
+                StyleProperty::LetterSpacing(self.letter_spacing),
+            );
+        }
+        if prev.word_spacing != self.word_spacing {
+            widgets::TextArea::insert_style(
+                &mut text_area,
+                StyleProperty::WordSpacing(self.word_spacing),
+            );
+        }
+        if prev.enable_hinting != self.enable_hinting {
+            widgets::TextArea::set_hint(&mut text_area, self.enable_hinting);
+        }
+        if prev.font != self.font {
+            widgets::TextArea::insert_style(
+                &mut text_area,
+                StyleProperty::FontFamily(self.font.clone()),
+            );
         }
         if prev.line_break_mode != self.line_break_mode {
             widgets::TextArea::set_word_wrap(
