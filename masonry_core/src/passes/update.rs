@@ -35,6 +35,24 @@ fn get_id_path(root: &RenderRoot, widget_id: Option<WidgetId>) -> Vec<WidgetId> 
         .collect()
 }
 
+/// Returns the first item in the given path still in the widget tree.
+///
+/// The path should be in the same order as the ones returned by `get_id_path`,
+/// e.g. starting with a leaf and ending with the root.
+fn remaining_tail(root: &RenderRoot, path: &[WidgetId]) -> Option<WidgetId> {
+    // Note - we might want to change our algorithm
+    // if we ever implement reparenting.
+
+    #[expect(clippy::manual_find, reason = "clarity")]
+    for &id in path {
+        if root.widget_arena.has(id) {
+            return Some(id);
+        }
+    }
+
+    None
+}
+
 fn is_ancestor_of(root: &RenderRoot, ancestor_id: WidgetId, widget_id: Option<WidgetId>) -> bool {
     let Some(id) = widget_id else {
         return false;
@@ -711,10 +729,8 @@ pub(crate) fn run_update_focus_pass(root: &mut RenderRoot) {
     let prev_focused_path = std::mem::take(&mut root.global_state.focused_path);
     let next_focused_path = get_id_path(root, next_focused);
 
-    // We don't just compare `prev_focused` and `next_focused` because
-    // they could be the same widget but one of their ancestors could have been reparented.
-    // (assuming we ever implement reparenting)
-    if prev_focused_path != next_focused_path {
+    // Note: We'll have to tweak this if we implement reparenting.
+    if prev_focused != next_focused {
         let mut focused_set = HashSet::new();
         for widget_id in &next_focused_path {
             focused_set.insert(*widget_id);
@@ -723,16 +739,12 @@ pub(crate) fn run_update_focus_pass(root: &mut RenderRoot) {
         trace!("prev_focused_path: {:?}", prev_focused_path);
         trace!("next_focused_path: {:?}", next_focused_path);
 
-        // This is the same algorithm as the one in
-        // run_update_pointer_pass
-        // See comment in that function.
-
         fn update_focused_status_of(
             root: &mut RenderRoot,
-            widget_id: WidgetId,
+            widget_id: Option<WidgetId>,
             focused_set: &HashSet<WidgetId>,
         ) {
-            run_targeted_update_pass(root, Some(widget_id), |widget, ctx, props| {
+            run_targeted_update_pass(root, widget_id, |widget, ctx, props| {
                 let has_focused = focused_set.contains(&ctx.widget_id());
 
                 if ctx.widget_state.has_focus_target != has_focused {
@@ -745,23 +757,12 @@ pub(crate) fn run_update_focus_pass(root: &mut RenderRoot) {
             });
         }
 
-        // TODO - Add unit test to check items are iterated from the bottom up.
-        for widget_id in prev_focused_path.iter().copied() {
-            if root.widget_arena.has(widget_id)
-                && root.widget_arena.get_state_mut(widget_id).has_focus_target
-                    != focused_set.contains(&widget_id)
-            {
-                update_focused_status_of(root, widget_id, &focused_set);
-            }
-        }
-        for widget_id in next_focused_path.iter().copied() {
-            if root.widget_arena.has(widget_id)
-                && root.widget_arena.get_state_mut(widget_id).has_focus_target
-                    != focused_set.contains(&widget_id)
-            {
-                update_focused_status_of(root, widget_id, &focused_set);
-            }
-        }
+        // We use "remaining tail" because the previous widget might have
+        // been removed, but we must still clean up its ancestors.
+
+        let prev_focused_tail = remaining_tail(root, &prev_focused_path);
+        update_focused_status_of(root, prev_focused_tail, &focused_set);
+        update_focused_status_of(root, next_focused, &focused_set);
     }
 
     // Refocus if the focused widget changed.
@@ -881,14 +882,12 @@ pub(crate) fn run_update_pointer_pass(root: &mut RenderRoot) {
 
     // "Active path" means the widget which is considered active, and all its parents.
     let prev_active_path = std::mem::take(&mut root.global_state.active_path);
-    let prev_active_widget = prev_active_path.first().copied();
-    let next_active_widget = root.global_state.pointer_capture_target;
-    let next_active_path = get_id_path(root, next_active_widget);
+    let prev_active = prev_active_path.first().copied();
+    let next_active = root.global_state.pointer_capture_target;
+    let next_active_path = get_id_path(root, next_active);
 
-    // We don't just compare `prev_active_widget` and `next_active_widget` because
-    // they could be the same widget but one of their ancestors could have been reparented.
-    // (assuming we ever implement reparenting)
-    if prev_active_path != next_active_path {
+    // Note: We'll have to tweak this if we implement reparenting.
+    if prev_active != next_active {
         let mut active_set = HashSet::new();
         for widget_id in &next_active_path {
             active_set.insert(*widget_id);
@@ -897,19 +896,12 @@ pub(crate) fn run_update_pointer_pass(root: &mut RenderRoot) {
         trace!("prev_active_path: {:?}", prev_active_path);
         trace!("next_active_path: {:?}", next_active_path);
 
-        // This algorithm is written to be resilient to future changes like reparenting and multiple
-        // cursors. In theory it's O(Depth² * CursorCount) in the worst case, which isn't too bad
-        // (cursor count is usually 1 or 2, depth is usually small), but in practice it's virtually
-        // always O(Depth * CursorCount) because we only need to update the active status of the
-        // widgets that changed.
-        // The above assumes that accessing the widget tree is O(1) for simplicity.
-
         fn update_active_status_of(
             root: &mut RenderRoot,
-            widget_id: WidgetId,
+            widget_id: Option<WidgetId>,
             active_set: &HashSet<WidgetId>,
         ) {
-            run_targeted_update_pass(root, Some(widget_id), |widget, ctx, props| {
+            run_targeted_update_pass(root, widget_id, |widget, ctx, props| {
                 let has_active = active_set.contains(&ctx.widget_id());
 
                 if ctx.widget_state.has_active != has_active {
@@ -919,34 +911,23 @@ pub(crate) fn run_update_pointer_pass(root: &mut RenderRoot) {
             });
         }
 
-        // TODO - Add unit test to check items are iterated from the bottom up.
-        for widget_id in prev_active_path.iter().copied() {
-            if root.widget_arena.has(widget_id)
-                && root.widget_arena.get_state_mut(widget_id).has_active
-                    != active_set.contains(&widget_id)
-            {
-                update_active_status_of(root, widget_id, &active_set);
-            }
-        }
-        for widget_id in next_active_path.iter().copied() {
-            if root.widget_arena.has(widget_id)
-                && root.widget_arena.get_state_mut(widget_id).has_active
-                    != active_set.contains(&widget_id)
-            {
-                update_active_status_of(root, widget_id, &active_set);
-            }
-        }
+        // We use "remaining tail" because the previous widget might have
+        // been removed, but we must still clean up its ancestors.
+
+        let prev_active_tail = remaining_tail(root, &prev_active_path);
+        update_active_status_of(root, prev_active_tail, &active_set);
+        update_active_status_of(root, next_active, &active_set);
     }
 
-    if prev_active_widget != next_active_widget {
-        run_single_update_pass(root, prev_active_widget, |widget, ctx, props| {
+    if prev_active != next_active {
+        run_single_update_pass(root, prev_active, |widget, ctx, props| {
             ctx.widget_state.is_active = false;
             ctx.widget_state.class_diff.is_active = Some(false);
             ctx.widget_state.request_update_props = true;
             ctx.widget_state.needs_update_props = true;
             widget.update(ctx, props, &Update::ActiveChanged(false));
         });
-        run_single_update_pass(root, next_active_widget, |widget, ctx, props| {
+        run_single_update_pass(root, next_active, |widget, ctx, props| {
             ctx.widget_state.is_active = true;
             ctx.widget_state.class_diff.is_active = Some(true);
             ctx.widget_state.request_update_props = true;
@@ -956,7 +937,7 @@ pub(crate) fn run_update_pointer_pass(root: &mut RenderRoot) {
     }
 
     // -- UPDATE HOVERED --
-    let mut next_hovered_widget = if let Some(pos) = pointer_pos {
+    let mut next_hovered = if let Some(pos) = pointer_pos {
         root.get_widget(root.root_id())
             .expect("root widget not in widget tree")
             .find_widget_under_pointer(pos)
@@ -966,30 +947,28 @@ pub(crate) fn run_update_pointer_pass(root: &mut RenderRoot) {
     };
     // If the pointer is captured, it can either hover its capture target or nothing.
     if let Some(capture_target) = root.global_state.pointer_capture_target
-        && next_hovered_widget != Some(capture_target)
+        && next_hovered != Some(capture_target)
     {
-        if is_ancestor_of(root, capture_target, next_hovered_widget) {
-            next_hovered_widget = Some(capture_target);
+        if is_ancestor_of(root, capture_target, next_hovered) {
+            next_hovered = Some(capture_target);
         } else {
-            next_hovered_widget = None;
+            next_hovered = None;
         }
     }
     // Check if hovered widget is disabled
-    if let Some(id) = next_hovered_widget
+    if let Some(id) = next_hovered
         && root.widget_arena.get_state(id).is_disabled
     {
-        next_hovered_widget = None;
+        next_hovered = None;
     }
 
     // "Hovered path" means the widget which is considered hovered, and all its parents.
     let prev_hovered_path = std::mem::take(&mut root.global_state.hovered_path);
-    let next_hovered_path = get_id_path(root, next_hovered_widget);
-    let prev_hovered_widget = prev_hovered_path.first().copied();
+    let next_hovered_path = get_id_path(root, next_hovered);
+    let prev_hovered = prev_hovered_path.first().copied();
 
-    // We don't just compare `prev_hovered_widget` and `next_hovered_widget`, because
-    // they could be the same widget but one of their ancestors could have been reparented.
-    // (assuming we ever implement reparenting)
-    if prev_hovered_path != next_hovered_path {
+    // Note: We'll have to tweak this if we implement reparenting.
+    if prev_hovered != next_hovered {
         let mut hovered_set = HashSet::new();
         for widget_id in &next_hovered_path {
             hovered_set.insert(*widget_id);
@@ -998,19 +977,12 @@ pub(crate) fn run_update_pointer_pass(root: &mut RenderRoot) {
         trace!("prev_hovered_path: {:?}", prev_hovered_path);
         trace!("next_hovered_path: {:?}", next_hovered_path);
 
-        // This algorithm is written to be resilient to future changes like reparenting and multiple
-        // cursors. In theory it's O(Depth² * CursorCount) in the worst case, which isn't too bad
-        // (cursor count is usually 1 or 2, depth is usually small), but in practice it's virtually
-        // always O(Depth * CursorCount) because we only need to update the hovered status of the
-        // widgets that changed.
-        // The above assumes that accessing the widget tree is O(1) for simplicity.
-
         fn update_hovered_status_of(
             root: &mut RenderRoot,
-            widget_id: WidgetId,
+            widget_id: Option<WidgetId>,
             hovered_set: &HashSet<WidgetId>,
         ) {
-            run_targeted_update_pass(root, Some(widget_id), |widget, ctx, props| {
+            run_targeted_update_pass(root, widget_id, |widget, ctx, props| {
                 let has_hovered = hovered_set.contains(&ctx.widget_id());
 
                 if ctx.widget_state.has_hovered != has_hovered {
@@ -1020,34 +992,23 @@ pub(crate) fn run_update_pointer_pass(root: &mut RenderRoot) {
             });
         }
 
-        // TODO - Add unit test to check items are iterated from the bottom up.
-        for widget_id in prev_hovered_path.iter().copied() {
-            if root.widget_arena.has(widget_id)
-                && root.widget_arena.get_state_mut(widget_id).has_hovered
-                    != hovered_set.contains(&widget_id)
-            {
-                update_hovered_status_of(root, widget_id, &hovered_set);
-            }
-        }
-        for widget_id in next_hovered_path.iter().copied() {
-            if root.widget_arena.has(widget_id)
-                && root.widget_arena.get_state_mut(widget_id).has_hovered
-                    != hovered_set.contains(&widget_id)
-            {
-                update_hovered_status_of(root, widget_id, &hovered_set);
-            }
-        }
+        // We use "remaining tail" because the previous widget might have
+        // been removed, but we must still clean up its ancestors.
+
+        let prev_hovered_tail = remaining_tail(root, &prev_hovered_path);
+        update_hovered_status_of(root, prev_hovered_tail, &hovered_set);
+        update_hovered_status_of(root, next_hovered, &hovered_set);
     }
 
-    if prev_hovered_widget != next_hovered_widget {
-        run_single_update_pass(root, prev_hovered_widget, |widget, ctx, props| {
+    if prev_hovered != next_hovered {
+        run_single_update_pass(root, prev_hovered, |widget, ctx, props| {
             ctx.widget_state.is_hovered = false;
             ctx.widget_state.class_diff.is_hovered = Some(false);
             ctx.widget_state.request_update_props = true;
             ctx.widget_state.needs_update_props = true;
             widget.update(ctx, props, &Update::HoveredChanged(false));
         });
-        run_single_update_pass(root, next_hovered_widget, |widget, ctx, props| {
+        run_single_update_pass(root, next_hovered, |widget, ctx, props| {
             ctx.widget_state.is_hovered = true;
             ctx.widget_state.class_diff.is_hovered = Some(true);
             ctx.widget_state.request_update_props = true;
@@ -1068,10 +1029,7 @@ pub(crate) fn run_update_pointer_pass(root: &mut RenderRoot) {
 
     // If the pointer is captured, its icon always reflects the
     // capture target, even when not hovered.
-    let icon_source = root
-        .global_state
-        .pointer_capture_target
-        .or(next_hovered_widget);
+    let icon_source = root.global_state.pointer_capture_target.or(next_hovered);
 
     let new_icon = if let (Some(icon_source), Some(pos)) = (icon_source, pointer_pos) {
         let root_node = root.widget_arena.get_node(icon_source);
