@@ -1,0 +1,34 @@
+[package]
+name = "xilem_testing"
+version.workspace = true # We mimic Xilem's version
+description = "Helper tools for writing unit tests for Xilem."
+keywords = ["gui", "ui", "toolkit"]
+categories = ["gui", "internationalization", "accessibility"]
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[package.metadata.docs.rs]
+all-features = true
+# There are no platform specific docs.
+default-target = "x86_64-unknown-linux-gnu"
+targets = []
+
+[features]
+
+[dependencies]
+xilem_core.workspace = true
+xilem_masonry.workspace = true
+masonry_testing.workspace = true
+masonry.workspace = true
+# FIXME - Remove ASAP:
+tokio = { version = "1.50.0", features = ["rt", "rt-multi-thread", "time", "sync"] }
+
+[dev-dependencies]
+
+# Make wgpu use tracing for its spans.
+profiling = { version = "1.0.17", features = ["profile-with-tracing"] }
+
+[lints]
+workspace = true
