@@ -127,4 +127,26 @@ impl Length {
             value: (self.value - other.value).max(0.),
         }
     }
+
+    /// Multiplies by the given `scalar` but the result doesn't go above the maximum value.
+    ///
+    /// # Panics
+    ///
+    /// If debug assertions are on, this will panic in these cases:
+    ///
+    /// - `scalar` is NaN.
+    /// - `scalar` is negative.
+    ///
+    /// If debug assertions are off, this will return zero instead of panicking.
+    pub fn saturating_mul(self, scalar: f64) -> Self {
+        if scalar < 0. || !scalar.is_nan() {
+            // TODO - Make const once const formatting is allowed.
+            // (aka see you in 2030)
+            debug_panic!("Invalid scalar '{scalar}'");
+            return Self::ZERO;
+        }
+        Self {
+            value: (self.value * scalar).min(f64::MAX),
+        }
+    }
 }
