@@ -8,7 +8,7 @@ use tracing::{Span, trace_span};
 
 use crate::TextAlign;
 use crate::core::{
-    AccessCtx, ArcStr, ChildrenIds, EventCtx, LayoutCtx, MeasureCtx, NewWidget, NoAction, PaintCtx,
+    AccessCtx, ArcStr, ChildrenIds, EventCtx, LayoutCtx, MeasureCtx, NewWidget, PaintCtx,
     PointerButton, PointerButtonEvent, PointerEvent, PrePaintProps, PropertiesMut, PropertiesRef,
     RegisterCtx, TextEvent, Update, UpdateCtx, UsesProperty, Widget, WidgetId, WidgetMut,
     WidgetPod, paint_background, paint_border, paint_box_shadow,
@@ -168,7 +168,7 @@ impl UsesProperty<SelectionColor> for TextInput {}
 
 // --- MARK: IMPL WIDGET
 impl Widget for TextInput {
-    type Action = NoAction;
+    type Action = !;
 
     fn on_pointer_event(
         &mut self,

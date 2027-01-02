@@ -11,7 +11,7 @@ use std::any::TypeId;
 use masonry_core::accesskit::{Node, Role};
 use masonry_core::core::{
     AccessCtx, AccessEvent, ChildrenIds, ComposeCtx, EventCtx, LayoutCtx, MeasureCtx, NewWidget,
-    NoAction, PaintCtx, PointerEvent, PropertiesMut, PropertiesRef, RegisterCtx, TextEvent, Update,
+    PaintCtx, PointerEvent, PropertiesMut, PropertiesRef, RegisterCtx, TextEvent, Update,
     UpdateCtx, Widget, WidgetMut, WidgetPod,
 };
 use masonry_core::imaging::Painter;
@@ -54,7 +54,7 @@ impl WrapperWidget {
 }
 
 impl Widget for WrapperWidget {
-    type Action = NoAction;
+    type Action = !;
 
     fn on_pointer_event(
         &mut self,

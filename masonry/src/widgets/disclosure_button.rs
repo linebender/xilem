@@ -7,9 +7,8 @@ use core::f64::consts::FRAC_PI_2;
 use crate::accesskit;
 use crate::core::keyboard::{Key, NamedKey};
 use crate::core::{
-    AccessCtx, AccessEvent, ChildrenIds, EventCtx, LayoutCtx, MeasureCtx, NoAction, PaintCtx,
-    PointerEvent, PropertiesMut, PropertiesRef, RegisterCtx, TextEvent, Update, UpdateCtx, Widget,
-    WidgetMut,
+    AccessCtx, AccessEvent, ChildrenIds, EventCtx, LayoutCtx, MeasureCtx, PaintCtx, PointerEvent,
+    PropertiesMut, PropertiesRef, RegisterCtx, TextEvent, Update, UpdateCtx, Widget, WidgetMut,
 };
 use crate::imaging::Painter;
 use crate::kurbo::{Affine, Axis, BezPath, Join, Size, Stroke};
@@ -62,7 +61,7 @@ impl DisclosureButton {
 
 // --- MARK: IMPL WIDGET
 impl Widget for DisclosureButton {
-    type Action = NoAction;
+    type Action = !;
 
     fn on_pointer_event(
         &mut self,

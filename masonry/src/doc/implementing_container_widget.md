@@ -275,13 +275,13 @@ In the case of our `VerticalStack`, all of them can be left empty:
 ```rust,ignore
 use masonry::accesskit::{Node, Role};
 use masonry::core::{
-    AccessCtx, AccessEvent, EventCtx, NoAction, PaintCtx, PointerEvent, PropertiesRef, TextEvent,
+    AccessCtx, AccessEvent, EventCtx, PaintCtx, PointerEvent, PropertiesRef, TextEvent,
     Update, UpdateCtx,
 };
 use masonry::imaging::Painter;
 
 impl Widget for VerticalStack {
-    type Action = NoAction;
+    type Action = !;
 
     fn on_pointer_event(&mut self, _ctx: &mut EventCtx<'_>, _props: &mut PropertiesMut<'_>, _event: &PointerEvent) {}
     fn on_text_event(&mut self, _ctx: &mut EventCtx<'_>, _props: &mut PropertiesMut<'_>, _event: &TextEvent) {}

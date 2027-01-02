@@ -11,7 +11,7 @@ use tracing::{Span, trace_span};
 
 use crate::core::{
     AccessCtx, ArcStr, BrushIndex, ChildrenIds, LayoutAccessibility, LayoutCtx, MeasureCtx,
-    NoAction, PaintCtx, PropertiesMut, PropertiesRef, RegisterCtx, StyleProperty, StyleSet, Update,
+    PaintCtx, PropertiesMut, PropertiesRef, RegisterCtx, StyleProperty, StyleSet, Update,
     UpdateCtx, UsesProperty, Widget, WidgetId, WidgetMut, render_text,
     set_accesskit_brush_properties,
 };
@@ -487,7 +487,7 @@ impl UsesProperty<LineBreaking> for Label {}
 
 // --- MARK: IMPL WIDGET
 impl Widget for Label {
-    type Action = NoAction;
+    type Action = !;
 
     fn accepts_pointer_interaction(&self) -> bool {
         false

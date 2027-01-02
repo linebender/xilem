@@ -8,8 +8,8 @@ use kurbo::{Axis, Point, Size};
 use tracing::{Span, trace_span};
 
 use crate::core::{
-    AccessCtx, ChildrenIds, LayoutCtx, MeasureCtx, NewWidget, NoAction, PaintCtx, PropertiesRef,
-    RegisterCtx, SubwindowId, UpdateCtx, Widget, WidgetId, WidgetMut, WidgetPod,
+    AccessCtx, ChildrenIds, LayoutCtx, MeasureCtx, NewWidget, PaintCtx, PropertiesRef, RegisterCtx,
+    SubwindowId, UpdateCtx, Widget, WidgetId, WidgetMut, WidgetPod,
 };
 use crate::imaging::Painter;
 use crate::layout::{LenReq, Length, SizeDef};
@@ -168,7 +168,7 @@ impl SubwindowStack {
 
 // --- MARK: IMPL WIDGET
 impl Widget for SubwindowStack {
-    type Action = NoAction;
+    type Action = !;
 
     fn register_children(&mut self, ctx: &mut RegisterCtx<'_>) {
         for subwindow in self.subwindows.iter_mut() {

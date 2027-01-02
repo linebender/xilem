@@ -9,8 +9,8 @@ use include_doc_path::include_doc_path;
 use tracing::{Span, trace_span};
 
 use crate::core::{
-    AccessCtx, ChildrenIds, LayoutCtx, MeasureCtx, NoAction, PaintCtx, PropertiesMut,
-    PropertiesRef, RegisterCtx, Update, UpdateCtx, UsesProperty, Widget, WidgetId,
+    AccessCtx, ChildrenIds, LayoutCtx, MeasureCtx, PaintCtx, PropertiesMut, PropertiesRef,
+    RegisterCtx, Update, UpdateCtx, UsesProperty, Widget, WidgetId,
 };
 use crate::imaging::Painter;
 use crate::kurbo::{Arc, Axis, Cap, Size, Stroke, Vec2};
@@ -54,7 +54,7 @@ impl UsesProperty<AnimationDuration> for Spinner {}
 
 // --- MARK: IMPL WIDGET
 impl Widget for Spinner {
-    type Action = NoAction;
+    type Action = !;
 
     fn on_anim_frame(
         &mut self,
