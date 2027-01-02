@@ -39,7 +39,6 @@ fn compose_widget(
         global_state,
         widget_state: state,
         children: children.reborrow_mut(),
-        property_arena,
     };
     if ctx.widget_state.request_compose {
         widget.compose(&mut ctx);

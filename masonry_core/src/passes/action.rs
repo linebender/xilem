@@ -34,7 +34,6 @@ fn handle_action(root: &mut RenderRoot, action: &ErasedAction, source: WidgetId)
                 global_state: &mut root.global_state,
                 widget_state: &mut node.item.state,
                 children: node.children.reborrow_mut(),
-                property_arena: &root.property_arena,
                 is_handled: false,
             };
             let mut props = PropertiesMut {

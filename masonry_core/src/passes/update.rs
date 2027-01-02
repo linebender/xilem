@@ -9,9 +9,9 @@ use ui_events::pointer::PointerType;
 
 use crate::app::{RenderRoot, RenderRootSignal, RenderRootState};
 use crate::core::{
-    ClassSetDiff, CursorIcon, DefaultProperties, Ime, PointerEvent, PointerInfo, PropertiesMut,
-    PropertiesRef, PropertyArena, PropertyCache, QueryCtx, RegisterCtx, TextEvent, Update,
-    UpdateCtx, Widget, WidgetArenaNode, WidgetId, WidgetState,
+    ClassSetDiff, CursorIcon, Ime, PointerEvent, PointerInfo, PropertiesMut, PropertiesRef,
+    PropertyArena, PropertyCache, QueryCtx, RegisterCtx, TextEvent, Update, UpdateCtx, Widget,
+    WidgetArenaNode, WidgetId, WidgetState,
 };
 use crate::passes::event::{run_on_pointer_event_pass, run_on_text_event_pass};
 use crate::passes::{enter_span, enter_span_if, merge_state_up, recurse_on_children};
@@ -79,7 +79,6 @@ fn run_targeted_update_pass(
             widget_state: state,
             children,
             ancestors: None,
-            property_arena: &root.property_arena,
         };
         let mut props = PropertiesMut {
             local: properties,
@@ -125,7 +124,6 @@ pub(crate) fn run_single_update_pass(
         widget_state: state,
         children,
         ancestors: None,
-        property_arena: &root.property_arena,
     };
     let mut props = PropertiesMut {
         local: properties,
@@ -148,7 +146,6 @@ pub(crate) fn run_single_update_pass(
 // --- MARK: TREE
 fn update_widget_tree(
     global_state: &mut RenderRootState,
-    default_properties: &DefaultProperties,
     property_arena: &PropertyArena,
     node: ArenaMut<'_, WidgetArenaNode>,
     ancestors: Option<&ParentLinkedList<'_>>,
@@ -176,11 +173,12 @@ fn update_widget_tree(
             widget_state: state,
             children: children.reborrow_mut(),
             ancestors,
-            property_arena,
         };
         let mut props = PropertiesMut {
             local: properties,
-            default_map: default_properties.for_widget(widget.type_id()),
+            default_map: property_arena
+                .default_properties
+                .for_widget(widget.type_id()),
             stack,
             class_set,
         };
@@ -212,7 +210,6 @@ fn update_widget_tree(
         };
         update_widget_tree(
             global_state,
-            default_properties,
             property_arena,
             node.reborrow_mut(),
             Some(&ancestors),
@@ -288,7 +285,6 @@ pub(crate) fn run_update_widget_tree_pass(root: &mut RenderRoot) {
     let root_node = root.widget_arena.get_node_mut(root.root_id());
     update_widget_tree(
         &mut root.global_state,
-        &root.property_arena.default_properties,
         &root.property_arena,
         root_node,
         None,
@@ -302,7 +298,6 @@ pub(crate) fn run_update_widget_tree_pass(root: &mut RenderRoot) {
 /// See the [disabled status documentation](../doc/06_masonry_concepts.md#disabled).
 fn update_disabled_for_widget(
     global_state: &mut RenderRootState,
-    default_properties: &DefaultProperties,
     property_arena: &PropertyArena,
     node: ArenaMut<'_, WidgetArenaNode>,
     parent_disabled: bool,
@@ -328,11 +323,12 @@ fn update_disabled_for_widget(
             widget_state: state,
             children: children.reborrow_mut(),
             ancestors: None,
-            property_arena,
         };
         let mut props = PropertiesMut {
             local: properties,
-            default_map: default_properties.for_widget(widget.type_id()),
+            default_map: property_arena
+                .default_properties
+                .for_widget(widget.type_id()),
             stack,
             class_set,
         };
@@ -350,13 +346,7 @@ fn update_disabled_for_widget(
 
     let parent_state = state;
     recurse_on_children(id, widget, children, |mut node| {
-        update_disabled_for_widget(
-            global_state,
-            default_properties,
-            property_arena,
-            node.reborrow_mut(),
-            disabled,
-        );
+        update_disabled_for_widget(global_state, property_arena, node.reborrow_mut(), disabled);
         parent_state.merge_up(&mut node.item.state);
     });
 }
@@ -372,7 +362,6 @@ pub(crate) fn run_update_disabled_pass(root: &mut RenderRoot) {
     let root_node = root.widget_arena.get_node_mut(root.root_id());
     update_disabled_for_widget(
         &mut root.global_state,
-        &root.property_arena.default_properties,
         &root.property_arena,
         root_node,
         false,
@@ -389,7 +378,6 @@ pub(crate) fn run_update_disabled_pass(root: &mut RenderRoot) {
 /// See the [stashed status documentation](../doc/06_masonry_concepts.md#stashed).
 fn update_stashed_for_widget(
     global_state: &mut RenderRootState,
-    default_properties: &DefaultProperties,
     property_arena: &PropertyArena,
     node: ArenaMut<'_, WidgetArenaNode>,
     parent_stashed: bool,
@@ -415,11 +403,12 @@ fn update_stashed_for_widget(
             widget_state: state,
             children: children.reborrow_mut(),
             ancestors: None,
-            property_arena,
         };
         let mut props = PropertiesMut {
             local: properties,
-            default_map: default_properties.for_widget(widget.type_id()),
+            default_map: property_arena
+                .default_properties
+                .for_widget(widget.type_id()),
             stack,
             class_set,
         };
@@ -445,13 +434,7 @@ fn update_stashed_for_widget(
 
     let parent_state = state;
     recurse_on_children(id, widget, children, |mut node| {
-        update_stashed_for_widget(
-            global_state,
-            default_properties,
-            property_arena,
-            node.reborrow_mut(),
-            stashed,
-        );
+        update_stashed_for_widget(global_state, property_arena, node.reborrow_mut(), stashed);
         parent_state.merge_up(&mut node.item.state);
     });
 }
@@ -462,7 +445,6 @@ pub(crate) fn run_update_stashed_pass(root: &mut RenderRoot) {
     let root_node = root.widget_arena.get_node_mut(root.root_id());
     update_stashed_for_widget(
         &mut root.global_state,
-        &root.property_arena.default_properties,
         &root.property_arena,
         root_node,
         false,
@@ -1180,7 +1162,6 @@ fn update_props_for_widget(
                         widget_state: state,
                         children: children.reborrow_mut(),
                         ancestors: None,
-                        property_arena,
                     };
 
                     core_property_changed(&mut ctx, *type_id);
@@ -1240,7 +1221,6 @@ pub(crate) fn run_update_props_pass(root: &mut RenderRoot) {
 /// See the [passes documentation](crate::doc::pass_system#update-passes).
 fn update_fonts_for_widget(
     global_state: &mut RenderRootState,
-    default_properties: &DefaultProperties,
     property_arena: &PropertyArena,
     node: ArenaMut<'_, WidgetArenaNode>,
 ) {
@@ -1259,11 +1239,12 @@ fn update_fonts_for_widget(
         widget_state: state,
         children: children.reborrow_mut(),
         ancestors: None,
-        property_arena,
     };
     let mut props = PropertiesMut {
         local: properties,
-        default_map: default_properties.for_widget(widget.type_id()),
+        default_map: property_arena
+            .default_properties
+            .for_widget(widget.type_id()),
         stack,
         class_set,
     };
@@ -1271,12 +1252,7 @@ fn update_fonts_for_widget(
 
     let parent_state = state;
     recurse_on_children(id, widget, children, |mut node| {
-        update_fonts_for_widget(
-            global_state,
-            default_properties,
-            property_arena,
-            node.reborrow_mut(),
-        );
+        update_fonts_for_widget(global_state, property_arena, node.reborrow_mut());
         parent_state.merge_up(&mut node.item.state);
     });
 }
@@ -1285,12 +1261,7 @@ pub(crate) fn run_update_fonts_pass(root: &mut RenderRoot) {
     let _span = info_span!("update_fonts").entered();
 
     let root_node = root.widget_arena.get_node_mut(root.root_id());
-    update_fonts_for_widget(
-        &mut root.global_state,
-        &root.property_arena.default_properties,
-        &root.property_arena,
-        root_node,
-    );
+    update_fonts_for_widget(&mut root.global_state, &root.property_arena, root_node);
 }
 
 // ----------------

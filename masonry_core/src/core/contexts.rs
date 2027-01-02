@@ -56,21 +56,12 @@ macro_rules! impl_context_method {
 /// requires a later pass (for instance, if your widget has a `set_color` method),
 /// you will need to signal that change in the pass (eg [`request_render`](MutateCtx::request_render)).
 pub struct MutateCtx<'a> {
-    pub(crate) global_state: &'a mut RenderRootState,
     pub(crate) parent_widget_state: Option<&'a mut WidgetState>,
-    pub(crate) widget_state: &'a mut WidgetState,
-    pub(crate) properties: PropertiesMut<'a>,
-    pub(crate) children: ArenaMutList<'a, WidgetArenaNode>,
-    pub(crate) property_arena: &'a PropertyArena,
-}
-
-/// A context provided to the [`Widget::on_action`] method.
-pub struct ActionCtx<'a> {
     pub(crate) global_state: &'a mut RenderRootState,
     pub(crate) widget_state: &'a mut WidgetState,
     pub(crate) children: ArenaMutList<'a, WidgetArenaNode>,
+    pub(crate) properties: PropertiesMut<'a>,
     pub(crate) property_arena: &'a PropertyArena,
-    pub(crate) is_handled: bool,
 }
 
 /// A context provided inside of [`WidgetRef`].
@@ -87,11 +78,18 @@ pub struct QueryCtx<'a> {
 
 /// A context given when calling another context's `get_raw_mut()` method.
 pub struct RawCtx<'a> {
-    pub(crate) global_state: &'a mut RenderRootState,
     pub(crate) parent_widget_state: &'a mut WidgetState,
+    pub(crate) global_state: &'a mut RenderRootState,
     pub(crate) widget_state: &'a mut WidgetState,
     pub(crate) children: ArenaMutList<'a, WidgetArenaNode>,
-    pub(crate) property_arena: &'a PropertyArena,
+}
+
+/// A context provided to the [`Widget::on_action`] method.
+pub struct ActionCtx<'a> {
+    pub(crate) global_state: &'a mut RenderRootState,
+    pub(crate) widget_state: &'a mut WidgetState,
+    pub(crate) children: ArenaMutList<'a, WidgetArenaNode>,
+    pub(crate) is_handled: bool,
 }
 
 /// A context provided to event-handling [`Widget`] methods.
@@ -99,7 +97,6 @@ pub struct EventCtx<'a> {
     pub(crate) global_state: &'a mut RenderRootState,
     pub(crate) widget_state: &'a mut WidgetState,
     pub(crate) children: ArenaMutList<'a, WidgetArenaNode>,
-    pub(crate) property_arena: &'a PropertyArena,
     pub(crate) target: WidgetId,
     pub(crate) allow_pointer_capture: bool,
     pub(crate) is_handled: bool,
@@ -119,7 +116,6 @@ pub struct UpdateCtx<'a> {
     pub(crate) widget_state: &'a mut WidgetState,
     pub(crate) children: ArenaMutList<'a, WidgetArenaNode>,
     pub(crate) ancestors: Option<&'a ParentLinkedList<'a>>,
-    pub(crate) property_arena: &'a PropertyArena,
 }
 
 /// A context provided to [`Widget::measure`] methods.
@@ -146,7 +142,6 @@ pub struct ComposeCtx<'a> {
     pub(crate) global_state: &'a mut RenderRootState,
     pub(crate) widget_state: &'a mut WidgetState,
     pub(crate) children: ArenaMutList<'a, WidgetArenaNode>,
-    pub(crate) property_arena: &'a PropertyArena,
 }
 
 /// A context passed to [`Widget::paint`] method.
@@ -353,7 +348,6 @@ impl MutateCtx<'_> {
             widget_state: self.widget_state,
             children: self.children.reborrow_mut(),
             ancestors: None,
-            property_arena: self.property_arena,
         }
     }
 
@@ -1869,7 +1863,6 @@ impl_context_method!(
                 parent_widget_state: self.widget_state,
                 widget_state: &mut node_mut.item.state,
                 children: node_mut.children,
-                property_arena: self.property_arena,
             };
 
             let widget = Child::from_dyn(&*node_mut.item.widget).unwrap();
@@ -1903,7 +1896,6 @@ impl_context_method!(
                 parent_widget_state: self.widget_state,
                 widget_state: &mut node_mut.item.state,
                 children: node_mut.children,
-                property_arena: self.property_arena,
             };
 
             let widget = Child::from_dyn_mut(&mut *node_mut.item.widget).unwrap();
