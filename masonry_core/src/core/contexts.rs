@@ -56,12 +56,12 @@ macro_rules! impl_context_method {
 /// requires a later pass (for instance, if your widget has a `set_color` method),
 /// you will need to signal that change in the pass (eg [`request_render`](MutateCtx::request_render)).
 pub struct MutateCtx<'a> {
-    pub(crate) parent_widget_state: Option<&'a mut WidgetState>,
     pub(crate) global_state: &'a mut RenderRootState,
     pub(crate) widget_state: &'a mut WidgetState,
     pub(crate) children: ArenaMutList<'a, WidgetArenaNode>,
     pub(crate) properties: PropertiesMut<'a>,
     pub(crate) property_arena: &'a PropertyArena,
+    pub(crate) parent_widget_state: Option<&'a mut WidgetState>,
 }
 
 /// A context provided inside of [`WidgetRef`].
@@ -71,17 +71,17 @@ pub struct MutateCtx<'a> {
 pub struct QueryCtx<'a> {
     pub(crate) global_state: &'a RenderRootState,
     pub(crate) widget_state: &'a WidgetState,
-    pub(crate) properties: PropertiesRef<'a>,
     pub(crate) children: ArenaRefList<'a, WidgetArenaNode>,
+    pub(crate) properties: PropertiesRef<'a>,
     pub(crate) property_arena: &'a PropertyArena,
 }
 
 /// A context given when calling another context's `get_raw_mut()` method.
 pub struct RawCtx<'a> {
-    pub(crate) parent_widget_state: &'a mut WidgetState,
     pub(crate) global_state: &'a mut RenderRootState,
     pub(crate) widget_state: &'a mut WidgetState,
     pub(crate) children: ArenaMutList<'a, WidgetArenaNode>,
+    pub(crate) parent_widget_state: &'a mut WidgetState,
 }
 
 /// A context provided to the [`Widget::on_action`] method.
@@ -306,7 +306,6 @@ impl MutateCtx<'_> {
         let child_stack = self.property_arena.get(child_stack_id, child_type_id);
         let child_ctx = MutateCtx {
             global_state: self.global_state,
-            parent_widget_state: Some(&mut self.widget_state),
             widget_state: &mut node_mut.item.state,
             properties: PropertiesMut {
                 local: &mut node_mut.item.properties,
@@ -316,6 +315,7 @@ impl MutateCtx<'_> {
             },
             children: node_mut.children,
             property_arena: self.property_arena,
+            parent_widget_state: Some(&mut self.widget_state),
         };
         WidgetMut {
             ctx: child_ctx,
@@ -326,19 +326,14 @@ impl MutateCtx<'_> {
     pub(crate) fn reborrow_mut(&mut self) -> MutateCtx<'_> {
         MutateCtx {
             global_state: self.global_state,
+            widget_state: self.widget_state,
+            children: self.children.reborrow_mut(),
+            properties: self.properties.reborrow_mut(),
+            property_arena: self.property_arena,
             // We don't don't reborrow `parent_widget_state`. This avoids running
             // `merge_up` in `WidgetMut::Drop` multiple times for the same state.
             // It will still be called when the original borrow is dropped.
             parent_widget_state: None,
-            widget_state: self.widget_state,
-            properties: PropertiesMut {
-                local: &mut *self.properties.local,
-                default_map: self.properties.default_map,
-                stack: self.properties.stack,
-                class_set: self.properties.class_set,
-            },
-            children: self.children.reborrow_mut(),
-            property_arena: self.property_arena,
         }
     }
 
@@ -373,13 +368,13 @@ impl<'w> QueryCtx<'w> {
         let child_ctx = QueryCtx {
             global_state: self.global_state,
             widget_state: &child_node.item.state,
+            children: child_node.children,
             properties: PropertiesRef {
                 local: &child_node.item.properties,
                 default_map: self.properties.default_map,
                 stack: child_stack,
                 class_set: &child_node.item.class_set,
             },
-            children: child_node.children,
             property_arena: self.property_arena,
         };
         WidgetRef {
@@ -1860,9 +1855,9 @@ impl_context_method!(
                 .expect("get_mut: child not found");
             let child_ctx = RawCtx {
                 global_state: self.global_state,
-                parent_widget_state: self.widget_state,
                 widget_state: &mut node_mut.item.state,
                 children: node_mut.children,
+                parent_widget_state: self.widget_state,
             };
 
             let widget = Child::from_dyn(&*node_mut.item.widget).unwrap();
@@ -1893,9 +1888,9 @@ impl_context_method!(
                 .expect("get_mut: child not found");
             let child_ctx = RawCtx {
                 global_state: self.global_state,
-                parent_widget_state: self.widget_state,
                 widget_state: &mut node_mut.item.state,
                 children: node_mut.children,
+                parent_widget_state: self.widget_state,
             };
 
             let widget = Child::from_dyn_mut(&mut *node_mut.item.widget).unwrap();

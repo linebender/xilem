@@ -80,4 +80,14 @@ impl PropertiesMut<'_> {
     pub fn local_properties(&mut self) -> &mut PropertySet {
         self.local
     }
+
+    /// Returns a `PropertiesMut` for the same underlying data with a shorter lifetime.
+    pub fn reborrow_mut(&mut self) -> PropertiesMut<'_> {
+        PropertiesMut {
+            local: &mut *self.local,
+            default_map: self.default_map,
+            stack: self.stack,
+            class_set: self.class_set,
+        }
+    }
 }
