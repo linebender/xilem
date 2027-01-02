@@ -7,15 +7,12 @@ use tracing::{info_span, trace};
 use tree_arena::ArenaMut;
 
 use crate::app::{RenderRoot, RenderRootState};
-use crate::core::{
-    AccessCtx, DefaultProperties, PropertiesRef, PropertyArena, Widget, WidgetArenaNode, WidgetId,
-};
+use crate::core::{AccessCtx, PropertiesRef, PropertyArena, Widget, WidgetArenaNode, WidgetId};
 use crate::passes::{enter_span_if, recurse_on_children};
 
 // --- MARK: BUILD TREE
 fn build_accessibility_tree(
     global_state: &mut RenderRootState,
-    default_properties: &DefaultProperties,
     property_arena: &PropertyArena,
     tree_update: &mut TreeUpdate,
     node: ArenaMut<'_, WidgetArenaNode>,
@@ -52,7 +49,9 @@ fn build_accessibility_tree(
         let mut node = build_access_node(widget, &mut ctx, scale_factor);
         let props = PropertiesRef {
             local: properties,
-            default_map: default_properties.for_widget(widget.type_id()),
+            default_map: property_arena
+                .default_properties
+                .for_widget(widget.type_id()),
             stack,
             class_set,
         };
@@ -72,7 +71,6 @@ fn build_accessibility_tree(
     recurse_on_children(id, widget, children, |mut node| {
         build_accessibility_tree(
             global_state,
-            default_properties,
             property_arena,
             tree_update,
             node.reborrow_mut(),
@@ -169,7 +167,6 @@ pub(crate) fn run_accessibility_pass(root: &mut RenderRoot, scale_factor: f64) -
 
     build_accessibility_tree(
         &mut root.global_state,
-        &root.property_arena.default_properties,
         &root.property_arena,
         &mut tree_update,
         root_node,

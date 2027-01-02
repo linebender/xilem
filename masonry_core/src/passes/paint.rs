@@ -9,9 +9,7 @@ use tracing::{error, info_span, trace};
 use tree_arena::ArenaMut;
 
 use crate::app::{RenderRoot, RenderRootState, VisualLayer, VisualLayerKind, VisualLayerPlan};
-use crate::core::{
-    DefaultProperties, PaintCtx, PropertiesRef, PropertyArena, Widget, WidgetArenaNode, WidgetId,
-};
+use crate::core::{PaintCtx, PropertiesRef, PropertyArena, Widget, WidgetArenaNode, WidgetId};
 use crate::imaging::record::{Clip, Geometry, Scene};
 use crate::imaging::{PaintSink, Painter};
 use crate::passes::{enter_span_if, recurse_on_children};
@@ -20,7 +18,6 @@ use crate::util::get_debug_color;
 // --- MARK: PAINT WIDGET
 fn paint_widget(
     global_state: &mut RenderRootState,
-    default_properties: &DefaultProperties,
     property_arena: &PropertyArena,
     full_scene: &mut Scene,
     scene_cache: &mut HashMap<WidgetId, (Scene, Scene, Scene)>,
@@ -58,7 +55,9 @@ fn paint_widget(
         };
         let props = PropertiesRef {
             local: properties,
-            default_map: default_properties.for_widget(widget.type_id()),
+            default_map: property_arena
+                .default_properties
+                .for_widget(widget.type_id()),
             stack,
             class_set,
         };
@@ -130,7 +129,6 @@ fn paint_widget(
         // - We still want to reset needs_paint and request_paint flags.
         paint_widget(
             global_state,
-            default_properties,
             property_arena,
             full_scene,
             scene_cache,
@@ -227,7 +225,6 @@ fn paint_subwindow(
 
     paint_widget(
         &mut root.global_state,
-        &root.property_arena.default_properties,
         &root.property_arena,
         full_scene,
         scene_cache,
