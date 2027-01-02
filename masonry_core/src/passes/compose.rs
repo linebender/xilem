@@ -6,13 +6,12 @@ use tracing::info_span;
 use tree_arena::ArenaMut;
 
 use crate::app::{RenderRoot, RenderRootState};
-use crate::core::{ComposeCtx, PropertyArena, WidgetArenaNode};
+use crate::core::{ComposeCtx, WidgetArenaNode};
 use crate::passes::{enter_span_if, recurse_on_children};
 
 // --- MARK: RECURSE
 fn compose_widget(
     global_state: &mut RenderRootState,
-    property_arena: &PropertyArena,
     node: ArenaMut<'_, WidgetArenaNode>,
     parent_transformed: bool,
     parent_window_transform: Affine,
@@ -58,7 +57,6 @@ fn compose_widget(
     recurse_on_children(id, widget, children, |mut node| {
         compose_widget(
             global_state,
-            property_arena,
             node.reborrow_mut(),
             transformed,
             parent_transform,
@@ -85,11 +83,5 @@ pub(crate) fn run_compose_pass(root: &mut RenderRoot) {
     }
 
     let root_node = root.widget_arena.get_node_mut(root.root_id());
-    compose_widget(
-        &mut root.global_state,
-        &root.property_arena,
-        root_node,
-        false,
-        Affine::IDENTITY,
-    );
+    compose_widget(&mut root.global_state, root_node, false, Affine::IDENTITY);
 }
