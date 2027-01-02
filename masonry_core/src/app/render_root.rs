@@ -157,9 +157,13 @@ pub(crate) struct RenderRootState {
     /// Scene cache for the widget tree.
     pub(crate) scene_cache: HashMap<WidgetId, (Scene, Scene, Scene)>,
 
-    // TODO - Add garbage collection.
     /// Map from widget tags to widget ids.
     pub(crate) widget_tags: HashMap<WidgetTagInner, WidgetId>,
+
+    /// From widget ids to widget tags.
+    ///
+    /// Used for garbage collection.
+    pub(crate) reverse_tag_map: HashMap<WidgetId, WidgetTagInner>,
 
     /// Map of subwindows attached to widgets, keyed by the attached widget id, then the type of the subwindow root.
     pub(crate) attached_subwindows: HashMap<WidgetId, HashMap<TypeId, SubwindowId>>,
@@ -417,6 +421,7 @@ impl RenderRoot {
                 last_sent_ime_area: INVALID_IME_AREA,
                 scene_cache: HashMap::new(),
                 widget_tags: HashMap::new(),
+                reverse_tag_map: HashMap::new(),
                 attached_subwindows: HashMap::new(),
                 attached_subwindows_rev: HashMap::new(),
                 needs_pointer_pass: false,
@@ -782,6 +787,7 @@ impl RenderRoot {
 
         let new_tag = WidgetTag::unique();
         self.global_state.widget_tags.insert(new_tag.inner, id);
+        self.global_state.reverse_tag_map.insert(id, new_tag.inner);
 
         new_tag
     }
@@ -796,6 +802,7 @@ impl RenderRoot {
 
         let new_tag = WidgetTag::unique();
         self.global_state.widget_tags.insert(new_tag.inner, id);
+        self.global_state.reverse_tag_map.insert(id, new_tag.inner);
 
         new_tag
     }
